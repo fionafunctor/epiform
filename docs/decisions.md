@@ -27,3 +27,6 @@ Dated decisions, newest last. "Jane" is the maintainer. Earlier decisions (Dec 1
 - **Name.** The project is renamed from Maceratus to Epiform (epistemology + formalization; "epi" also meaning "over").
 - **Repository.** Public from the first commit.
 - **Lean sketches build** on the maintainer's machine (Lean 4.37.0-rc2 with Mathlib).
+- **License.** MIT (Jane: Astera recommends MIT or more open for open-science outputs).
+- **Import shorthand.** `import epiform as ef`, replacing `mc`.
+- **Plan.** The prototype plan is public, in `docs/plans/`.

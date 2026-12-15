@@ -253,7 +253,7 @@ Open sub-question: when a result graduates, do its file-specific assumptions tra
 - **Users are told plainly** that only wrapped objects and operations are tracked.
 
 **Polars expressions and Lean**
-- **Polars' own expressions** are captured (no Epiform `mc.col` builder unless needed) (Decided for the prototype).
+- **Polars' own expressions** are captured (no Epiform `ef.col` builder unless needed) (Decided for the prototype).
 - **Grouping by shape (Decided direction).** Inside a wrapped `select`/`with_columns`/`agg`, at call time, expressions are templatized (column-name leaves → variables; literals are *not* abstracted, for now) and grouped by template, essentially anti-unification. The record holds each template once plus its column set. A one-variable template becomes a Lean function `ColName → Expr`.
 - **One dependency rule per expression node type**, composed along the tree, written once in core. Proofs quantify over the column sets (`∀ c ∈ F`), so the number of cases is the number of templates, not the number of columns. *Example (Dec 6):* a table has 20,000 gene-expression feature columns plus a few metadata columns (IDs, visit, label). The pipeline normalizes every feature column with one expression shape, `(pl.col(c) - pl.col(c).mean()) / pl.col(c).std()`, and passes the metadata columns through unchanged. Grouping gives two templates, one over the feature set F and one over the metadata set M, so Lean proves one statement `∀ c ∈ F` and one `∀ c ∈ M`: two cases, not 20,000. Concrete facts about the sets (disjointness, membership) are checked by the generator and entered as labeled study facts.
 - **What the run record must say** for a leakage verdict: which columns feed the model, and whether a step happens before or after the split.
@@ -279,7 +279,7 @@ Open sub-question: when a result graduates, do its file-specific assumptions tra
 - **Demo data.** GENCODE files are downloaded at run time (public HTTPS, no account; release 19 is the hg19 one). The tx2gene map is derived from the GTF or transcript FASTA, and that derivation is itself recorded by Epiform.
 
 **Runs (Decided, Dec 10)**
-- **Session-style:** `run = mc.start()` ... `run.finish()`. Events are appended to the staging file as they happen, and a run with no `finish` is marked **unfinished**: it can be inspected but never integrated.
+- **Session-style:** `run = ef.start()` ... `run.finish()`. Events are appended to the staging file as they happen, and a run with no `finish` is marked **unfinished**: it can be inspected but never integrated.
 - **Content-addressed node IDs:** a node's ID is a hash of its operation, parameters (including seeds) and input IDs, so re-running an unchanged cell dedupes under set union. Unseeded randomness gets a fresh ID.
 - **Dead branches are kept by default** (they can be evidence, e.g. repeated looks at the test set) and **can be pruned manually**; each prune is a recorded event with a reason.
 - **The generator slices**: the pipeline definition in the study Lean contains only the ancestors of the outputs being certified. **Summary facts about the whole run graph**, dead branches included (e.g. how many times the test set was evaluated), are still computed over everything and passed to Lean as study facts, so rules about test-set reuse can see them (Decided, Dec 10).
@@ -301,7 +301,7 @@ kb/           seed/, changesets/, releases/
 examples/     one study directory per demo
 ```
 - **Parallel trees per language**, glued by a **kind manifest** (`kinds/<kind>@<version>.toml`: Python module, Lean namespace, KB identifiers, tool versions, covered operations), a **CI completeness check**, and a `epiform new-kind` **scaffold** command. A lint rule keeps `ops.py` free of facade and I/O imports. The tool version is part of a kind's identity.
-- **Main pieces:** `Run`, `Frame` (eager Polars `DataFrame` only; no `LazyFrame` in the prototype), `Estimator` (`fit`/`transform`/`predict`), `Metric` (value + intended use), and `mc.load(release or path)`, which returns a `Frame` typed from the KB. The ledger and graph are immutable values in `engine/`.
+- **Main pieces:** `Run`, `Frame` (eager Polars `DataFrame` only; no `LazyFrame` in the prototype), `Estimator` (`fit`/`transform`/`predict`), `Metric` (value + intended use), and `ef.load(release or path)`, which returns a `Frame` typed from the KB. The ledger and graph are immutable values in `engine/`.
 - **Study directory:** `study.toml` (study ID, pinned core release, validation rules and obligations; **the source of truth for study rules**, with the study graph derived from it and its hash recorded), `notebooks/`, `staging/`, `lean/` (the generated file and the proof file), `.epiform/` (per-machine graph, git-ignored).
 - **Lean depends on Mathlib**, which Jane counts as a selling point (candidate 1 needs ring algebra).
 

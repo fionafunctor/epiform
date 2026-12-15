@@ -23,7 +23,7 @@ Jane (Dec 10): "a scripted sequence of steps would be fine." Jane (Dec 12): bad 
 - [ ] A scripted sequence of steps runs from a clean checkout.
 - [ ] `core/v1` is seeded with the GENCODE 19 and 38 transcript/gene ID systems, their Lean types, and the meanings of the GTF and of a transcript-level TPM table.
 - [ ] Real GENCODE GTF files are downloaded at run time and identified by checksum. The tx2gene map is **derived from the GTF inside the recorded run** (filter to transcript rows, keep the gene), so it gets its release from the file and not from a label.
-- [ ] A study directory's notebook runs under `mc.start()` / `finish()`, writes a staging record, and the run is integrated into the study graph.
+- [ ] A study directory's notebook runs under `ef.start()` / `finish()`, writes a staging record, and the run is integrated into the study graph.
 - [ ] The generator writes the generated Lean file `Study_<id>.lean` (plus the separate proof file, P12).
 - [ ] **Good pipeline** (same release, lookup join, group by gene, sum): builds, and the output is certified as gene-level TPM.
 - [ ] **Bad twin 1, release mismatch** (38 quant, 19 GTF): fails at the join; the error names both releases.
@@ -66,7 +66,7 @@ Jane (Dec 10): "a scripted sequence of steps would be fine." Jane (Dec 12): bad 
 **Unchanged from before the pivot**
 - KG: RDF in Oxigraph (pyoxigraph). Named graphs `core/vN` (immutable, paired with a Lean core commit), `study/S`, `run/R`, `local/<machine>`.
 - Lean owns axiom content; the KG owns facts about axioms and Lean's inputs; hash mismatch fails unless manually overridden.
-- Runs: session-style `mc.start()` / `finish()`; events appended to a JSON-LD staging file (one named graph); unfinished runs can't be integrated; content-addressed node IDs; dead branches kept, manual prune recorded with a reason.
+- Runs: session-style `ef.start()` / `finish()`; events appended to a JSON-LD staging file (one named graph); unfinished runs can't be integrated; content-addressed node IDs; dead branches kept, manual prune recorded with a reason.
 - Wrappers: OO facade over a typed functional core; explicit coverage of the demo operations; `__getattr__` fallback wraps results and marks them uncovered; dunders may raise.
 - Expressions: Polars' own expressions are templatized (column names → variables).
 - A generator writes the study's generated Lean file `Study_<id>.lean` (pipeline as a definition, sliced to the certified outputs' ancestors); a separate proof file proves its goals (P12); the user chooses generate-only or generate+validate.
@@ -228,3 +228,4 @@ Jane wants a more robust system later; these ideas came up and should not block 
 
 ## Amendments
 - **2026-12-14 (Jane):** the project was renamed from Maceratus to Epiform. Names and paths in this file were updated to match (`epiform` package and command, `lean/Epiform/`, `.epiform/`, document paths in this repository). No requirement changed.
+- **2026-12-14 (Jane):** the import shorthand is `ef` (`import epiform as ef`), replacing `mc`. `mc.start()` and `mc.load` became `ef.start()` and `ef.load`. No requirement changed.

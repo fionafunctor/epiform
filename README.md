@@ -26,6 +26,7 @@ The mathematics of aggregating along a classification map is prior art (Gelsema,
 ```
 docs/specs/        the approved prototype specification (the contract)
 docs/vision.md     long-term design and decisions (working draft)
+docs/plans/        the plan from spec to working prototype
 docs/prior-art/    prior-art notes
 docs/decisions.md  dated decision log
 lean-sketches/     compiled Lean 4 sketches that tested the idea
@@ -60,4 +61,4 @@ uv run mypy
 
 ## License
 
-Not yet chosen.
+MIT. See `LICENSE`.
