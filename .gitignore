@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+dist/
+*.egg-info/
+
+# Lean
+.lake/
+
+# Epiform local state (machine-local graph, never shared)
+.epiform/
+
+# Downloaded data
+data/
+*.gtf
+*.gtf.gz
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
