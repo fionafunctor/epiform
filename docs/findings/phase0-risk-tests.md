@@ -162,3 +162,105 @@ For the operations Epiform needs (lookup join; group-by sum; group-by mean), the
 - **The format is version-unstable** (Q8): the wrapper must record the Polars version alongside every captured expression, since the JSON structure is not guaranteed to survive a Polars upgrade.
 
 **What I could not verify:** whether the documented instability also applies in practice to the specific, tiny node shapes used here (plain `Agg` over `Column`/`Function`). The docstring forbids relying on cross-version stability; I did not test a second Polars version, so the claim "unstable" rests on the docstring, not on an observed break.
+
+## Task 2: does the graph store take JSON-LD named graphs?
+
+**Reading I chose.** "Chosen named graph" (Q2) = the graph IRI `https://example.org/epiform/run/R1` that each run's staging record should land in. I tested two placements: the `to_graph` argument at load time, and a top-level `@id` + `@graph` in the document itself.
+
+**Tested with:** Python 3.14.10, `pyoxigraph == 0.5.14`. Script: `spikes/phase0/t2_jsonld.py`, run as `uv run --with pyoxigraph python spikes/phase0/t2_jsonld.py`. Loads use `format=pox.RdfFormat.JSON_LD` and `base_iri="https://example.org/epiform/"`.
+
+**Setup documents.** Two hand-written JSON-LD documents with inline `@context` (no remote URLs). `runa` = two `prov:Entity` nodes (E1, E2), one `prov:Activity` (A1), `prov:used` pointing at both entities, and an `rdfs:label` literal on each entity. `runb` = one entity (S1) with a label. Blank-node doc = one entity whose `prov:value` object is an unnamed node carrying a label.
+
+**One authoring subtlety that matters for the design.** A JSON-LD term used in object position ($\text{prov:used}$, $\text{prov:wasGeneratedBy}$) must be declared with `@type: @id` in the context, or a plain JSON string value expands to a *string literal* rather than an IRI. First attempt (context entry `"used": "prov:used"`, no `@type`) produced:
+
+```
+<.../A1> <http://www.w3.org/ns/prov#used> "https://example.org/epiform/core/E1" <...> .
+```
+
+i.e. the object was a quoted literal. Declaring `"used": {"@id": "prov:used", "@type": "@id"}` makes the object an IRI:
+
+```
+<.../A1> <http://www.w3.org/ns/prov#used> <https://example.org/epiform/core/E1> <...> .
+```
+
+The staging-record author must get this `@type: @id` right, otherwise `prov:used`/`prov:wasGeneratedBy` links will not be linked data.
+
+### Q1. Can `pyoxigraph` parse this JSON-LD document directly into a `Store`?
+
+**Answer: yes.** The call: `store.load(json_str, format=pox.RdfFormat.JSON_LD, base_iri="https://example.org/epiform/")`. Result: 7 triples in the (default) graph:
+
+```
+store after load, len: 7
+triples in default graph: 7
+```
+
+### Q2. Can the triples be placed in a chosen named graph?
+
+**Answer: yes — both ways work.**
+
+- **Way A, `to_graph` argument at load time:** `store.load(doc, format=..., to_graph=pox.NamedNode("https://example.org/epiform/run/R1"))`.
+- **Way B, `@id` + `@graph` in the document (no `to_graph` arg):** a top-level `"@id": "https://example.org/epiform/run/R1"` accompanying the top-level `@graph` names the graph.
+
+```
+way A (to_graph arg):               len= 7 in graph R1: 7 default: 0
+way B (@id + @graph, no to_graph):  len= 7 in graph R1: 7 default: 0
+```
+
+### Q3. Does `GRAPH <...run/R1>` return only the first graph's triples? Does the default graph see them?
+
+**Answer: yes to isolation; the default graph does not see them.** Loading `runa` into graph R1 and `runb` into R2 (via `to_graph`), a `GRAPH <https://example.org/epiform/run/R1> { ... }` query returns only R1's triples, and a default-graph query returns 0:
+
+```
+total triples: 9
+GRAPH R1 only: 7
+GRAPH R2 only: 2
+default graph (no named graph): 0
+```
+
+### Q4. N-Quads dump identical across processes after sorting? Blank nodes stable?
+
+**Answer: yes for IRI/literal data; no for blank nodes.** Two separate processes each loaded the same two documents and dumped `store.dump(format=pox.RdfFormat.N_QUADS)`; after sorting the lines, the outputs are byte-identical for the IRI/literal documents:
+
+```
+cross-process identical: True
+```
+
+Blank nodes are **not** stable. The same blank-node document produced different labels in each process (the label is a hash/random id, not derived reproducibly):
+
+```
+this process:  ...prov#value> _:a303c912d06aa7dfdc1acf321ff9dabb ...
+other process: ...prov#value> _:a1a2cd9a508890c65fc6511706e9f6e ...
+cross-process blank-node identical: False
+```
+
+Consequence: if Epiform wants byte-identical, sortable dumps across runs, it must avoid blank nodes in the staging record (give every node an `@id`), or canonicalize/skolemize them explicitly.
+
+### Q5. Does an on-disk `Store(path)` keep the data after the process exits and reopens it?
+
+**Answer: yes.** After loading into `Store(path=...)`, dropping the store, and reopening the same path, all 7 triples are still present in graph R1:
+
+```
+reopened len: 7 in graph R1: 7
+```
+
+(Note: `Store` has no `close()` method and is not a context manager; the on-disk handle is released when the object is garbage-collected, which is why the spike calls `del` + `gc.collect()` before removing the directory.)
+
+### Q6. Does a JSON-LD document with a remote `@context` URL load, fail, or reach the network?
+
+**Answer: it fails — no network attempt by default.** A document whose `@context` is `["https://example.org/epiform/nonexistent/context.jsonld"]` raises:
+
+```
+remote context load raised: SyntaxError : No LoadDocumentCallback has been set to load remote contexts
+```
+
+pyoxigraph does **not** fetch remote contexts unless a document-loader callback is configured. So the `inline @context` (no remote URLs) requirement of the setup is not just a convenience — remote contexts are unsupported without extra wiring.
+
+### Q7. Version.
+
+**Answer:** `pyoxigraph == 0.5.14`.
+
+### Task 2 conclusion
+
+The graph store takes JSON-LD named graphs directly. Inline-context JSON-LD parses into a `Store` (Q1); triples can be placed in a chosen named graph two ways, at load time via `to_graph` or in-document via `@id` + `@graph` (Q2); `GRAPH` queries isolate named graphs and the default graph does not see them (Q3); the N-Quads dump is byte-stable across processes after sorting **as long as there are no blank nodes** (Q4); the on-disk store persists (Q5). Three things for the design to note: (a) `@type: @id` must be set on object-position terms or links become literals; (b) blank nodes are not cross-process stable, so staging records should use explicit `@id`s; (c) remote `@context` URLs are not fetched (no document loader is configured), so contexts must be inline.
+
+**What I could not verify:** whether a configured document-loader callback would make remote `@context` URLs actually fetch (I only confirmed the default failure, per the "one attempt" instruction).
