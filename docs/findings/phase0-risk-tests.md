@@ -264,3 +264,122 @@ pyoxigraph does **not** fetch remote contexts unless a document-loader callback 
 The graph store takes JSON-LD named graphs directly. Inline-context JSON-LD parses into a `Store` (Q1); triples can be placed in a chosen named graph two ways, at load time via `to_graph` or in-document via `@id` + `@graph` (Q2); `GRAPH` queries isolate named graphs and the default graph does not see them (Q3); the N-Quads dump is byte-stable across processes after sorting **as long as there are no blank nodes** (Q4); the on-disk store persists (Q5). Three things for the design to note: (a) `@type: @id` must be set on object-position terms or links become literals; (b) blank nodes are not cross-process stable, so staging records should use explicit `@id`s; (c) remote `@context` URLs are not fetched (no document loader is configured), so contexts must be inline.
 
 **What I could not verify:** whether a configured document-loader callback would make remote `@context` URLs actually fetch (I only confirmed the default failure, per the "one attempt" instruction).
+
+## Task 3: do the GENCODE files download, and do they keep the promise?
+
+**Reading I chose.** Q5 "carry a version suffix (`.N`)" read as "contain a `.<digits>` version"; I separately counted IDs that end in `_PAR_Y` after the version, since the task names `_PAR_Y` as an example "other shape". Q10 "roughly how much memory" = the estimated size of the parsed DataFrame plus the process's peak resident memory (Linux `ru_maxrss`).
+
+**Tested with:** Python 3.14.10, `polars == 2.2.0`. Script: `spikes/phase0/t3_gencode.py`, run as `uv run --with polars python spikes/phase0/t3_gencode.py`. Reads use `pl.read_csv(separator="\t", has_header=False, comment_prefix="#", new_columns=[...9 cols...])`. Files downloaded to `data/` (git-ignored; nothing committed).
+
+**A download caveat that matters for the design.** The EBI server throttles bursts of connections: repeating requests get `Connection refused` (errno 111) and occasional `SSL ... unexpected eof while reading` mid-transfer, then recover after roughly a minute. A single-shot `urllib.request.urlretrieve` failed outright on the first attempt; `curl --retry --retry-all-errors --retry-delay 15..20` eventually pulled both files. The "download times" below therefore include retry backoff, not just transfer time. Any auto-download in the prototype needs retry/backoff, not a one-shot GET.
+
+### Q1. Download over plain HTTPS, no account?
+
+**Answer: yes.** Size, SHA-256 of the `.gz`, and wall-clock download (with retries) per release:
+
+```
+v38: size 46556621 bytes (46.6 MB), download 85.9s
+     sha256(.gz) 22020df0d3356e965868f4b193e89fa13e838b950a574349f7fcd461ac01c050
+v19: size 37991892 bytes (38.0 MB), download 409.8s
+     sha256(.gz) 9909e8123a40eca090c3f8e501633f7cc65cd6c4adb83b95009745eca3564d70
+```
+
+### Q2. Published checksum file in the same directory?
+
+**Answer: yes for both — `MD5SUMS`, and both files match.**
+
+```
+v38: MD5SUMS -> 16fcae8ca8e488cd8056cf317d963407  gencode.v38.annotation.gtf.gz   match: True
+v19: MD5SUMS -> bd83e28270e595d3bde6bfcb21c9748f  gencode.v19.annotation.gtf.gz   match: True
+```
+
+### Q3. Rows per feature value.
+
+**Answer:** (columns are `seqname, source, feature, start, end, score, strand, frame, attributes`)
+
+```
+v38 (3,150,424 rows): exon 1,499,012; CDS 825,028; UTR 349,402; transcript 237,012;
+                       start_codon 92,997; stop_codon 86,205; gene 60,649; Selenocysteine 119
+v19 (2,619,444 rows): exon 1,196,293; CDS 723,784; UTR 284,573; transcript 196,520;
+                       start_codon 84,144; stop_codon 76,196; gene 57,820; Selenocysteine 114
+```
+
+### Q4. Does every `transcript` row carry both `gene_id` and `transcript_id`?
+
+**Answer: yes for both releases — zero violations.**
+
+```
+v38: transcript rows 237,012; missing gene_id 0; missing transcript_id 0
+v19: transcript rows 196,520; missing gene_id 0; missing transcript_id 0
+```
+
+### Q5. Do all `gene_id` / `transcript_id` carry a version suffix (`.N`)?
+
+**Answer: all carry a `.N` version, but 159 in v38 carry an extra `_PAR_Y` suffix after it; v19 has none.**
+
+```
+v38  gene_id:       plain .N 236,853 | _PAR_Y 159 (eg ENSG00000228572.7_PAR_Y, ENSG00000182378.15_PAR_Y) | other 0
+v38  transcript_id: plain .N 236,853 | _PAR_Y 159 (eg ENST00000431238.7_PAR_Y, ENST00000399012.6_PAR_Y) | other 0
+v19  gene_id:       plain .N 196,520 | _PAR_Y 0 | other 0
+v19  transcript_id: plain .N 196,520 | _PAR_Y 0 | other 0
+```
+
+So every ID contains a `.<digits>` version; in v38 a further 159 gene_ids and 159 transcript_ids are of shape `.<digits>_PAR_Y` (version then `_PAR_Y`). The exact same 159 transcripts are affected on the gene and transcript id. No other shapes in either release.
+
+### Q6. Is `transcript_id` unique among `transcript` rows?
+
+**Answer: yes, in both releases — zero duplicates.** There is therefore no chromosome distribution to report and no "do repeats agree on gene_id" question to answer.
+
+```
+v38: duplicate transcript_ids 0
+v19: duplicate transcript_ids 0
+```
+
+### Q7. Does each `transcript_id` map to exactly one `gene_id`?
+
+**Answer: yes — zero violations in both releases.**
+
+```
+v38: transcript_id -> >1 gene_id: 0
+v19: transcript_id -> >1 gene_id: 0
+```
+
+### Q8. The attribute holding the gene's biotype, and is it on every `transcript` row?
+
+**Answer: the attribute is `gene_type`, and it is present on every transcript row in both releases.** `gene_biotype` is not used (0 non-null rows):
+
+```
+v38: gene_type null on transcript rows 0; gene_biotype null 237,012
+v19: gene_type null on transcript rows 0; gene_biotype null 196,520
+```
+
+(Unasked but adjacent: the biotype *vocabulary* differs across releases — the same transcript `ENST00000456328.2` is `gene_type "transcribed_unprocessed_pseudogene"` in v38 but `gene_type "pseudogene"` in v19 — so the lean side should not hard-code specific biotype strings across releases.)
+
+### Q9. How many `transcript_id` values are in both releases?
+
+**Answer:** 84,024 with version; 180,384 once the version suffix is removed.
+
+```
+with version: 84,024
+version removed: 180,384
+v38 unique (with version) 237,012; v19 unique (with version) 196,520
+```
+
+Caveat: "version removed" here strips a *trailing* `.<digits>` only (`str.replace(r"\.\d+$", "")`). The 159 v38 `_PAR_Y` transcripts have their version in the middle (`.7_PAR_Y`), so their base id is not normalised this way; since v19 has no `_PAR_Y` ids these 159 cannot be in the overlap either way, so the count is unaffected, but a load guarantee that "each base transcript id has a unique version-stripped form" would need an explicit rule for `_PAR_Y`.
+
+### Q10. Parse time and roughly how much memory.
+
+**Answer (rough):** parsing is fast; the full frame is ~1.5 GB.
+
+```
+v38: parse 1.3s; DataFrame estimated size 1578 MB; process peak RSS during this parse 1946 MiB
+v19: parse 1.1s; DataFrame estimated size 1277 MB; peak RSS did not exceed the earlier high-water mark
+```
+
+The process's peak resident memory over the whole run was ~2701 MiB (`ru_maxrss`), reached during v38's downstream group-by / set-building, not during the read itself. These are MiB (`ru_maxrss` KB ÷ 1024).
+
+### Task 3 conclusion
+
+Both files download over plain HTTPS with no account (Q1) and match published `MD5SUMS` (Q2). The "load guarantees" the Lean side wants mostly **hold**: every transcript row carries `gene_id` and `transcript_id` (Q4); `transcript_id` is unique and maps to exactly one `gene_id` (Q6, Q7); the biotype lives in `gene_type` and is always present (Q8). Three things deviate from the naive assumption: (a) downloading needs retry/backoff because EBI throttles connection bursts; (b) 159 v38 ids (gene and transcript) carry a `_PAR_Y` suffix after their `.N` version; (c) the biotype vocabulary differs between v38 and v19 even for the same transcript.
+
+**What I could not verify:** the download times are not clean transfer times — they include curl's retry backoff, so I cannot state the pure network throughput; and I did not check whether the 159 `_PAR_Y` transcripts' version-stripped/stem bases are present in v19 (I only note they cannot share the exact `_PAR_Y`-suffixed id).
