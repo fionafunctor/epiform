@@ -1,6 +1,6 @@
 # Reading guide: Lean core, first version
 
-For Jane's review of `lean/Epiform/`. About 330 lines of Lean across seven files. Everything compiles with no `sorry`, and the theorems depend only on Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
+For Jane's review of `lean/Epiform/`. About 550 lines of Lean across seven files, roughly half of them comments. Everything compiles with no `sorry`, and the theorems depend only on Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## At a glance
 
@@ -14,9 +14,9 @@ For Jane's review of `lean/Epiform/`. About 330 lines of Lean across seven files
 
 | Order | File | Lines | What to check |
 |---|---|---|---|
-| 1 | `Demo/Tx2Gene.lean` | 100 | Start here. Does each pipeline read like the analysis it stands for? |
-| 2 | `Core/Table.lean` | 105 | **The most important file.** Does each operation's stated result match what the dataframe operation does? |
-| 3 | `Core/Verdict.lean` | 45 | Are these the three verdicts you meant in M9? |
+| 1 | `Demo/Tx2Gene.lean` | 105 | Start here. Does each pipeline read like the analysis it stands for? |
+| 2 | `Core/Table.lean` | 110 | **The most important file.** Does each operation's stated result match what the dataframe operation does? |
+| 3 | `Core/Verdict.lean` | 40 | Are these the three verdicts you meant in M9? |
 | 4 | `Core/Rna.lean` | 105 | Is `txTPM` your formula? Is the `Molecules` assumption acceptable? |
 | 5 | `Core/Gencode.lean` | 80 | Is this your picture of a GTF? |
 | 6 | `Core/KnownWrong.lean` | 70 | Is the mean theorem stated the way a report should cite it? |
