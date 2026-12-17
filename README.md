@@ -29,6 +29,7 @@ docs/vision.md     long-term design and decisions (working draft)
 docs/plans/        the plan from spec to working prototype
 docs/prior-art/    prior-art notes
 docs/decisions.md  dated decision log
+lean/              the Lean core (under review) and a hand-written demo
 lean-sketches/     compiled Lean 4 sketches that tested the idea
 python/epiform/    Python package (empty skeleton)
 kb/                knowledge-base seed and releases (empty)
