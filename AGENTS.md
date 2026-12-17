@@ -22,8 +22,13 @@ Read this before changing anything. The contract for the prototype is `docs/spec
 
 ## Lean conventions
 
-- Lean 4 with Mathlib; the toolchain is pinned in `lean-toolchain`.
+- Lean 4 with Mathlib; the toolchain is pinned in `lean/lean-toolchain`.
 - Generated Lean files must be byte-identical for the same input.
+- **Layers.** `lean/Epiform/Core/` (tables, verdicts; no science), `Quantity/` (domain-free quantities and their theorems), `Domain/` (a field's names for those quantities), `Source/` (one database's ID systems and files), `Demo/`. A file imports only from its own layer or the layers before it in that order. A violation fails the build.
+- **Where a new concept goes.** Ask whether its definition or proof uses anything specific to a field or a database. If not, it belongs in `Quantity/`. If it is a field's name for a general quantity, `Domain/`. If it describes one database's IDs or files, `Source/`.
+- **Generality.** "Define concepts from the beginning in the most general way that still gets the job done, but don't build taxonomies until we have at least two leaves for them."
+- **Outside terms.** When a definition corresponds to a term in an established resource (for example a Reactome class), name that term in the definition's comment.
+- **Sums in operation types** are written over sets (`∑ᶠ`, `Set.ncard`), never with `Finset.filter`.
 
 ## Decisions
 

@@ -30,3 +30,32 @@ Dated decisions, newest last. "Jane" is the maintainer. Earlier decisions (Dec 1
 - **License.** MIT (Jane: Astera recommends MIT or more open for open-science outputs).
 - **Import shorthand.** `import epiform as ef`, replacing `mc`.
 - **Plan.** The prototype plan is public, in `docs/plans/`.
+
+## 2026-12-14 to 2026-12-16: phase 0 risk tests
+
+Findings: `docs/findings/phase0-risk-tests.md`. All three risks came back as "the design works", with conditions.
+
+- **Polars capture.** `expr.meta.serialize(format="json")` gives a structured tree that tells sum from mean. The format is documented as unstable across Polars versions, so the record stores the Polars version. List literals serialize as opaque bytes.
+- **No `ef.col` wrapper** (Jane, Dec 16). Polars' own expressions stay the thing captured, as already decided. Lists inside expressions are recorded as a hash and a size, which opaque bytes allow; what kind of entity a list held can be inferred from context.
+- **Graph store.** pyoxigraph loads JSON-LD into named graphs. Three rules for the record writer follow: terms whose values are links are declared with `@type: @id`; every node gets its own identifier (no blank nodes); the `@context` is written inline, never fetched from a URL.
+- **GENCODE.** Both files download and match the published checksums. The downloader needs retries, because the server refuses bursts of connections. Every transcript row carries a gene ID and a transcript ID; transcript IDs are unique and each maps to one gene. Release 38 has 159 IDs ending in `_PAR_Y`. The gene-type vocabulary differs between releases.
+
+## 2026-12-16 to 2026-12-17: Lean core
+
+- **Lean core v0 merged** (pull request 1), reviewed by Jane.
+- **Which rows exist is part of a table's type** (`Table K V dom den`). A filter leaves the meaning alone and shrinks the domain.
+- **Certified means agreement on the rows that exist** (Jane, Dec 17). Spec M3 amended to match.
+- **Group sums are written over sets** (`∑ᶠ`, `Set.ncard`), not over filtered finite sets. The filtered form carries decidability instances that stop a correct theorem from applying to a pipeline's computed meaning.
+- **`lookupJoin` models an inner join.** How a Polars left join maps to it is still to be settled in the interface contracts.
+- **Layers** (Jane, Dec 17): `Core/` (tables, verdicts; no science), `Quantity/` (domain-free quantities), `Domain/` (a field's names for them), `Source/` (one database's ID systems and files). A layer imports only the layers before it. This honours the Dec 2 rule that core never imports domains.
+- **Entity versus reference.** A physical entity is kept distinct from the reference it is matched to, following Reactome's physical entity / reference entity split. Jane wants Reactome's data model used as a source of modelling conventions.
+- **TPM is relative abundance under RNA names.** The sum and mean theorems are proved once for entities matched to references, grouped by any map.
+- **Parked:** a taxonomy of reference sequences (DNA, RNA, gene product); a single canonical entity pointing to several IDs.
+
+## 2026-12-17: standing practices (Jane)
+
+- **Import rule.** Checked automatically, and a violation fails the build, "unless/until we have a situation where we need to bypass this rule". The check arrives with CI.
+- **Outside terms.** A domain definition's comment names the outside term it corresponds to, written for a human reader. The machine-followable link lives in the knowledge graph, once that exists.
+- **Readers.** For the foreseeable future the conventions are read by Jane and by coding models.
+- **When to generalize.** Jane: "Define concepts from the beginning in the most general way that still gets the job done, but don't build taxonomies until we have at least two leaves for them" (viewing a taxonomy as a tree).
+
