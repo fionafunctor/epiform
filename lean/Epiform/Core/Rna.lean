@@ -38,17 +38,17 @@ namespace Molecules
 variable {Sample Tx Gene : Type} (W : Molecules Sample Tx)
 
 /-- Parts per million of sample `s`'s molecules that satisfy `P`. -/
-def share (s : Sample) (P : W.Mol s → Prop) : ℚ :=
+def partsPerMillion (s : Sample) (P : W.Mol s → Prop) : ℚ :=
   10 ^ 6 * (#{m | P m} : ℚ) / (Fintype.card (W.Mol s) : ℚ)
 
 /-- What a transcript-level TPM value at key `(s, t)` stands for. -/
 def txTPM : Sample × Tx → ℚ :=
-  fun p => W.share p.1 (fun m => W.txOf p.1 m = p.2)
+  fun p => W.partsPerMillion p.1 (fun m => W.txOf p.1 m = p.2)
 
 /-- What a gene-level TPM value at key `(s, γ)` stands for, given the
 transcript-to-gene map `g`. -/
 def geneTPM (g : Tx → Gene) : Sample × Gene → ℚ :=
-  fun p => W.share p.1 (fun m => g (W.txOf p.1 m) = p.2)
+  fun p => W.partsPerMillion p.1 (fun m => g (W.txOf p.1 m) = p.2)
 
 variable [Fintype Tx]
 
@@ -71,7 +71,7 @@ theorem card_gene_eq_sum_card_tx (g : Tx → Gene) (s : Sample) (γ : Gene) :
 /-- **Summing transcript TPM over a gene's transcripts gives gene TPM.** -/
 theorem sum_txTPM_eq_geneTPM (g : Tx → Gene) (s : Sample) (γ : Gene) :
     ∑ t with g t = γ, W.txTPM (s, t) = W.geneTPM g (s, γ) := by
-  simp only [txTPM, geneTPM, share]
+  simp only [txTPM, geneTPM, partsPerMillion]
   rw [W.card_gene_eq_sum_card_tx g s γ, Nat.cast_sum, mul_sum, sum_div]
 
 /-- The same sum written over a set, as `Table.groupSum` writes it. -/

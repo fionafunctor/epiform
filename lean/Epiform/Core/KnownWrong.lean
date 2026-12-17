@@ -62,7 +62,7 @@ def toyWorld : Molecules Unit Bool where
 theorem toy_mean_ne_geneTPM :
     ¬ (Set.ncard {t : Bool | (fun _ => ()) t = ()} = 1
         ∨ toyWorld.geneTPM (fun _ => ()) ((), ()) = 0) := by
-  simp [Molecules.geneTPM, Molecules.share, toyWorld]
+  simp [Molecules.geneTPM, Molecules.partsPerMillion, toyWorld]
   exact ⟨⟨true, Finset.mem_univ _⟩, by decide⟩
 
 end Epiform.KnownWrong
