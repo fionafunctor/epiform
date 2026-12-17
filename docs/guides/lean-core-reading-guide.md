@@ -1,6 +1,6 @@
 # Reading guide: Lean core, first version
 
-For Jane's review of `lean/Epiform/`. About 550 lines of Lean across seven files, roughly half of them comments. Everything compiles with no `sorry`, and the theorems depend only on Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
+For Jane's review of `lean/Epiform/`. About 600 lines of Lean across eight files, roughly half of them comments. Everything compiles with no `sorry`, and the theorems depend only on Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## At a glance
 
@@ -10,17 +10,32 @@ For Jane's review of `lean/Epiform/`. About 550 lines of Lean across seven files
 - **One proof at the end** says the computed meaning agrees with the claimed one on every row the table has.
 - What is skippable on a first read: `Sums.lean` (bookkeeping), and the proof bodies everywhere. Read the *statements*.
 
+## Layers (added Dec 17, after review)
+
+Files are arranged so that each layer may import only the ones above it.
+
+| Layer | Directory | Holds | May import |
+|---|---|---|---|
+| Core | `Core/` | Tables, verdicts, sum bookkeeping. No science. | Mathlib only |
+| Quantity | `Quantity/` | Domain-free quantities and their theorems (relative abundance). | Core |
+| Domain | `Domain/` | A field's names for those quantities (RNA: TPM). | Core, Quantity |
+| Source | `Source/` | One database's ID systems and files (GENCODE). | Core, Quantity, Domain |
+| Demo | `Demo/` | Hand-written example study. | Everything |
+
+The sum theorem and the mean theorem are proved once, in `Quantity/Abundance`, for *entities matched to references* grouped by any map. `Domain/Rna/Tpm.lean` restates them with entities read as RNA molecules, references as transcripts, and groups as genes. The entity/reference split follows Reactome's distinction between a physical entity and the reference entity it is matched to.
+
 ## Suggested reading order
 
-| Order | File | Lines | What to check |
-|---|---|---|---|
-| 1 | `Demo/Tx2Gene.lean` | 105 | Start here. Does each pipeline read like the analysis it stands for? |
-| 2 | `Core/Table.lean` | 110 | **The most important file.** Does each operation's stated result match what the dataframe operation does? |
-| 3 | `Core/Verdict.lean` | 40 | Are these the three verdicts you meant in M9? |
-| 4 | `Core/Rna.lean` | 105 | Is `txTPM` your formula? Is the `Molecules` assumption acceptable? |
-| 5 | `Core/Gencode.lean` | 80 | Is this your picture of a GTF? |
-| 6 | `Core/KnownWrong.lean` | 70 | Is the mean theorem stated the way a report should cite it? |
-| 7 | `Core/Sums.lean` | 45 | Skippable. Re-indexing lemmas. |
+| Order | File | What to check |
+|---|---|---|
+| 1 | `Demo/Tx2Gene.lean` | Start here. Does each pipeline read like the analysis it stands for? |
+| 2 | `Core/Table.lean` | **The most important file.** Does each operation's stated result match what the dataframe operation does? |
+| 3 | `Core/Verdict.lean` | Are these the three verdicts you meant in M9? |
+| 4 | `Quantity/Abundance/Basic.lean` | Is `abundance` your formula with the biology removed? Is the `SampledEntities` assumption acceptable? |
+| 5 | `Domain/Rna/Tpm.lean` | Do `txTPM` and `geneTPM` say what you mean by TPM? |
+| 6 | `Source/Gencode/Gtf.lean` | Is this your picture of a GTF? |
+| 7 | `Quantity/Abundance/KnownWrong.lean` | Is the mean theorem stated the way a report should cite it? |
+| 8 | `Core/Sums.lean` | Skippable. Re-indexing lemmas. |
 
 ## Lean ideas you will meet
 
@@ -30,7 +45,7 @@ For Jane's review of `lean/Epiform/`. About 550 lines of Lean across seven files
 
 **Types that depend on values.** `G.TxId 38` and `G.TxId 19` are different types because `38` and `19` are different numbers. `Attrs f` is a type that depends on which kind of GTF row `f` is. `DTable` is a table whose value type depends on the key.
 
-**Structures as bundles of assumptions.** `G : Gencode` bundles "whatever GENCODE's IDs and annotations are". `W : Molecules Sample Tx` bundles "whatever molecules are in the samples". Every theorem is proved for all `G` and all `W`, so nothing depends on their contents.
+**Structures as bundles of assumptions.** `G : Gencode` bundles "whatever GENCODE's IDs and annotations are". `W : RnaMolecules Sample Tx` bundles "whatever RNA molecules are in the samples" (it is `SampledEntities` under its RNA name). Every theorem is proved for all `G` and all `W`, so nothing depends on their contents.
 
 **Set notation.** `{k | P k}` is the set of `k` satisfying `P`. `∑ᶠ k ∈ s, f k` is the sum of `f` over the set `s`. `Set.ncard s` is the number of elements. By Mathlib's convention both are zero for infinite sets; the theorems assume finitely many transcripts, where that convention never applies.
 
@@ -45,7 +60,7 @@ Each is something I chose in order to get to compiling code. Each is yours to ov
 3. **A certificate could be empty.** If a filter removed every row, `Agrees` holds trivially. The domain is in the certified table's type, so it can be reported, but nothing forces it to be non-empty.
 4. **`lookupJoin` is an inner join.** Rows with no match are dropped. A Polars left join would keep them with nulls, which this core does not model. With full coverage (P3) the two coincide.
 5. **Gene TPM is defined through the gene map.** `geneTPM g (s, γ)` counts molecules whose transcript `g` sends to `γ`. So "gene" means "what this release's annotation says".
-6. **Every molecule is a copy of exactly one transcript of the release.** That is what `txOf` asserts. Molecules that match no annotated transcript are outside `Mol`. This follows TPM as computed in practice, but it is an assumption about the world.
+6. **Every molecule is a copy of exactly one transcript of the release.** That is what `referenceOf` asserts. Molecules that match no annotated transcript are outside `Entity`. This follows TPM as computed in practice, but it is an assumption about the world.
 7. **A quantification table has a row for every (sample, transcript) pair.** That is `TxQuant`'s `dom`.
 8. **A GTF has three kinds of row.** Real files also have CDS, UTR, start and stop codon rows, per the phase 0 findings.
 9. **Refuted, for the mean, is a characterization.** `a2_refuted` proves the output is right *exactly where* the gene has one transcript or zero TPM. A separate toy world shows the condition can fail. Nothing proves it fails in a given dataset, because that would need the data.

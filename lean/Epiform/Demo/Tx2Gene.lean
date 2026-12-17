@@ -1,6 +1,5 @@
-import Epiform.Core.Rna
-import Epiform.Core.Gencode
-import Epiform.Core.KnownWrong
+import Epiform.Domain.Rna.Tpm
+import Epiform.Source.Gencode.Gtf
 
 /-!
 # Demo: transcript TPM to gene TPM (spec cases A1, A2, A3, A5)
@@ -10,7 +9,7 @@ Written by hand, in the shape the generator is meant to produce:
 * a *goal statement* (what the study claims the output means),
 * and, separately, the proof of that goal (what the proof file will hold).
 
-Throughout: `G` is GENCODE, `W` the molecules in the study's samples, with
+Throughout: `G` is GENCODE, `W` the RNA molecules in the study's samples, with
 transcripts as release 38 defines them. `quant` and `gtf` are the two loaded
 files; their types are the load guarantees.
 -/
@@ -20,7 +19,7 @@ namespace Epiform.Demo
 noncomputable section
 
 variable (G : Gencode) {Sample : Type}
-variable (W : Molecules Sample (G.TxId 38))
+variable (W : RnaMolecules Sample (G.TxId 38))
 
 /-! ## A1: the good pipeline -/
 
@@ -98,7 +97,7 @@ in the application
   Table.lookupJoin quant Prod.snd gtf19.transcripts
 -/
 #guard_msgs in
-example (G : Gencode) {Sample : Type} (W : Molecules Sample (G.TxId 38))
+example (G : Gencode) {Sample : Type} (W : RnaMolecules Sample (G.TxId 38))
     (quant : TxQuant W) (gtf19 : G.Gtf 19) :=
   quant.lookupJoin Prod.snd gtf19.transcripts
 

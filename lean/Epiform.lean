@@ -1,7 +1,8 @@
 import Epiform.Core.Verdict
 import Epiform.Core.Table
 import Epiform.Core.Sums
-import Epiform.Core.Rna
-import Epiform.Core.Gencode
-import Epiform.Core.KnownWrong
+import Epiform.Quantity.Abundance.Basic
+import Epiform.Quantity.Abundance.KnownWrong
+import Epiform.Domain.Rna.Tpm
+import Epiform.Source.Gencode.Gtf
 import Epiform.Demo.Tx2Gene
