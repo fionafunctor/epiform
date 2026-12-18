@@ -23,10 +23,11 @@ variable (W : RnaMolecules Sample (G.TxId 38))
 
 /-! ## A1: the good pipeline -/
 
-/-- GTF 38 → transcript rows; quant 38 joined to them on the transcript ID;
-grouped by (sample, gene); TPM summed. -/
+/-- GTF 38 → transcript rows; quant 38 left-joined to them on the transcript
+ID; grouped by (sample, gene); TPM summed. The left join is accepted because a
+GTF has a row for every transcript of its release. -/
 def a1 (quant : TxQuant W) (gtf : G.Gtf 38) :=
-  (quant.lookupJoin Prod.snd gtf.transcripts).groupSum (fun k v => (k.1, v.2)) Prod.fst
+  (quant.leftJoin Prod.snd gtf.transcripts).groupSum (fun k v => (k.1, v.2)) Prod.fst
 
 /-- Goal: the output's values are gene-level TPM under release 38's gene map. -/
 def A1Goal (quant : TxQuant W) (gtf : G.Gtf 38) : Prop :=
@@ -36,7 +37,7 @@ def A1Goal (quant : TxQuant W) (gtf : G.Gtf 38) : Prop :=
 theorem a1_goal (quant : TxQuant W) (gtf : G.Gtf 38) : A1Goal G W quant gtf := by
   rintro ⟨s, γ⟩ -
   dsimp only [Table.den]
-  exact W.groupSum_txTPM_eq_geneTPM _ (G.geneOf 38) s γ fun _ _ => ⟨trivial, trivial⟩
+  exact W.groupSum_txTPM_eq_geneTPM _ (G.geneOf 38) s γ fun _ _ => trivial
 
 /-- The certified output: a table whose type says "gene-level TPM". -/
 def a1Certified (quant : TxQuant W) (gtf : G.Gtf 38) :=
@@ -46,7 +47,7 @@ def a1Certified (quant : TxQuant W) (gtf : G.Gtf 38) :=
 
 /-- As A1, with the mean. -/
 def a2 (quant : TxQuant W) (gtf : G.Gtf 38) :=
-  (quant.lookupJoin Prod.snd gtf.transcripts).groupMean (fun k v => (k.1, v.2)) Prod.fst
+  (quant.leftJoin Prod.snd gtf.transcripts).groupMean (fun k v => (k.1, v.2)) Prod.fst
 
 /-- **A2 is refuted, with a reason.** The mean pipeline's output equals
 gene-level TPM exactly at the (sample, gene) pairs where the gene has one
@@ -58,7 +59,7 @@ theorem a2_refuted (quant : TxQuant W) (gtf : G.Gtf 38) :
   rintro ⟨s, γ⟩ ⟨⟨_, t⟩, -, hk⟩
   dsimp only [Table.den]
   exact KnownWrong.mean_txTPM_eq_geneTPM_iff W _ (G.geneOf 38) s γ
-    (fun _ _ => ⟨trivial, trivial⟩) ⟨t, (Prod.mk.inj hk).2⟩
+    (fun _ _ => trivial) ⟨t, (Prod.mk.inj hk).2⟩
 
 /-! ## A5: keep only genes with some property, then sum -/
 
@@ -80,6 +81,32 @@ theorem a5_goal (keep : G.GeneId 38 → Prop) (quant : TxQuant W) (gtf : G.Gtf 3
     fun t' ht' => ⟨⟨trivial, trivial⟩, by simpa [ht'] using hkeep⟩
 
 end
+
+/-! ## A left join onto a filtered map is stopped
+
+If the map has been filtered, some transcripts may have no match, and a left
+join would leave empty values. Lean stops at the join and shows the condition
+it could not establish. (An inner join, `lookupJoin`, is still available.) -/
+
+/--
+error: could not synthesize default value for parameter '_covered' using tactics
+---
+error: Tactic `assumption` failed
+
+G : Gencode
+Sample : Type
+W : RnaMolecules Sample (G.TxId 38)
+keep : G.TxId 38 → Prop
+quant : TxQuant W
+gtf : G.Gtf 38
+k✝ : Sample × G.TxId 38
+a✝ : True
+⊢ True ∧ keep k✝.2
+-/
+#guard_msgs in
+noncomputable example (G : Gencode) {Sample : Type} (W : RnaMolecules Sample (G.TxId 38))
+    (keep : G.TxId 38 → Prop) (quant : TxQuant W) (gtf : G.Gtf 38) :=
+  quant.leftJoin Prod.snd (gtf.transcripts.filter fun t _ => keep t)
 
 /-! ## A3: release mismatch
 
