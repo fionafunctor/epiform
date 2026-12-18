@@ -4,7 +4,7 @@ import polars as pl
 
 import epiform as ef
 
-run = ef.start(study="tx2gene-demo", core="v1")
+run = ef.start(study="tx2gene-demo", core="v1", name="a1-good")
 
 tx2gene = ef.load_gtf(
     "data/gencode.v38.annotation.gtf.gz",

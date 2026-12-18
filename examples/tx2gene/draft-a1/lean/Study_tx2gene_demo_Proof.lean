@@ -17,7 +17,7 @@ open Epiform
 variable (G : Gencode) {Sample : Type}
 variable (W : RnaMolecules Sample (G.TxId 38))
 
-/-- Verdict for `urn:epiform:claim:DRAFT-CLAIM`: **certified**.
+/-- Verdict for `urn:epiform:claim:1ec980e6dea143b5c40e74a821a3efcef94ed61500519ae2cf94881b87682f12`: **certified**.
 Closing theorem: `RnaMolecules.groupSum_txTPM_eq_geneTPM`. -/
 theorem goal_claim (quant : TxQuant W) (gtf : G.Gtf 38) :
     Goal_claim G W quant gtf := by
