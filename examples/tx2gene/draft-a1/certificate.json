@@ -55,7 +55,7 @@
         {
           "kind": "load-guarantee",
           "source": "knowledge-base",
-          "file": "urn:epiform:file:sha256:DRAFT-GTF38",
+          "file": "urn:epiform:file:sha256:22020df0d3356e965868f4b193e89fa13e838b950a574349f7fcd461ac01c050",
           "identification_tier": "exact-checksum",
           "statement": "gencode.v38.annotation.gtf.gz is the GENCODE release 38 annotation GTF: one transcript row for every release 38 transcript, each with its gene.",
           "lean": "G.Gtf 38"
@@ -63,20 +63,20 @@
         {
           "kind": "declared-meaning",
           "source": "user-declared",
-          "file": "urn:epiform:file:sha256:DRAFT-QUANT",
+          "file": "urn:epiform:file:sha256:1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
           "statement": "quant.parquet holds transcript-level TPM: column tpm is the TPM of transcript tx_id in sample sample.",
           "lean": "TxQuant W"
         },
         {
           "kind": "declared-release",
           "source": "user-declared",
-          "file": "urn:epiform:file:sha256:DRAFT-QUANT",
+          "file": "urn:epiform:file:sha256:1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
           "statement": "The tx_id values are GENCODE release 38 transcript IDs. Not checked against the release in this version."
         },
         {
           "kind": "declared-completeness",
           "source": "user-declared",
-          "file": "urn:epiform:file:sha256:DRAFT-QUANT",
+          "file": "urn:epiform:file:sha256:1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
           "statement": "quant.parquet has a row for every (sample, release 38 transcript) pair. Not checked in this version."
         },
         {

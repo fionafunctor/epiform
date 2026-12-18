@@ -15,12 +15,14 @@ settled.
 
 ## Open points (each one changes these files)
 
-1. **Input files and checksums.** Node IDs are meant to be content-addressed,
-   so they depend on the input files' checksums. The quant file is synthetic
-   and does not exist yet. The full GENCODE GTF is known by checksum (phase 0),
-   but tests on it need a 46 MB download from a server that throttles.
+1. **Input files and checksums: settled (Dec 18).** The acceptance tests use
+   the real GENCODE 38 GTF. The quant file is written by
+   `examples/tx2gene/make_quant.py` (fixed seed, 5 samples) into the study's
+   data folder, which is not in git. The file checksums here are real. They
+   hold for Polars 2.2.0; the golden files are tied to the locked Polars
+   version. Node IDs are still placeholders.
 2. **Node ID scheme.** What exactly is hashed to name an operation and a table.
-3. **IRI scheme.** `urn:epiform:...` is used here.
+3. **IRI scheme: accepted.** `urn:epiform:...`.
 4. **Run-time checks that Lean does not use.** P2 and P3 pass here but the
    proof does not need them: coverage follows from the GTF's load guarantee.
 5. **How much of the Polars expression is recorded.** The group-by step holds

@@ -57,10 +57,10 @@
     },
 
     {
-      "@id": "urn:epiform:file:sha256:DRAFT-GTF38",
+      "@id": "urn:epiform:file:sha256:22020df0d3356e965868f4b193e89fa13e838b950a574349f7fcd461ac01c050",
       "@type": "File",
       "fileName": "gencode.v38.annotation.gtf.gz",
-      "sha256": "DRAFT-GTF38",
+      "sha256": "22020df0d3356e965868f4b193e89fa13e838b950a574349f7fcd461ac01c050",
       "sizeBytes": 46556621,
       "identifiedAs": "urn:epiform:core:v1:dataset:gencode-38-annotation-gtf",
       "identificationTier": "exact-checksum"
@@ -70,7 +70,7 @@
       "@type": "Operation",
       "inRun": "urn:epiform:run:DRAFT-RUN",
       "op": "load_gtf",
-      "used": "urn:epiform:file:sha256:DRAFT-GTF38",
+      "used": "urn:epiform:file:sha256:22020df0d3356e965868f4b193e89fa13e838b950a574349f7fcd461ac01c050",
       "params": {"features": ["transcript"], "keep_cols": ["transcript_id", "gene_id"]}
     },
     {
@@ -94,18 +94,18 @@
     },
 
     {
-      "@id": "urn:epiform:file:sha256:DRAFT-QUANT",
+      "@id": "urn:epiform:file:sha256:1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
       "@type": "File",
       "fileName": "quant.parquet",
-      "sha256": "DRAFT-QUANT",
-      "sizeBytes": 0
+      "sha256": "1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
+      "sizeBytes": 6429249
     },
     {
       "@id": "urn:epiform:op:DRAFT-LOAD-PARQUET",
       "@type": "Operation",
       "inRun": "urn:epiform:run:DRAFT-RUN",
       "op": "load_parquet",
-      "used": "urn:epiform:file:sha256:DRAFT-QUANT",
+      "used": "urn:epiform:file:sha256:1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
       "params": {}
     },
     {
