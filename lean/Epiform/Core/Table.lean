@@ -69,10 +69,41 @@ def mapValues (_t : Table K V dom den) (f : V → V') :
 
 /-- **Lookup join.** For each row of `t`, look up `key k` in the table `m` and
 attach what is found. `m` must be keyed by exactly the type `A` that `key`
-produces. Rows of `t` with no match in `m` are dropped (inner join). -/
+produces. Rows of `t` with no match in `m` are dropped (inner join). For a left join
+see `leftJoin`. -/
 def lookupJoin {domM : A → Prop} {g : A → B}
     (_t : Table K V dom den) (key : K → A) (_m : Table A B domM g) :
     Table K (V × B) (fun k => dom k ∧ domM (key k)) (fun k => (den k, g (key k))) := ⟨⟩
+
+/-- **Left join, as it really is.** Every row of `t` is kept. A row whose key
+is not found in `m` gets no looked-up value (`none`). This definition exists
+to state `leftJoinRaw_covered`; pipelines use `leftJoin`. -/
+def leftJoinRaw {domM : A → Prop} {g : A → B}
+    (_t : Table K V dom den) (key : K → A) (_m : Table A B domM g) :
+    Table K (V × Option B) dom
+      (fun k => (den k, open scoped Classical in
+        if domM (key k) then some (g (key k)) else none)) := ⟨⟩
+
+/-- **A covered left join is the inner join.** If every key `t` has is found
+in `m`, then the left join keeps exactly the rows the inner join keeps, and
+every looked-up value is present and is the inner join's value. -/
+theorem leftJoinRaw_covered {domM : A → Prop} {g : A → B}
+    (t : Table K V dom den) (key : K → A) (m : Table A B domM g)
+    (h : ∀ k, dom k → domM (key k)) :
+    (∀ k, (t.leftJoinRaw key m).dom k ↔ (t.lookupJoin key m).dom k) ∧
+    ∀ k, dom k → (t.leftJoinRaw key m).den k
+      = ((t.lookupJoin key m).den k).map id some := by
+  refine ⟨fun k => ⟨fun hk => ⟨hk, h k hk⟩, fun hk => hk.1⟩, fun k hk => ?_⟩
+  simp [h k hk]
+
+/-- **Left join.** Usable only where every key of `t` is known to be found in
+`m`. That condition is tried automatically at the point of use; where it
+cannot be established, the pipeline does not type-check at this step. By
+`leftJoinRaw_covered`, the result is then the same table as the inner join. -/
+def leftJoin {domM : A → Prop} {g : A → B}
+    (_t : Table K V dom den) (key : K → A) (_m : Table A B domM g)
+    (_covered : ∀ k, dom k → domM (key k) := by intros; trivial) :
+    Table K (V × B) dom (fun k => (den k, g (key k))) := ⟨⟩
 
 /-- **Group by and sum.** Group rows by `key` (which may use the row's key and
 its values), and sum `val` within each group. -/
