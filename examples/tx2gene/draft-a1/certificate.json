@@ -1,0 +1,90 @@
+{
+  "certificate_version": "draft",
+  "run": "urn:epiform:run:DRAFT-RUN",
+  "study": "tx2gene-demo",
+  "core": "urn:epiform:core:v1",
+  "outputs": [
+    {
+      "table": "urn:epiform:table:DRAFT-GROUP",
+      "claim": "urn:epiform:claim:DRAFT-CLAIM",
+      "verdict": "certified",
+      "meaning": {
+        "kind": "GeneQuant",
+        "release": 38,
+        "roles": {"sample": "sample", "gene": "gene_id", "value": "tpm"}
+      },
+      "rows_covered": "every (sample, gene) pair for which the gene has at least one transcript row in the joined table",
+      "proved": [
+        {
+          "goal": "Study.tx2gene_demo.Goal_claim",
+          "proof": "Study.tx2gene_demo.goal_claim",
+          "closing_theorem": "Epiform.RnaMolecules.groupSum_txTPM_eq_geneTPM",
+          "proof_written_by": "hand (draft)",
+          "axioms": ["propext", "Classical.choice", "Quot.sound"],
+          "generated_file_sha256": "DRAFT",
+          "proof_file_sha256": "DRAFT"
+        }
+      ],
+      "checked_at_run_time": [
+        {
+          "check": "urn:epiform:check:DRAFT-P2-JOIN",
+          "property": "P2",
+          "statement": "In the join, each transcript_id on the right appears once and is not null.",
+          "result": "pass",
+          "count": 0,
+          "used_in_proof": false
+        },
+        {
+          "check": "urn:epiform:check:DRAFT-P3-JOIN",
+          "property": "P3",
+          "statement": "In the join, every tx_id on the left was found on the right.",
+          "result": "pass",
+          "count": 0,
+          "used_in_proof": false
+        },
+        {
+          "check": "urn:epiform:check:DRAFT-P8-QUANT",
+          "property": "P8",
+          "statement": "Every tx_id in quant.parquet carries a version suffix.",
+          "result": "pass",
+          "count": 0,
+          "used_in_proof": false
+        }
+      ],
+      "assumed": [
+        {
+          "kind": "load-guarantee",
+          "source": "knowledge-base",
+          "file": "urn:epiform:file:sha256:DRAFT-GTF38",
+          "identification_tier": "exact-checksum",
+          "statement": "gencode.v38.annotation.gtf.gz is the GENCODE release 38 annotation GTF: one transcript row for every release 38 transcript, each with its gene.",
+          "lean": "G.Gtf 38"
+        },
+        {
+          "kind": "declared-meaning",
+          "source": "user-declared",
+          "file": "urn:epiform:file:sha256:DRAFT-QUANT",
+          "statement": "quant.parquet holds transcript-level TPM: column tpm is the TPM of transcript tx_id in sample sample.",
+          "lean": "TxQuant W"
+        },
+        {
+          "kind": "declared-release",
+          "source": "user-declared",
+          "file": "urn:epiform:file:sha256:DRAFT-QUANT",
+          "statement": "The tx_id values are GENCODE release 38 transcript IDs. Not checked against the release in this version."
+        },
+        {
+          "kind": "declared-completeness",
+          "source": "user-declared",
+          "file": "urn:epiform:file:sha256:DRAFT-QUANT",
+          "statement": "quant.parquet has a row for every (sample, release 38 transcript) pair. Not checked in this version."
+        },
+        {
+          "kind": "measurement",
+          "source": "inherent",
+          "statement": "Recorded values are treated as the quantities they estimate. Lean reasons over exact numbers; floating-point rounding and estimation error are outside the proof."
+        }
+      ]
+    }
+  ]
+}
