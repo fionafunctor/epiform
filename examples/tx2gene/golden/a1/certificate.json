@@ -1,5 +1,5 @@
 {
-  "certificate_version": "draft",
+  "certificate_version": "0",
   "run": "urn:epiform:run:tx2gene-demo:a1-good",
   "study": "tx2gene-demo",
   "core": "urn:epiform:core:v1",
@@ -13,16 +13,19 @@
         "release": 38,
         "roles": {"sample": "sample", "gene": "gene_id", "value": "tpm"}
       },
-      "rows_covered": "every (sample, gene) pair for which the gene has at least one transcript row in the joined table",
+      "rows_covered": {
+        "of": "(Study.tx2gene_demo.t_group G W quant gtf).dom",
+        "lean": "fun (k' : Sample × G.GeneId 38) => ∃ (k : Sample × G.TxId 38), True ∧ (k.1, G.geneOf 38 k.2) = k'"
+      },
       "proved": [
         {
           "goal": "Study.tx2gene_demo.Goal_claim",
           "proof": "Study.tx2gene_demo.goal_claim",
           "closing_theorem": "Epiform.RnaMolecules.groupSum_txTPM_eq_geneTPM",
-          "proof_written_by": "hand (draft)",
+          "proof_written_by": "hand",
           "axioms": ["propext", "Classical.choice", "Quot.sound"],
           "generated_file_sha256": "ec05bc2dd061602c60b3634a58306eb83fb42fcd3cf5dac5efdb9d9101e927c8",
-          "proof_file_sha256": "c57f35a57c87fa3b45126184cdd2b99f1c89f189c9ed977a969af38bda3a493f"
+          "proof_file_sha256": "1f48c950e8b5386044c5b7f1ce9e0b4708eacbb5916ab3548ed85ce1b4d76846"
         }
       ],
       "checked_at_run_time": [

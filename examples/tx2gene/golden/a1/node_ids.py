@@ -1,7 +1,7 @@
-"""Draft aid: compute the node IDs used in this folder's files.
+"""Compute the node IDs used in this folder's files.
 
-Not package code. It writes down the proposed ID scheme in runnable form so the
-IDs in the draft can be re-derived. Run: ``uv run python node_ids.py``.
+Not package code. It writes down the ID scheme in runnable form so the
+IDs in the golden files can be re-derived. Run: ``uv run python node_ids.py``.
 
 Scheme: an ID is the SHA-256 (hex) of a canonical JSON object: keys sorted, no
 whitespace, UTF-8. Polars' raw expression tree is never part of a hashed

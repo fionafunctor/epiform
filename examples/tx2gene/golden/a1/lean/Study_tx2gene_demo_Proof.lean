@@ -3,7 +3,7 @@ import Study_tx2gene_demo
 /-!
 # Study `tx2gene-demo`: proof file
 
-Written by: hand (draft). In the prototype this file is written by an LLM and
+Written by: hand. In the prototype this file is written by an LLM and
 kept while it still compiles against the generated file.
 
 It may not restate or change a goal; it proves the goals the generated file
