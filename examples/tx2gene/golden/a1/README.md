@@ -11,7 +11,7 @@ tied to Polars 2.2.0. Change them only with the maintainer's approval.
 | `run.jsonld` | The run record the wrappers would write (one named graph). |
 | `lean/Study_tx2gene_demo.lean` | The generated Lean file. No proofs. |
 | `lean/Study_tx2gene_demo_Proof.lean` | The proof file. |
-| `node_ids.py` | Draft aid: the node ID scheme in runnable form. |
+| `node_ids.py` | The node ID scheme in runnable form. |
 | `certificate.json` | The certificate: proved / checked at run time / assumed. |
 
 ## How the values were fixed
