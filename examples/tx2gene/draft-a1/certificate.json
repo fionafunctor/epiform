@@ -1,6 +1,6 @@
 {
   "certificate_version": "draft",
-  "run": "urn:epiform:run:a1-good",
+  "run": "urn:epiform:run:tx2gene-demo:a1-good",
   "study": "tx2gene-demo",
   "core": "urn:epiform:core:v1",
   "outputs": [
@@ -21,7 +21,7 @@
           "closing_theorem": "Epiform.RnaMolecules.groupSum_txTPM_eq_geneTPM",
           "proof_written_by": "hand (draft)",
           "axioms": ["propext", "Classical.choice", "Quot.sound"],
-          "generated_file_sha256": "580c37ea55873cc73153e43f21326dcad67741e58ba8f8ef97a4d6d519284e3e",
+          "generated_file_sha256": "ec05bc2dd061602c60b3634a58306eb83fb42fcd3cf5dac5efdb9d9101e927c8",
           "proof_file_sha256": "c57f35a57c87fa3b45126184cdd2b99f1c89f189c9ed977a969af38bda3a493f"
         }
       ],

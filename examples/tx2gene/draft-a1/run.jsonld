@@ -44,10 +44,10 @@
     "count": {"@id": "ef:count", "@type": "xsd:integer"},
     "table": {"@id": "ef:table", "@type": "@id"}
   },
-  "@id": "urn:epiform:run:a1-good",
+  "@id": "urn:epiform:run:tx2gene-demo:a1-good",
   "@graph": [
     {
-      "@id": "urn:epiform:run:a1-good",
+      "@id": "urn:epiform:run:tx2gene-demo:a1-good",
       "@type": "Run",
       "runName": "a1-good",
       "study": "tx2gene-demo",
@@ -71,7 +71,7 @@
     {
       "@id": "urn:epiform:op:a21a45bff6f601d060f44aa61eeed5a5e69833c7c83a1be81b7a4c885bb56471",
       "@type": "Operation",
-      "inRun": "urn:epiform:run:a1-good",
+      "inRun": "urn:epiform:run:tx2gene-demo:a1-good",
       "op": "load_gtf",
       "used": "urn:epiform:file:sha256:22020df0d3356e965868f4b193e89fa13e838b950a574349f7fcd461ac01c050",
       "params": {"features": ["transcript"], "keep_cols": ["transcript_id", "gene_id"]}
@@ -106,7 +106,7 @@
     {
       "@id": "urn:epiform:op:7206df4f0ae73b61acb9d1e99920242b5c9ec9af5fd545565ce6fcf25439b4cd",
       "@type": "Operation",
-      "inRun": "urn:epiform:run:a1-good",
+      "inRun": "urn:epiform:run:tx2gene-demo:a1-good",
       "op": "load_parquet",
       "used": "urn:epiform:file:sha256:1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
       "params": {}
@@ -145,7 +145,7 @@
     {
       "@id": "urn:epiform:op:4d6321f380785f836b17dd56067484e97678ae42460e06ca6cc9b01f1e33c350",
       "@type": "Operation",
-      "inRun": "urn:epiform:run:a1-good",
+      "inRun": "urn:epiform:run:tx2gene-demo:a1-good",
       "op": "join",
       "left": "urn:epiform:table:7206df4f0ae73b61acb9d1e99920242b5c9ec9af5fd545565ce6fcf25439b4cd",
       "right": "urn:epiform:table:a21a45bff6f601d060f44aa61eeed5a5e69833c7c83a1be81b7a4c885bb56471",
@@ -184,7 +184,7 @@
     {
       "@id": "urn:epiform:op:d9745a07d1dca24cce02eebf49da7a99256c7dc9f24b9eb009274c59574899ad",
       "@type": "Operation",
-      "inRun": "urn:epiform:run:a1-good",
+      "inRun": "urn:epiform:run:tx2gene-demo:a1-good",
       "op": "group_by_agg",
       "used": "urn:epiform:table:4d6321f380785f836b17dd56067484e97678ae42460e06ca6cc9b01f1e33c350",
       "params": {
@@ -213,7 +213,7 @@
     {
       "@id": "urn:epiform:claim:1ec980e6dea143b5c40e74a821a3efcef94ed61500519ae2cf94881b87682f12",
       "@type": "Claim",
-      "inRun": "urn:epiform:run:a1-good",
+      "inRun": "urn:epiform:run:tx2gene-demo:a1-good",
       "table": "urn:epiform:table:d9745a07d1dca24cce02eebf49da7a99256c7dc9f24b9eb009274c59574899ad",
       "meaning": "urn:epiform:meaning:21523b729764e5e1ec4ef900d30efa117846760847120a80fe9e3ad04b9ada0a"
     },
