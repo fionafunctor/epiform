@@ -9,17 +9,25 @@ GENERATED = "lean/Study_tx2gene_demo.lean"
 PROOF = "lean/Study_tx2gene_demo_Proof.lean"
 
 
-def test_a1_compiles_with_standard_axioms_only() -> None:
+def test_a1_is_proved_from_the_labelled_sum_theorem() -> None:
     outcome = check_lean(golden_text("a1", GENERATED), golden_text("a1", PROOF), LEAN_DIR)
     assert outcome.ok
-    assert set(outcome.axioms) <= STANDARD_AXIOMS
     assert outcome.failed_definition is None
+    (statement,) = outcome.statements
+    assert statement.shape == "goal"
+    assert statement.goal == "Study.tx2gene_demo.Goal_claim"
+    assert statement.meaning_theorems == ("Epiform.RnaMolecules.groupSum_txTPM_eq_geneTPM",)
+    assert set(statement.axioms) <= STANDARD_AXIOMS
 
 
-def test_a2_compiles_with_standard_axioms_only() -> None:
+def test_a2_is_characterized_by_the_known_wrong_theorem() -> None:
     outcome = check_lean(golden_text("a2", GENERATED), golden_text("a2", PROOF), LEAN_DIR)
     assert outcome.ok
-    assert set(outcome.axioms) <= STANDARD_AXIOMS
+    (statement,) = outcome.statements
+    assert statement.shape == "characterizes"
+    assert statement.known_wrong_theorems == ("Epiform.KnownWrong.mean_txTPM_eq_geneTPM_iff",)
+    assert statement.condition is not None and "ncard = 1" in statement.condition
+    assert set(statement.axioms) <= STANDARD_AXIOMS
 
 
 def test_a3_fails_at_the_join_naming_both_releases() -> None:

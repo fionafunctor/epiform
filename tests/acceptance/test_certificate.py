@@ -4,18 +4,51 @@ import json
 
 import pytest
 
-from epiform.verify import LeanOutcome, build_certificate
+from epiform.verify import LeanOutcome, ProvedStatement, build_certificate
 
 from .conftest import CASES, GOLDEN, golden_text
 
 STANDARD = ("Classical.choice", "Quot.sound", "propext")
 OUTCOMES = {
-    "a1": LeanOutcome(ok=True, output="", axioms=STANDARD, failed_definition=None),
-    "a2": LeanOutcome(ok=True, output="", axioms=STANDARD, failed_definition=None),
+    "a1": LeanOutcome(
+        ok=True,
+        output="",
+        statements=(
+            ProvedStatement(
+                name="Study.tx2gene_demo.goal_claim",
+                shape="goal",
+                goal="Study.tx2gene_demo.Goal_claim",
+                condition=None,
+                meaning_theorems=("Epiform.RnaMolecules.groupSum_txTPM_eq_geneTPM",),
+                known_wrong_theorems=(),
+                axioms=STANDARD,
+            ),
+        ),
+        failed_definition=None,
+    ),
+    "a2": LeanOutcome(
+        ok=True,
+        output="",
+        statements=(
+            ProvedStatement(
+                name="Study.tx2gene_demo.claim_characterized",
+                shape="characterizes",
+                goal=None,
+                condition=(
+                    "fun p => {t | G.geneOf 38 t = p.2}.ncard = 1"
+                    " ∨ W.geneTPM (G.geneOf 38) p = 0"
+                ),
+                meaning_theorems=(),
+                known_wrong_theorems=("Epiform.KnownWrong.mean_txTPM_eq_geneTPM_iff",),
+                axioms=STANDARD,
+            ),
+        ),
+        failed_definition=None,
+    ),
     "a3": LeanOutcome(
         ok=False,
         output=(GOLDEN / "a3" / "lean_output.txt").read_text(encoding="utf-8"),
-        axioms=(),
+        statements=(),
         failed_definition="t_join",
     ),
 }

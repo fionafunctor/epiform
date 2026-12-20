@@ -11,8 +11,8 @@ tests/acceptance/test_generate.py::test_generated_file_is_byte_identical_to_gold
 tests/acceptance/test_generate.py::test_generated_file_is_byte_identical_to_golden[a3]
 tests/acceptance/test_generate.py::test_generation_is_deterministic
 tests/acceptance/test_generate.py::test_generated_file_holds_no_proofs
-tests/acceptance/test_lean.py::test_a1_compiles_with_standard_axioms_only
-tests/acceptance/test_lean.py::test_a2_compiles_with_standard_axioms_only
+tests/acceptance/test_lean.py::test_a1_is_proved_from_the_labelled_sum_theorem
+tests/acceptance/test_lean.py::test_a2_is_characterized_by_the_known_wrong_theorem
 tests/acceptance/test_lean.py::test_a3_fails_at_the_join_naming_both_releases
 tests/acceptance/test_lean.py::test_a_proof_file_that_adds_an_axiom_is_rejected
 tests/acceptance/test_lean.py::test_a_proof_file_with_sorry_is_rejected
