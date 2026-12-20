@@ -1,0 +1,48 @@
+"""Record and Lean outcome to certificate (spec M7, M9, P16; interfaces section 7)."""
+
+import json
+
+import pytest
+
+from epiform.verify import LeanOutcome, build_certificate
+
+from .conftest import CASES, GOLDEN, golden_text
+
+STANDARD = ("Classical.choice", "Quot.sound", "propext")
+OUTCOMES = {
+    "a1": LeanOutcome(ok=True, output="", axioms=STANDARD, failed_definition=None),
+    "a2": LeanOutcome(ok=True, output="", axioms=STANDARD, failed_definition=None),
+    "a3": LeanOutcome(
+        ok=False,
+        output=(GOLDEN / "a3" / "lean_output.txt").read_text(encoding="utf-8"),
+        axioms=(),
+        failed_definition="t_join",
+    ),
+}
+
+
+def proof_text(case: str) -> str | None:
+    path = GOLDEN / case / "lean" / "Study_tx2gene_demo_Proof.lean"
+    return path.read_text(encoding="utf-8") if path.exists() else None
+
+
+@pytest.mark.parametrize("case", sorted(CASES))
+def test_certificate_equals_golden(case: str) -> None:
+    certificate = build_certificate(
+        golden_text(case, "run.jsonld"),
+        golden_text(case, "lean/Study_tx2gene_demo.lean"),
+        proof_text(case),
+        OUTCOMES[case],
+    )
+    assert certificate == json.loads(golden_text(case, "certificate.json"))
+
+
+@pytest.mark.parametrize("case,verdict", [("a1", "certified"), ("a2", "contingent"), ("a3", "failed")])
+def test_verdict(case: str, verdict: str) -> None:
+    certificate = build_certificate(
+        golden_text(case, "run.jsonld"),
+        golden_text(case, "lean/Study_tx2gene_demo.lean"),
+        proof_text(case),
+        OUTCOMES[case],
+    )
+    assert json.dumps(certificate).count(f'"verdict": "{verdict}"') == 1

@@ -1,0 +1,26 @@
+# Acceptance tests whose code is not written yet. One test ID per line.
+# A listed test must fail. When its code is done, delete its line; never edit the test.
+tests/acceptance/test_certificate.py::test_certificate_equals_golden[a1]
+tests/acceptance/test_certificate.py::test_certificate_equals_golden[a2]
+tests/acceptance/test_certificate.py::test_certificate_equals_golden[a3]
+tests/acceptance/test_certificate.py::test_verdict[a1-certified]
+tests/acceptance/test_certificate.py::test_verdict[a2-contingent]
+tests/acceptance/test_certificate.py::test_verdict[a3-failed]
+tests/acceptance/test_generate.py::test_generated_file_is_byte_identical_to_golden[a1]
+tests/acceptance/test_generate.py::test_generated_file_is_byte_identical_to_golden[a2]
+tests/acceptance/test_generate.py::test_generated_file_is_byte_identical_to_golden[a3]
+tests/acceptance/test_generate.py::test_generation_is_deterministic
+tests/acceptance/test_generate.py::test_generated_file_holds_no_proofs
+tests/acceptance/test_lean.py::test_a1_compiles_with_standard_axioms_only
+tests/acceptance/test_lean.py::test_a2_compiles_with_standard_axioms_only
+tests/acceptance/test_lean.py::test_a3_fails_at_the_join_naming_both_releases
+tests/acceptance/test_lean.py::test_a_proof_file_that_adds_an_axiom_is_rejected
+tests/acceptance/test_lean.py::test_a_proof_file_with_sorry_is_rejected
+tests/acceptance/test_lean.py::test_a_proof_file_that_restates_a_goal_is_rejected
+tests/acceptance/test_record.py::test_notebook_writes_the_golden_record[a1]
+tests/acceptance/test_record.py::test_notebook_writes_the_golden_record[a2]
+tests/acceptance/test_record.py::test_notebook_writes_the_golden_record[a3]
+tests/acceptance/test_record.py::test_no_data_values_or_paths_in_the_record
+tests/acceptance/test_record.py::test_p5_refactoring_leaves_the_record_unchanged
+tests/acceptance/test_record.py::test_p6_repeating_a_step_adds_nothing
+tests/acceptance/test_record.py::test_reusing_a_run_name_is_an_error
