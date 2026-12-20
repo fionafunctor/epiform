@@ -16,19 +16,19 @@ variable {K V : Type}
 def Agrees (dom : K → Prop) (computed goal : K → V) : Prop :=
   ∀ k, dom k → computed k = goal k
 
-/-- **Refuted by counterexample.** Some key the table has gets a meaning other than the goal. -/
-def Refutes (dom : K → Prop) (computed goal : K → V) : Prop :=
+/-- **Falsified.** Some key the table has gets a meaning other than the goal. -/
+def Falsifies (dom : K → Prop) (computed goal : K → V) : Prop :=
   ∃ k, dom k ∧ computed k ≠ goal k
 
-/-- **Refuted by characterization.** The computed meaning equals the goal exactly
-at the keys where condition `C` holds. -/
+/-- **Contingent, with its condition.** The computed meaning equals the goal
+exactly at the keys where condition `C` holds. -/
 def Characterizes (dom : K → Prop) (computed goal : K → V) (C : K → Prop) : Prop :=
   ∀ k, dom k → (computed k = goal k ↔ C k)
 
 variable {dom : K → Prop} {computed goal : K → V} {C : K → Prop}
 
 /-- A counterexample rules out certification. -/
-theorem Refutes.not_agrees (h : Refutes dom computed goal) : ¬ Agrees dom computed goal := by
+theorem Falsifies.not_agrees (h : Falsifies dom computed goal) : ¬ Agrees dom computed goal := by
   obtain ⟨k, hk, hne⟩ := h
   exact fun ha => hne (ha k hk)
 
