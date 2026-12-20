@@ -32,6 +32,7 @@ Each item is marked:
 | Table | `urn:epiform:table:<hash of the operation that made it>` | Decided |
 | Meaning | `urn:epiform:meaning:<hash>` | Golden |
 | Run-time check | `urn:epiform:check:<hash>` | Golden |
+| ID set in core | `urn:epiform:core:<release>:idset:<slug>` | Proposed (Dec 20) |
 | Claim | `urn:epiform:claim:<hash>` | Golden |
 | Software | `urn:epiform:software:<name>:<version>` | Golden |
 
@@ -104,8 +105,8 @@ sees data.)
 
 **Open.** How a literal list in an expression is recorded (decided in
 principle: its hash and size; no shape yet, since A1 has none). How an
-uncovered call is recorded (spec P10). How a failure before `finish` is
-recorded (cases A3, I4 to I6).
+uncovered call is recorded (spec P10). What a run that stopped on an error
+at load leaves in its record (cases I4, I6).
 
 ## 4. Operations: notebook call, reduced form, Lean
 
@@ -212,7 +213,51 @@ join between them does not type-check. (Decided; spec P1, M6.)
 
 `complete: true` on `TxQuant` is what makes the table's domain "every (sample,
 transcript) pair". Without it the sum is not certified. (Decided.) **Open:**
-what Lean type an incomplete `TxQuant` gets.
+what Lean type an incomplete `TxQuant` gets (after the prototype: an
+unspecified domain).
+
+### Checks when a meaning is attached (Decided in outline Dec 20; details Proposed)
+
+`DfMeaning` is a plain record and checks nothing. The loader checks. Each kind
+has an internal entry that says, for each key role, which set the column draws
+from and whether core enumerates that set:
+
+| `kind` | Role | Set | Enumerated |
+| --- | --- | --- | --- |
+| `TxQuant` | `sample` | the study's samples: the values that appear | no |
+| `TxQuant` | `transcript` | GENCODE transcript IDs of the declared release | yes, in core |
+
+`ef.load_parquet` runs these checks in this order and raises at the first
+failure. Each one that passes is recorded as a `Check` on the load.
+
+| Order | `check` | `property` | `params` | Error |
+| --- | --- | --- | --- | --- |
+| 1 | `ids-carry-version` | P8 | `column` | `ef.UnversionedIdError` |
+| 2 | `ids-in-declared-set` | P3 | `column`, `set` | `ef.UnknownIdError` |
+| 3 | `key-rows-unique` | P20 | `columns` | `ef.DuplicateKeyError` |
+| 4 | `rows-complete` (only with `complete: true`) | P20 | `columns` | `ef.IncompleteTableError` |
+
+Each error carries the column name or names and `count`, the number of
+offending values (for `rows-complete`, the number of missing pairs).
+Completeness means the distinct key pairs number (values that appear in the
+unenumerated column) times (size of the enumerated set).
+
+The set's elements are read from the trusted GTF, found in the study's data
+folder and verified by checksum. Only a role whose set is enumerated causes
+anything to be read. A `claim` checks nothing. (Proposed.)
+
+An operation that rewrites an ID column without being a declared mapping
+(spec P9; case I3) raises `ef.UndeclaredIdOperationError` when it is called.
+(Decided Dec 20 for this one branch.)
+
+### Trusted sources (Decided in outline Dec 20; details Proposed)
+
+`epiform.kb.validate_gtf_source(path)` checks a GTF before it is added to
+core, in this order: every transcript ID carries a version, has one gene, and
+is on one row.
+It raises `epiform.kb.SourceValidationError`, which names the failed property
+and a count. Core records the file's checksum, the number of IDs and a
+fingerprint of the ID set (`urn:epiform:core:<release>:idset:<slug>`).
 
 ## 6. The Lean files
 
@@ -245,8 +290,8 @@ claimed output:
 | `meaning` | The claimed meaning. |
 | `rows_covered` | `of`: the Lean expression for the output's domain. `lean`: that predicate as Lean prints it. (Decided: the Lean predicate only, for the demo.) |
 | `proved` | Goal, proof, the labelled meaning theorems the proof uses (`meaning_theorems`, a list that may be empty), the axioms it depends on, and the SHA-256 of both Lean files. |
-| `checked_at_run_time` | Each check with its statement, result, count, and `used_in_proof`. Checks appear even when the proof does not use them. (Decided.) |
-| `assumed` | Load guarantees with identification tier, user-declared meaning, release and completeness, and the standing measurement assumption. (Reviewed by the maintainer.) |
+| `checked_at_run_time` | Each check with its statement, result and count. A check on a join carries `used_in_proof`; checks appear even when the proof does not use them. (Decided.) A check made when a meaning was attached carries `licenses`: the load guarantee in the generated file that is written only because the check passed. (Proposed Dec 20.) |
+| `assumed` | Load guarantees with identification tier, the user-declared meaning of the values, and the standing measurement assumption. (Reviewed by the maintainer.) Release and completeness are no longer assumed: they are checked when the meaning is attached. (Dec 20.) |
 
 **Where the proof facts come from** (Decided, Dec 19). After compiling, Lean
 is asked what each theorem in the proof file states and uses. The verdict
