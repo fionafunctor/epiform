@@ -48,12 +48,12 @@ def t_load_parquet (quant : TxQuant W) :=
 /-- `urn:epiform:table:4d6321f380785f836b17dd56067484e97678ae42460e06ca6cc9b01f1e33c350`
 `join(how="left", left_on=["tx_id"], right_on=["transcript_id"])`. -/
 def t_join (quant : TxQuant W) (gtf : G.Gtf 38) :=
-  (t_load_parquet G W quant).leftJoin Prod.snd (t_load_gtf G gtf)
+  (t_load_parquet G W quant).leftJoin (fun k => k.2) (t_load_gtf G gtf)
 
 /-- `urn:epiform:table:d9745a07d1dca24cce02eebf49da7a99256c7dc9f24b9eb009274c59574899ad`
 `group_by("sample", "gene_id").agg(sum("tpm"))`. -/
 def t_group (quant : TxQuant W) (gtf : G.Gtf 38) :=
-  (t_join G W quant gtf).groupSum (fun k v => (k.1, v.2)) Prod.fst
+  (t_join G W quant gtf).groupSum (fun k v => (k.1, v.2)) (fun v => v.1)
 
 /-! ## Goals -/
 
