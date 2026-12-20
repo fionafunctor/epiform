@@ -130,12 +130,74 @@ Any other `load_gtf` arguments, any other meaning kind, and any other call
 have no Lean translation in the prototype. (Decided: only the demo's
 combinations.)
 
-**Open: how `key` and `val` are derived.** In the golden Lean file the join's
-key is `Prod.snd`, the grouping key is `fun k v => (k.1, v.2)` and the summed
-value is `Prod.fst`. These pick columns out of a table's key and value tuples.
-The golden files show the answer for A1 but there is no stated rule that takes
-column names and roles to these functions. The generator needs that rule, and
-it is the subtlest part of this document.
+### How `key` and `val` are derived (Proposed, Dec 19)
+
+Lean's tables have a key type and a value type, each a product. The notebook
+speaks of column names. The link between them is a **shape**: for each table,
+where each column sits in the key or in the value.
+
+**Shape.** A shape is a binary tree whose leaves are column names. A table has
+a key shape and a value shape. A list of columns `[c1, ..., cn]` as a shape
+means `c1` paired with the shape of the rest (so it matches Lean's
+`A × B × C`, which is `A × (B × C)`).
+
+**Projection.** A column's projection is the walk from the root of its shape to
+its leaf, written `.1` for left and `.2` for right, applied to `k` if the
+column is in the key shape and to `v` if it is in the value shape. A column
+that is the whole shape has the empty walk (`k` or `v` itself).
+
+**Loaded tables.** The shape comes from the meaning's kind and its roles:
+
+| `kind` | Key shape | Value shape |
+| --- | --- | --- |
+| `TxQuant` | `[sample, transcript]` | `value` |
+| `GencodeTranscriptToGene` | `transcript` | `gene` |
+
+(each role standing for the column name the meaning gives it).
+
+**Left join** of `a` with lookup table `b`, on `left_on = [l1, ..., ln]` and
+`right_on = [r1, ..., rn]`. Covered only when all of these hold; otherwise the
+step is uncovered:
+
+1. `right_on`, read as a list shape, is exactly `b`'s key shape. (The lookup
+   must use `b`'s whole key, or it is not a function.)
+2. Every column in `left_on` is in `a`'s key shape. (A limit of the core's
+   current `key : K → A`, not of the idea.)
+3. No value column of `b` has the name of a column of `a`.
+
+Then `key` is `fun k => (p(l1), ..., p(ln))`, with `p` the projection in `a`.
+The result's key shape is `a`'s. Its value shape is the pair (`a`'s value
+shape, `b`'s value shape). The columns in `right_on` are not in the result.
+Whether `li` and `ri` range over the same set is not checked here: Lean checks
+it, and a mismatch (for example two releases) fails there. (Spec P1.)
+
+**Group by and sum**, `by = [c1, ..., cm]`, summing column `x` into output
+column `o`. Covered only when `x` is in the value shape; `by` columns may be in
+either shape.
+
+Then `key` is `fun k v => (p(c1), ..., p(cm))` and `val` is `fun v => p(x)`.
+The result's key shape is the list `[c1, ..., cm]`, in the order written in the
+notebook. Its value shape is `o`. All other columns are gone.
+
+**The mean** is the same with `groupMean`.
+
+**Written form.** A tuple of one part is written without parentheses. The
+functions are always written as `fun` expressions with projections.
+
+**Tested (scratch, Dec 19).** Applied to A1 the rules give `fun k => k.2`,
+`fun k v => (k.1, v.2)` and `fun v => v.1`, and the A1 proof file compiles
+against them unchanged. A made-up case with three key columns, two left value
+columns and a two-column join gives functions that Lean accepts.
+
+**Difference from the golden file.** The golden Lean file writes `Prod.snd`
+and `Prod.fst` where the rule writes `fun k => k.2` and `fun v => v.1`. They
+mean the same. Making the golden file follow the rule changes two lines in it
+and one checksum in the certificate, and needs the maintainer's approval.
+
+**Open.** Whether shapes are stored in the run record or recomputed by the
+generator. Whether "uncovered" is decided by the wrapper at call time or by
+the generator. Aggregations with more than one output column. Inner joins on
+value columns.
 
 ## 5. Meanings
 
@@ -197,7 +259,6 @@ for a failure at the join (A3). These wait for the A2 and A3 golden files.
 ## 8. What is not in this document yet
 
 * Golden files and shapes for A2 (the mean) and A3 (release mismatch).
-* The rule for deriving `key` and `val` (section 4).
 * The knowledge base's own graph: how core records a dataset, its checksum
   and its meaning.
 * The study directory layout (staging folder, data folder, where the Lean
