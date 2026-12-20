@@ -21,12 +21,12 @@ A1; the group-by, the claim and the run differ.
 
 1. **What `contingent` means here.** The proof file proves a characterization:
    the output equals gene-level TPM exactly at rows where the gene has one
-   transcript or its TPM is zero. The certificate also names a library theorem
-   showing the condition can fail. Neither says the output is wrong for *this*
-   data; Lean never sees the data.
+   transcript or its TPM is zero. It does not say the output is wrong for
+   *this* data; Lean never sees the data.
 2. **The proof file states a new theorem** (`claim_characterized`) and leaves
    the generated goal unproved. Spec P12 says the proof file proves the named
    goals without changing their statements; a characterization is a second kind of
    content for that file.
 3. **Certificate shape:** a `characterization` entry in place of `proved`, with the
-   condition in Lean and in words.
+   condition as Lean prints it. The condition in words is left out of the demo
+   (Dec 19); it will be stored with the known-wrong theorem later.
