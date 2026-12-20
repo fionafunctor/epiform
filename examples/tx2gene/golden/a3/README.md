@@ -1,7 +1,8 @@
 # Golden files for case A3 (annotation from GENCODE 19, quant from GENCODE 38)
 
-**Status: draft for review. Not golden yet.** Written by hand; no Epiform code
-produced these files. Tied to Polars 2.2.0 and, for `lean_output.txt`, to the
+**Status: golden (reviewed and approved by Jane, 2026-12-19).** Written by
+hand; no Epiform code produced these files. Change them only with the
+maintainer's approval. Tied to Polars 2.2.0 and, for `lean_output.txt`, to the
 pinned Lean toolchain.
 
 The notebook is A1's with the release 19 GTF.
@@ -24,7 +25,7 @@ assert that the first error is in `t_join` and names both `G.TxId 19` and
 `G.TxId 38`, not that the text matches byte for byte. The errors after the
 first are consequences of it.
 
-## Choices made while drafting (open to change)
+## Choices made while drafting (accepted with the files)
 
 1. **The run is recorded in full and finishes.** The mismatch is found by
    Lean, as spec P1 and case I1 say, not by the wrappers at the join call.

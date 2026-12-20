@@ -19,7 +19,7 @@ open Epiform
 variable (G : Gencode) {Sample : Type}
 variable (W : RnaMolecules Sample (G.TxId 38))
 
-/-- Verdict for `urn:epiform:claim:9bbbf8ad550c0b8552190b0541825730bf8f89f0b1c285f308579a6d73c66ca1`: **refuted**.
+/-- Verdict for `urn:epiform:claim:9bbbf8ad550c0b8552190b0541825730bf8f89f0b1c285f308579a6d73c66ca1`: **contingent**.
 The output equals gene-level TPM exactly at the (sample, gene) pairs where the
 gene has one transcript or its TPM is zero.
 Known-wrong theorem: `KnownWrong.mean_txTPM_eq_geneTPM_iff`. -/

@@ -7,7 +7,7 @@
     {
       "table": "urn:epiform:table:c69a901af3f2df4345c0e97a1b1dcdfc1fafb10b618de6b82f1f28dc5eba574a",
       "claim": "urn:epiform:claim:9bbbf8ad550c0b8552190b0541825730bf8f89f0b1c285f308579a6d73c66ca1",
-      "verdict": "refuted",
+      "verdict": "contingent",
       "meaning": {
         "kind": "GeneQuant",
         "release": 38,
@@ -21,9 +21,8 @@
         "of": "(Study.tx2gene_demo.t_group G W quant gtf).dom",
         "lean": "fun (k' : Sample × G.GeneId 38) => ∃ (k : Sample × G.TxId 38), True ∧ (k.1, G.geneOf 38 k.2) = k'"
       },
-      "refutation": {
-        "kind": "characterization",
-        "goal": "Study.tx2gene_demo.Goal_claim",
+      "characterization": {
+          "goal": "Study.tx2gene_demo.Goal_claim",
         "statement": "The output agrees with the claimed meaning exactly at the rows where the condition holds.",
         "condition": {
           "lean": "fun p => Set.ncard {t | G.geneOf 38 t = p.2} = 1 ∨ W.geneTPM (G.geneOf 38) p = 0",
@@ -39,7 +38,7 @@
           "Quot.sound"
         ],
         "generated_file_sha256": "5d69444322accce6f1b68c3b7750a6b3594741dfe94fb5ff3928216c5edb3b2a",
-        "proof_file_sha256": "8b0b5589d009ccdab97703b2d2d1efdaaddd5386157d317887292ce03e717df3"
+        "proof_file_sha256": "d91e59df7d4459a707216d86d3d1fc6a0f1f81449c01a4493e6d01aa907b3fc8"
       },
       "proved": [],
       "checked_at_run_time": [

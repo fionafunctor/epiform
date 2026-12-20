@@ -12,7 +12,7 @@ The prototype targets one demo, summing transcript-level TPM to gene level:
 
 - the correct pipeline is certified as gene-level TPM, by a theorem;
 - joining quantifications from one GENCODE release against a map from another fails at the join;
-- taking the mean instead of the sum is refuted with a theorem that says exactly when the mean would have been right;
+- taking the mean instead of the sum is reported as contingent, with a theorem that says exactly when the mean would have been right;
 - the certificate separates what was proved, what was checked at run time, and what was assumed.
 
 Epiform does not prove anything about nature. A certified result is valid up to its stated assumptions, and the assumptions are listed.

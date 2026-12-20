@@ -6,7 +6,7 @@ This document fixes the shapes that pass between the parts of the prototype:
 
     notebook  →  wrappers  →  run record  →  generator  →  Lean files  →  certificate
 
-It is written from the approved golden files in `examples/tx2gene/golden/a1/`
+It is written from the approved golden files in `examples/tx2gene/golden/`
 and from `docs/decisions.md`. Where this document and the golden files
 disagree, the golden files win. Where this document and the spec disagree, the
 spec wins.
@@ -248,13 +248,15 @@ claimed output:
 | `checked_at_run_time` | Each check with its statement, result, count, and `used_in_proof`. Checks appear even when the proof does not use them. (Decided.) |
 | `assumed` | Load guarantees with identification tier, user-declared meaning, release and completeness, and the standing measurement assumption. (Reviewed by the maintainer.) |
 
-**Open.** The verdict vocabulary beyond `certified` and the certificate's
-shape for a refutation (A2: which known-wrong theorem, and its condition) and
-for a failure at the join (A3). These wait for the A2 and A3 golden files.
+**Verdicts** (spec M9, as amended Dec 19): `certified`, `contingent`,
+`falsified`, `undetermined`. A generated file that does not type-check gives
+`failed`, which is not a verdict on a goal. The certificate's shape for
+`contingent` (a `characterization` entry) is fixed by the A2 golden files, and
+for `failed` (a `failure` entry) by the A3 golden files. (Golden.) No golden
+file shows `falsified` or `undetermined` yet. (Open.)
 
 ## 8. What is not in this document yet
 
-* Golden files and shapes for A2 (the mean) and A3 (release mismatch).
 * The knowledge base's own graph: how core records a dataset, its checksum
   and its meaning.
 * The study directory layout (staging folder, data folder, where the Lean
