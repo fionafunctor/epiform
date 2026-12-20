@@ -1,0 +1,3 @@
+import Lean
+register_label_attr meaning_theorem
+register_label_attr known_wrong
