@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python (mypy, pytest, Lean layer rule)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+
+      # The acceptance tests read real GENCODE files and a generated quant
+      # table (examples/tx2gene/README.md). They are kept out of git, so they
+      # are fetched once and cached.
+      - name: Restore input data
+        id: data
+        uses: actions/cache@v4
+        with:
+          path: examples/tx2gene/data
+          key: tx2gene-data-${{ hashFiles('examples/tx2gene/make_quant.py', 'uv.lock', '.github/data.sha256') }}
+      - name: Fetch input data
+        if: steps.data.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p examples/tx2gene/data
+          base=https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human
+          for r in 38 19; do
+            curl --fail --silent --show-error --retry 8 --retry-delay 20 --retry-all-errors \
+              -o examples/tx2gene/data/gencode.v$r.annotation.gtf.gz \
+              $base/release_$r/gencode.v$r.annotation.gtf.gz
+          done
+          uv run python examples/tx2gene/make_quant.py
+      - name: Verify input data
+        run: sha256sum --check .github/data.sha256
+
+      - run: uv run mypy
+      - run: uv run pytest
+
+  lean:
+    name: Lean (lake build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
