@@ -22,16 +22,17 @@
         "lean": "fun (k' : Sample × G.GeneId 38) => ∃ (k : Sample × G.TxId 38), True ∧ (k.1, G.geneOf 38 k.2) = k'"
       },
       "characterization": {
-          "goal": "Study.tx2gene_demo.Goal_claim",
+        "goal": "Study.tx2gene_demo.Goal_claim",
         "statement": "The output agrees with the claimed meaning exactly at the rows where the condition holds.",
         "condition": {
-          "lean": "fun p => Set.ncard {t | G.geneOf 38 t = p.2} = 1 ∨ W.geneTPM (G.geneOf 38) p = 0",
+          "lean": "fun p => {t | G.geneOf 38 t = p.2}.ncard = 1 ∨ W.geneTPM (G.geneOf 38) p = 0",
           "words": "The gene has exactly one transcript, or its gene-level TPM is zero."
         },
         "proof": "Study.tx2gene_demo.claim_characterized",
-        "known_wrong_theorem": "Epiform.KnownWrong.mean_txTPM_eq_geneTPM_iff",
+        "known_wrong_theorems": [
+          "Epiform.KnownWrong.mean_txTPM_eq_geneTPM_iff"
+        ],
         "condition_can_fail": "Epiform.KnownWrong.toy_mean_ne_groupedAbundance",
-        "proof_written_by": "hand",
         "axioms": [
           "propext",
           "Classical.choice",

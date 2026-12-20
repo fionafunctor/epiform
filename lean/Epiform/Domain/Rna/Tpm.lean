@@ -1,3 +1,4 @@
+import Epiform.Core.Tags
 import Epiform.Quantity.Abundance.Basic
 import Epiform.Quantity.Abundance.KnownWrong
 
@@ -40,6 +41,7 @@ variable [Fintype Tx]
 This is the theorem a certificate cites. It is stated in the shape
 `Table.groupSum` produces, and needs every transcript of the gene to be
 present (`hP`). -/
+@[meaning_theorem]
 theorem groupSum_txTPM_eq_geneTPM (P : Sample × Tx → Prop) (g : Tx → Gene)
     (s : Sample) (γ : Gene) (hP : ∀ t, g t = γ → P (s, t)) :
     ∑ᶠ k ∈ {k : Sample × Tx | P k ∧ (k.1, g k.2) = (s, γ)}, W.txTPM k
@@ -50,6 +52,7 @@ end RnaMolecules
 
 /-- **The mean of a gene's transcript TPMs is not the gene's TPM**, except
 when the gene has exactly one transcript or its TPM is zero. -/
+@[known_wrong]
 theorem KnownWrong.mean_txTPM_eq_geneTPM_iff {Sample Tx Gene : Type} [Fintype Tx]
     (W : RnaMolecules Sample Tx) (P : Sample × Tx → Prop) (g : Tx → Gene)
     (s : Sample) (γ : Gene) (hP : ∀ t, g t = γ → P (s, t)) (hne : ∃ t, g t = γ) :
