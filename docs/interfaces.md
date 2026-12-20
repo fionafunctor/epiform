@@ -216,7 +216,7 @@ transcript) pair". Without it the sum is not certified. (Decided.) **Open:**
 what Lean type an incomplete `TxQuant` gets (after the prototype: an
 unspecified domain).
 
-### Checks when a meaning is attached (Decided in outline Dec 20; details Proposed)
+### Checks when a meaning is attached (Decided Dec 20; details accepted with pull request 10)
 
 `DfMeaning` is a plain record and checks nothing. The loader checks. Each kind
 has an internal entry that says, for each key role, which set the column draws
@@ -250,7 +250,7 @@ An operation that rewrites an ID column without being a declared mapping
 (spec P9; case I3) raises `ef.UndeclaredIdOperationError` when it is called.
 (Decided Dec 20 for this one branch.)
 
-### Trusted sources (Decided in outline Dec 20; details Proposed)
+### Trusted sources (Decided Dec 20; details accepted with pull request 10)
 
 `epiform.kb.validate_gtf_source(path)` checks a GTF before it is added to
 core, in this order: every transcript ID carries a version, has one gene, and

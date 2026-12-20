@@ -105,3 +105,4 @@ Findings: `docs/findings/phase0-risk-tests.md`. All three risks came back as "th
 - **Unspecified domain** (Jane, Dec 20; after the prototype). A table that is not complete need not be an error: its domain can be left as an unspecified predicate in the generated Lean. The sum is then provable only for the (sample, gene) pairs whose transcripts are all present. In the prototype a failed completeness claim is an error.
 - **P4 deferred, I3 reduced, I5 moved to onboarding** (Jane, Dec 20, with the simplified version). Open: where the library finds the trusted file on disk (Claude's working choice: the study's data folder, with an error naming the file when it is absent).
 
+- **Pull request 10 approved** (Jane, Dec 20): the Dec 20 spec amendment, property P20, the checks made at load with their order and error names, the certificate's `licenses` field, and the updated golden files for A1 to A3.
