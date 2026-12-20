@@ -86,6 +86,10 @@ def main() -> None:
         return digest({"about": f"urn:epiform:op:{about}", "check": name, "params": params})
 
     ids["P8-QUANT"] = check(load_parquet, "ids-carry-version", {"column": "tx_id"})
+    id_set = "urn:epiform:core:v1:idset:gencode-38-transcript-ids"
+    ids["P3-QUANT"] = check(load_parquet, "ids-in-declared-set", {"column": "tx_id", "set": id_set})
+    ids["P20-UNIQUE"] = check(load_parquet, "key-rows-unique", {"columns": ["sample", "tx_id"]})
+    ids["P20-COMPLETE"] = check(load_parquet, "rows-complete", {"columns": ["sample", "tx_id"]})
     ids["P2-JOIN"] = check(join, "right-key-unique-and-non-null", {})
     ids["P3-JOIN"] = check(join, "left-keys-found-in-right", {})
     ids["CLAIM"] = digest({"table": f"urn:epiform:table:{group}", "meaning": m_genequant})

@@ -27,7 +27,7 @@ def test_node_ids_rederive(case: str) -> None:
     ).stdout
     record = golden_text(case, "run.jsonld")
     ids = [line.split()[1] for line in out.splitlines()]
-    assert len(ids) == 11
+    assert len(ids) == 14
     assert all(i in record for i in ids)
 
 

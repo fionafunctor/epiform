@@ -60,6 +60,30 @@
           "result": "pass",
           "count": 0,
           "used_in_proof": false
+        },
+        {
+          "check": "urn:epiform:check:fb8b0065e54b7e4af4a615f581497a52e99890a0c0e6afdcbe26fd664e2e756d",
+          "property": "P3",
+          "statement": "Every tx_id in quant.parquet is a GENCODE release 38 transcript ID.",
+          "result": "pass",
+          "count": 0,
+          "licenses": "TxQuant W"
+        },
+        {
+          "check": "urn:epiform:check:47dd18412e9fb40714619f92e2c0b77f45136a6bcb19e3413debd9f6322daf91",
+          "property": "P20",
+          "statement": "No (sample, tx_id) pair appears twice in quant.parquet.",
+          "result": "pass",
+          "count": 0,
+          "licenses": "TxQuant W"
+        },
+        {
+          "check": "urn:epiform:check:dc5485de71cb55726799aec63c5c0c508a7cc46b0384a31bb555a1cf07526cf4",
+          "property": "P20",
+          "statement": "quant.parquet has a row for every pair of a sample in the file and a release 38 transcript ID.",
+          "result": "pass",
+          "count": 0,
+          "licenses": "TxQuant W"
         }
       ],
       "assumed": [
@@ -77,18 +101,6 @@
           "file": "urn:epiform:file:sha256:1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
           "statement": "quant.parquet holds transcript-level TPM: column tpm is the TPM of transcript tx_id in sample sample.",
           "lean": "TxQuant W"
-        },
-        {
-          "kind": "declared-release",
-          "source": "user-declared",
-          "file": "urn:epiform:file:sha256:1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
-          "statement": "The tx_id values are GENCODE release 38 transcript IDs. Not checked against the release in this version."
-        },
-        {
-          "kind": "declared-completeness",
-          "source": "user-declared",
-          "file": "urn:epiform:file:sha256:1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
-          "statement": "quant.parquet has a row for every (sample, release 38 transcript) pair. Not checked in this version."
         },
         {
           "kind": "measurement",

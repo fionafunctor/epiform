@@ -141,6 +141,36 @@
       "result": "pass",
       "count": 0
     },
+    {
+      "@id": "urn:epiform:check:fb8b0065e54b7e4af4a615f581497a52e99890a0c0e6afdcbe26fd664e2e756d",
+      "@type": "Check",
+      "about": "urn:epiform:op:7206df4f0ae73b61acb9d1e99920242b5c9ec9af5fd545565ce6fcf25439b4cd",
+      "property": "P3",
+      "check": "ids-in-declared-set",
+      "params": {"column": "tx_id", "set": "urn:epiform:core:v1:idset:gencode-38-transcript-ids"},
+      "result": "pass",
+      "count": 0
+    },
+    {
+      "@id": "urn:epiform:check:47dd18412e9fb40714619f92e2c0b77f45136a6bcb19e3413debd9f6322daf91",
+      "@type": "Check",
+      "about": "urn:epiform:op:7206df4f0ae73b61acb9d1e99920242b5c9ec9af5fd545565ce6fcf25439b4cd",
+      "property": "P20",
+      "check": "key-rows-unique",
+      "params": {"columns": ["sample", "tx_id"]},
+      "result": "pass",
+      "count": 0
+    },
+    {
+      "@id": "urn:epiform:check:dc5485de71cb55726799aec63c5c0c508a7cc46b0384a31bb555a1cf07526cf4",
+      "@type": "Check",
+      "about": "urn:epiform:op:7206df4f0ae73b61acb9d1e99920242b5c9ec9af5fd545565ce6fcf25439b4cd",
+      "property": "P20",
+      "check": "rows-complete",
+      "params": {"columns": ["sample", "tx_id"]},
+      "result": "pass",
+      "count": 0
+    },
 
     {
       "@id": "urn:epiform:op:efc9a33008b3a0f3de413285dfe93fb15fe2964c4c0eb9e7dba0bfca1374c199",
