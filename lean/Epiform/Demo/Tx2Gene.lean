@@ -49,10 +49,10 @@ def a1Certified (quant : TxQuant W) (gtf : G.Gtf 38) :=
 def a2 (quant : TxQuant W) (gtf : G.Gtf 38) :=
   (quant.leftJoin Prod.snd gtf.transcripts).groupMean (fun k v => (k.1, v.2)) Prod.fst
 
-/-- **A2 is refuted, with a reason.** The mean pipeline's output equals
+/-- **A2 is contingent, with a reason.** The mean pipeline's output equals
 gene-level TPM exactly at the (sample, gene) pairs where the gene has one
 transcript or its TPM is zero. -/
-theorem a2_refuted (quant : TxQuant W) (gtf : G.Gtf 38) :
+theorem a2_contingent (quant : TxQuant W) (gtf : G.Gtf 38) :
     Characterizes (a2 G W quant gtf).dom (a2 G W quant gtf).den (W.geneTPM (G.geneOf 38))
       (fun p => Set.ncard {t | G.geneOf 38 t = p.2} = 1
         ∨ W.geneTPM (G.geneOf 38) p = 0) := by

@@ -1,0 +1,101 @@
+{
+  "certificate_version": "0",
+  "run": "urn:epiform:run:tx2gene-demo:a3-release-19",
+  "study": "tx2gene-demo",
+  "core": "urn:epiform:core:v1",
+  "outputs": [
+    {
+      "table": "urn:epiform:table:0d0532ef2e3db9de245943ca0b3661102ed37795537dd332f1cb699215cc412f",
+      "claim": "urn:epiform:claim:1bd1f53034744fe76587e8858213571bc56c68203fc45955994532238780f970",
+      "verdict": "failed",
+      "meaning": {
+        "kind": "GeneQuant",
+        "release": 38,
+        "roles": {
+          "sample": "sample",
+          "gene": "gene_id",
+          "value": "tpm"
+        }
+      },
+      "failure": {
+        "stage": "lean-type-check",
+        "at_table": "urn:epiform:table:efc9a33008b3a0f3de413285dfe93fb15fe2964c4c0eb9e7dba0bfca1374c199",
+        "at_definition": "Study.tx2gene_demo.t_join",
+        "reason": "release-mismatch",
+        "left": {
+          "column": "tx_id",
+          "lean_type": "G.TxId 38",
+          "release": 38
+        },
+        "right": {
+          "column": "transcript_id",
+          "lean_type": "G.TxId 19",
+          "release": 19
+        },
+        "lean_output": "lean_output.txt",
+        "generated_file_sha256": "4c8cbd88e11f1027f57812f6869cae9086fb9b850f929d8833398260cbb52726"
+      },
+      "proved": [],
+      "checked_at_run_time": [
+        {
+          "check": "urn:epiform:check:e5b12581be1ec445b465024b07b863a098f0d7c89d5784844c0ad47fd8e2f885",
+          "property": "P2",
+          "statement": "In the join, each transcript_id on the right appears once and is not null.",
+          "result": "pass",
+          "count": 0,
+          "used_in_proof": false
+        },
+        {
+          "check": "urn:epiform:check:ecc3fe45a76d242f634c98664c6812fbbf4e2323b0d42b24c84e2a5606320f18",
+          "property": "P3",
+          "statement": "In the join, every tx_id on the left was found on the right. 152988 distinct tx_id values were not found.",
+          "result": "fail",
+          "count": 152988,
+          "used_in_proof": false
+        },
+        {
+          "check": "urn:epiform:check:8d51b4dddf957680d3add9d02e93a643380ab1f41341dff69f3298a93e455a16",
+          "property": "P8",
+          "statement": "Every tx_id in quant.parquet carries a version suffix.",
+          "result": "pass",
+          "count": 0,
+          "used_in_proof": false
+        }
+      ],
+      "assumed": [
+        {
+          "kind": "load-guarantee",
+          "source": "knowledge-base",
+          "file": "urn:epiform:file:sha256:9909e8123a40eca090c3f8e501633f7cc65cd6c4adb83b95009745eca3564d70",
+          "identification_tier": "exact-checksum",
+          "statement": "gencode.v19.annotation.gtf.gz is the GENCODE release 19 annotation GTF: one transcript row for every release 19 transcript, each with its gene.",
+          "lean": "G.Gtf 19"
+        },
+        {
+          "kind": "declared-meaning",
+          "source": "user-declared",
+          "file": "urn:epiform:file:sha256:1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
+          "statement": "quant.parquet holds transcript-level TPM: column tpm is the TPM of transcript tx_id in sample sample.",
+          "lean": "TxQuant W"
+        },
+        {
+          "kind": "declared-release",
+          "source": "user-declared",
+          "file": "urn:epiform:file:sha256:1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
+          "statement": "The tx_id values are GENCODE release 38 transcript IDs. Not checked against the release in this version."
+        },
+        {
+          "kind": "declared-completeness",
+          "source": "user-declared",
+          "file": "urn:epiform:file:sha256:1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
+          "statement": "quant.parquet has a row for every (sample, release 38 transcript) pair. Not checked in this version."
+        },
+        {
+          "kind": "measurement",
+          "source": "inherent",
+          "statement": "Recorded values are treated as the quantities they estimate. Lean reasons over exact numbers; floating-point rounding and estimation error are outside the proof."
+        }
+      ]
+    }
+  ]
+}

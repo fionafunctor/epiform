@@ -63,7 +63,7 @@ Each is something I chose in order to get to compiling code. Each is yours to ov
 6. **Every molecule is a copy of exactly one transcript of the release.** That is what `referenceOf` asserts. Molecules that match no annotated transcript are outside `Entity`. This follows TPM as computed in practice, but it is an assumption about the world.
 7. **A quantification table has a row for every (sample, transcript) pair.** That is `TxQuant`'s `dom`.
 8. **A GTF has three kinds of row.** Real files also have CDS, UTR, start and stop codon rows, per the phase 0 findings.
-9. **Refuted, for the mean, is a characterization.** `a2_refuted` proves the output is right *exactly where* the gene has one transcript or zero TPM. A separate toy world shows the condition can fail. Nothing proves it fails in a given dataset, because that would need the data.
+9. **Contingent, for the mean, is a characterization.** `a2_contingent` proves the output is right *exactly where* the gene has one transcript or zero TPM. A separate toy world shows the condition can fail. Nothing proves it fails in a given dataset, because that would need the data.
 10. **The table no longer carries a reference string.** It did nothing in the sketches.
 11. **Releases are numbers.** `Release := ℕ`.
 

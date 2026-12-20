@@ -50,7 +50,7 @@ theorem mean_abundance_eq_groupedAbundance_iff (P : Sample × Ref → Prop) (g :
 
 One sample, two entities, two references (one entity each), one group. The
 group's abundance is 1,000,000 and it has two references, so by the theorem
-above the mean is wrong. This shows the result is a real refutation. -/
+above the mean is wrong. This shows the condition can really fail. -/
 
 /-- The two-entity world. -/
 def toyWorld : SampledEntities Unit Bool where

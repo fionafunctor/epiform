@@ -108,7 +108,7 @@ Goal: case **A1** green from a clean checkout. Tasks, each sized for one coding 
 
 ### Phase 3: bad twins and remaining properties (Dec 24-29, about 25 hours, 2 sessions)
 - A3 and I1 (release mismatch), with the error naming both releases.
-- A2 (the mean): refuted, citing the known-wrong theorem; the three verdicts (M9) on the certificate.
+- A2 (the mean): contingent (word changed from "refuted" on Dec 19), citing the known-wrong theorem; the verdicts (M9) on the certificate.
 - I2-I6, and the run-time checks P2 and P3 (missing coverage → uncertified).
 - The catch-all for uncovered operations (M2, P10) and escapes (P11).
 
