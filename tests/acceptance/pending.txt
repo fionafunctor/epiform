@@ -24,3 +24,5 @@ tests/acceptance/test_record.py::test_no_data_values_or_paths_in_the_record
 tests/acceptance/test_record.py::test_p5_refactoring_leaves_the_record_unchanged
 tests/acceptance/test_record.py::test_p6_repeating_a_step_adds_nothing
 tests/acceptance/test_record.py::test_reusing_a_run_name_is_an_error
+tests/acceptance/test_bad_inputs.py::test_i4_missing_transcripts_are_counted_in_the_record
+tests/acceptance/test_bad_inputs.py::test_i6_ids_without_versions_are_rejected_at_load
