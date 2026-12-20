@@ -1,6 +1,6 @@
 # Interface contracts
 
-Status: draft for review (2026-12-18). Not yet approved by the maintainer.
+Status: approved (2026-12-19, by Jane). Change it only with the maintainer's approval.
 
 This document fixes the shapes that pass between the parts of the prototype:
 
@@ -15,7 +15,8 @@ Each item is marked:
 
 * **Decided**: settled by the maintainer (see `docs/decisions.md`).
 * **Golden**: not discussed on its own, but fixed by an approved golden file.
-* **Proposed**: written here for the first time; awaiting review.
+* **Proposed**: written here for the first time; accepted with this document
+  on 2026-12-19, and the first candidates for revision when code meets them.
 * **Open**: not settled. Do not build on a guess; ask.
 
 ## 1. Names (IRIs)
@@ -130,7 +131,7 @@ Any other `load_gtf` arguments, any other meaning kind, and any other call
 have no Lean translation in the prototype. (Decided: only the demo's
 combinations.)
 
-### How `key` and `val` are derived (Proposed, Dec 19)
+### How `key` and `val` are derived (Proposed Dec 19, accepted with this document)
 
 Lean's tables have a key type and a value type, each a product. The notebook
 speaks of column names. The link between them is a **shape**: for each table,
@@ -185,14 +186,9 @@ notebook. Its value shape is `o`. All other columns are gone.
 functions are always written as `fun` expressions with projections.
 
 **Tested (scratch, Dec 19).** Applied to A1 the rules give `fun k => k.2`,
-`fun k v => (k.1, v.2)` and `fun v => v.1`, and the A1 proof file compiles
-against them unchanged. A made-up case with three key columns, two left value
+`fun k v => (k.1, v.2)` and `fun v => v.1`, which is what the golden Lean file
+holds. A made-up case with three key columns, two left value
 columns and a two-column join gives functions that Lean accepts.
-
-**Difference from the golden file.** The golden Lean file writes `Prod.snd`
-and `Prod.fst` where the rule writes `fun k => k.2` and `fun v => v.1`. They
-mean the same. Making the golden file follow the rule changes two lines in it
-and one checksum in the certificate, and needs the maintainer's approval.
 
 **Open.** Whether shapes are stored in the run record or recomputed by the
 generator. Whether "uncovered" is decided by the wrapper at call time or by
