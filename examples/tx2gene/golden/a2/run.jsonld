@@ -1,0 +1,228 @@
+{
+  "@context": {
+    "prov": "http://www.w3.org/ns/prov#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "ef": "urn:epiform:vocab:",
+    "Run": "ef:Run",
+    "File": "ef:File",
+    "Table": "ef:Table",
+    "Operation": "ef:Operation",
+    "Check": "ef:Check",
+    "Meaning": "ef:Meaning",
+    "Claim": "ef:Claim",
+    "study": "ef:study",
+    "core": {"@id": "ef:core", "@type": "@id"},
+    "status": "ef:status",
+    "runName": "ef:runName",
+    "software": "ef:software",
+    "name": "ef:name",
+    "version": "ef:version",
+    "op": "ef:op",
+    "params": {"@id": "ef:params", "@type": "@json"},
+    "polarsExpr": {"@id": "ef:polarsExpr", "@type": "@json"},
+    "inRun": {"@id": "ef:inRun", "@type": "@id"},
+    "used": {"@id": "prov:used", "@type": "@id"},
+    "left": {"@id": "ef:left", "@type": "@id"},
+    "right": {"@id": "ef:right", "@type": "@id"},
+    "generatedBy": {"@id": "prov:wasGeneratedBy", "@type": "@id"},
+    "columns": {"@id": "ef:columns", "@type": "@json"},
+    "sha256": "ef:sha256",
+    "fileName": "ef:fileName",
+    "sizeBytes": {"@id": "ef:sizeBytes", "@type": "xsd:integer"},
+    "identifiedAs": {"@id": "ef:identifiedAs", "@type": "@id"},
+    "identificationTier": "ef:identificationTier",
+    "meaning": {"@id": "ef:meaning", "@type": "@id"},
+    "meaningSource": "ef:meaningSource",
+    "kind": "ef:kind",
+    "release": {"@id": "ef:release", "@type": "xsd:integer"},
+    "roles": {"@id": "ef:roles", "@type": "@json"},
+    "complete": {"@id": "ef:complete", "@type": "xsd:boolean"},
+    "about": {"@id": "ef:about", "@type": "@id"},
+    "check": "ef:check",
+    "property": "ef:property",
+    "result": "ef:result",
+    "count": {"@id": "ef:count", "@type": "xsd:integer"},
+    "table": {"@id": "ef:table", "@type": "@id"}
+  },
+  "@id": "urn:epiform:run:tx2gene-demo:a2-mean",
+  "@graph": [
+    {
+      "@id": "urn:epiform:run:tx2gene-demo:a2-mean",
+      "@type": "Run",
+      "runName": "a2-mean",
+      "study": "tx2gene-demo",
+      "core": "urn:epiform:core:v1",
+      "status": "finished",
+      "software": [
+        {"@id": "urn:epiform:software:epiform:0.0.1", "name": "epiform", "version": "0.0.1"},
+        {"@id": "urn:epiform:software:polars:2.2.0", "name": "polars", "version": "2.2.0"}
+      ]
+    },
+
+    {
+      "@id": "urn:epiform:file:sha256:22020df0d3356e965868f4b193e89fa13e838b950a574349f7fcd461ac01c050",
+      "@type": "File",
+      "fileName": "gencode.v38.annotation.gtf.gz",
+      "sha256": "22020df0d3356e965868f4b193e89fa13e838b950a574349f7fcd461ac01c050",
+      "sizeBytes": 46556621,
+      "identifiedAs": "urn:epiform:core:v1:dataset:gencode-38-annotation-gtf",
+      "identificationTier": "exact-checksum"
+    },
+    {
+      "@id": "urn:epiform:op:a21a45bff6f601d060f44aa61eeed5a5e69833c7c83a1be81b7a4c885bb56471",
+      "@type": "Operation",
+      "inRun": "urn:epiform:run:tx2gene-demo:a2-mean",
+      "op": "load_gtf",
+      "used": "urn:epiform:file:sha256:22020df0d3356e965868f4b193e89fa13e838b950a574349f7fcd461ac01c050",
+      "params": {"features": ["transcript"], "keep_cols": ["transcript_id", "gene_id"]}
+    },
+    {
+      "@id": "urn:epiform:table:a21a45bff6f601d060f44aa61eeed5a5e69833c7c83a1be81b7a4c885bb56471",
+      "@type": "Table",
+      "generatedBy": "urn:epiform:op:a21a45bff6f601d060f44aa61eeed5a5e69833c7c83a1be81b7a4c885bb56471",
+      "columns": [
+        {"name": "transcript_id", "dtype": "String"},
+        {"name": "gene_id", "dtype": "String"}
+      ],
+      "meaning": "urn:epiform:meaning:1bbfc003972d93026300c6d04d12954279ae071ebe26b6edbf61fb2d69c751a9",
+      "meaningSource": "knowledge-base"
+    },
+    {
+      "@id": "urn:epiform:meaning:1bbfc003972d93026300c6d04d12954279ae071ebe26b6edbf61fb2d69c751a9",
+      "@type": "Meaning",
+      "kind": "GencodeTranscriptToGene",
+      "release": 38,
+      "roles": {"transcript": "transcript_id", "gene": "gene_id"},
+      "complete": true
+    },
+
+    {
+      "@id": "urn:epiform:file:sha256:1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
+      "@type": "File",
+      "fileName": "quant.parquet",
+      "sha256": "1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
+      "sizeBytes": 6429249
+    },
+    {
+      "@id": "urn:epiform:op:7206df4f0ae73b61acb9d1e99920242b5c9ec9af5fd545565ce6fcf25439b4cd",
+      "@type": "Operation",
+      "inRun": "urn:epiform:run:tx2gene-demo:a2-mean",
+      "op": "load_parquet",
+      "used": "urn:epiform:file:sha256:1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
+      "params": {}
+    },
+    {
+      "@id": "urn:epiform:table:7206df4f0ae73b61acb9d1e99920242b5c9ec9af5fd545565ce6fcf25439b4cd",
+      "@type": "Table",
+      "generatedBy": "urn:epiform:op:7206df4f0ae73b61acb9d1e99920242b5c9ec9af5fd545565ce6fcf25439b4cd",
+      "columns": [
+        {"name": "sample", "dtype": "String"},
+        {"name": "tx_id", "dtype": "String"},
+        {"name": "tpm", "dtype": "Float64"}
+      ],
+      "meaning": "urn:epiform:meaning:132b328da66930cdd213ed7e99d12afe7f6a703002c8684873b0ad4080fc73fb",
+      "meaningSource": "user-declared"
+    },
+    {
+      "@id": "urn:epiform:meaning:132b328da66930cdd213ed7e99d12afe7f6a703002c8684873b0ad4080fc73fb",
+      "@type": "Meaning",
+      "kind": "TxQuant",
+      "release": 38,
+      "roles": {"sample": "sample", "transcript": "tx_id", "value": "tpm"},
+      "complete": true
+    },
+    {
+      "@id": "urn:epiform:check:8d51b4dddf957680d3add9d02e93a643380ab1f41341dff69f3298a93e455a16",
+      "@type": "Check",
+      "about": "urn:epiform:op:7206df4f0ae73b61acb9d1e99920242b5c9ec9af5fd545565ce6fcf25439b4cd",
+      "property": "P8",
+      "check": "ids-carry-version",
+      "params": {"column": "tx_id"},
+      "result": "pass",
+      "count": 0
+    },
+
+    {
+      "@id": "urn:epiform:op:4d6321f380785f836b17dd56067484e97678ae42460e06ca6cc9b01f1e33c350",
+      "@type": "Operation",
+      "inRun": "urn:epiform:run:tx2gene-demo:a2-mean",
+      "op": "join",
+      "left": "urn:epiform:table:7206df4f0ae73b61acb9d1e99920242b5c9ec9af5fd545565ce6fcf25439b4cd",
+      "right": "urn:epiform:table:a21a45bff6f601d060f44aa61eeed5a5e69833c7c83a1be81b7a4c885bb56471",
+      "params": {"how": "left", "left_on": ["tx_id"], "right_on": ["transcript_id"]}
+    },
+    {
+      "@id": "urn:epiform:table:4d6321f380785f836b17dd56067484e97678ae42460e06ca6cc9b01f1e33c350",
+      "@type": "Table",
+      "generatedBy": "urn:epiform:op:4d6321f380785f836b17dd56067484e97678ae42460e06ca6cc9b01f1e33c350",
+      "columns": [
+        {"name": "sample", "dtype": "String"},
+        {"name": "tx_id", "dtype": "String"},
+        {"name": "tpm", "dtype": "Float64"},
+        {"name": "gene_id", "dtype": "String"}
+      ]
+    },
+    {
+      "@id": "urn:epiform:check:2eb47866c54d610706c64166879a4f4e801e22f93cbcd014ff29c9eac4488ad9",
+      "@type": "Check",
+      "about": "urn:epiform:op:4d6321f380785f836b17dd56067484e97678ae42460e06ca6cc9b01f1e33c350",
+      "property": "P2",
+      "check": "right-key-unique-and-non-null",
+      "result": "pass",
+      "count": 0
+    },
+    {
+      "@id": "urn:epiform:check:0a3d1ba18b205517d1065f6fd377887086cbdbda061159339ca8b330bd72388b",
+      "@type": "Check",
+      "about": "urn:epiform:op:4d6321f380785f836b17dd56067484e97678ae42460e06ca6cc9b01f1e33c350",
+      "property": "P3",
+      "check": "left-keys-found-in-right",
+      "result": "pass",
+      "count": 0
+    },
+
+    {
+      "@id": "urn:epiform:op:c69a901af3f2df4345c0e97a1b1dcdfc1fafb10b618de6b82f1f28dc5eba574a",
+      "@type": "Operation",
+      "inRun": "urn:epiform:run:tx2gene-demo:a2-mean",
+      "op": "group_by_agg",
+      "used": "urn:epiform:table:4d6321f380785f836b17dd56067484e97678ae42460e06ca6cc9b01f1e33c350",
+      "params": {
+        "by": ["sample", "gene_id"],
+        "aggs": [
+          {
+            "output": "tpm",
+            "function": "mean",
+            "column": "tpm"
+          }
+        ]
+      },
+      "polarsExpr": [{"Agg": {"Mean": {"Column": "tpm"}}}]
+    },
+    {
+      "@id": "urn:epiform:table:c69a901af3f2df4345c0e97a1b1dcdfc1fafb10b618de6b82f1f28dc5eba574a",
+      "@type": "Table",
+      "generatedBy": "urn:epiform:op:c69a901af3f2df4345c0e97a1b1dcdfc1fafb10b618de6b82f1f28dc5eba574a",
+      "columns": [
+        {"name": "sample", "dtype": "String"},
+        {"name": "gene_id", "dtype": "String"},
+        {"name": "tpm", "dtype": "Float64"}
+      ]
+    },
+
+    {
+      "@id": "urn:epiform:claim:9bbbf8ad550c0b8552190b0541825730bf8f89f0b1c285f308579a6d73c66ca1",
+      "@type": "Claim",
+      "inRun": "urn:epiform:run:tx2gene-demo:a2-mean",
+      "table": "urn:epiform:table:c69a901af3f2df4345c0e97a1b1dcdfc1fafb10b618de6b82f1f28dc5eba574a",
+      "meaning": "urn:epiform:meaning:21523b729764e5e1ec4ef900d30efa117846760847120a80fe9e3ad04b9ada0a"
+    },
+    {
+      "@id": "urn:epiform:meaning:21523b729764e5e1ec4ef900d30efa117846760847120a80fe9e3ad04b9ada0a",
+      "@type": "Meaning",
+      "kind": "GeneQuant",
+      "release": 38,
+      "roles": {"sample": "sample", "gene": "gene_id", "value": "tpm"}
+    }
+  ]
+}

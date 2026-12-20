@@ -1,0 +1,23 @@
+Study_tx2gene_demo.lean:51:53: error: Application type mismatch: The argument
+  t_load_gtf G gtf
+has type
+  Table (G.TxId 19) (G.GeneId 19) (fun x => True) (G.geneOf 19)
+but is expected to have type
+  Table (G.TxId 38) (?m.21 quant gtf) ?m.14 (?m.22 quant gtf)
+in the application
+  @Table.leftJoin (Sample × G.TxId 38) ℚ (G.TxId 38) (?m.21 quant gtf) (fun x => True) W.txTPM ?m.14 (?m.22 quant gtf)
+    (t_load_parquet G W quant) (fun k => k.2) (t_load_gtf G gtf)
+Study_tx2gene_demo.lean:51:2: error: could not synthesize default value for parameter '_covered' using tactics
+Study_tx2gene_demo.lean:51:2: error: Tactic `assumption` failed
+
+G : Gencode
+Sample : Type
+W : RnaMolecules Sample (G.TxId 38)
+quant : TxQuant W
+gtf : G.Gtf 19
+k✝ : Sample × G.TxId 38
+a✝ : True
+⊢ ?m.14 k✝.2
+Study_tx2gene_demo.lean:56:3: error(lean.unknownIdentifier): Unknown identifier `t_join`
+Study_tx2gene_demo.lean:63:10: error(lean.unknownIdentifier): Unknown identifier `t_group`
+Study_tx2gene_demo.lean:63:38: error(lean.unknownIdentifier): Unknown identifier `t_group`
