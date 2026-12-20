@@ -1,6 +1,7 @@
 import Epiform.Core.Verdict
 import Epiform.Core.Table
 import Epiform.Core.Sums
+import Epiform.Core.Tags
 import Epiform.Quantity.Abundance.Basic
 import Epiform.Quantity.Abundance.KnownWrong
 import Epiform.Domain.Rna.Tpm

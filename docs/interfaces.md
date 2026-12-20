@@ -244,9 +244,19 @@ claimed output:
 | `verdict` | `certified` in A1. |
 | `meaning` | The claimed meaning. |
 | `rows_covered` | `of`: the Lean expression for the output's domain. `lean`: that predicate as Lean prints it. (Decided: the Lean predicate only, for the demo.) |
-| `proved` | Goal, proof, closing theorem, who wrote the proof, the axioms it depends on, and the SHA-256 of both Lean files. |
+| `proved` | Goal, proof, the labelled meaning theorems the proof uses (`meaning_theorems`, a list that may be empty), the axioms it depends on, and the SHA-256 of both Lean files. |
 | `checked_at_run_time` | Each check with its statement, result, count, and `used_in_proof`. Checks appear even when the proof does not use them. (Decided.) |
 | `assumed` | Load guarantees with identification tier, user-declared meaning, release and completeness, and the standing measurement assumption. (Reviewed by the maintainer.) |
+
+**Where the proof facts come from** (Decided, Dec 19). After compiling, Lean
+is asked what each theorem in the proof file states and uses. The verdict
+comes from the shape of the statement (the generated goal: `certified`; a
+`Characterizes`: `contingent`; a `Falsifies`: `falsified`). A condition is the
+text Lean prints for it. `meaning_theorems` and `known_wrong_theorems` are the
+library theorems carrying those labels that the proof uses, following helper
+lemmas and stopping at a labelled theorem. Nothing is read from comments. The
+lists explain a verdict; they do not justify it. Who wrote a proof is not on
+the demo's certificates.
 
 **Verdicts** (spec M9, as amended Dec 19): `certified`, `contingent`,
 `falsified`, `undetermined`. A generated file that does not type-check gives
