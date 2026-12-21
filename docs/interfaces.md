@@ -310,13 +310,29 @@ the demo's certificates.
 for `failed` (a `failure` entry) by the A3 golden files. (Golden.) No golden
 file shows `falsified` or `undetermined` yet. (Open.)
 
-## 8. Core's entries (Proposed Dec 20; not decided)
+## 8. Core's entries (Decided Dec 20)
 
 Core release `v1` is one named graph, `urn:epiform:core:v1`. (Decided Dec 7:
-one named graph per core release.) **Proposed:** it is written by a seed
-script to one file of sorted N-Quads, `kb/releases/v1.nq`, which the library
-loads with pyoxigraph. (Dec 10: releases as canonical N-Quads, a seed script
-for the prototype.)
+one named graph per core release.) It is written by a seed script
+(`python -m epiform.kb.seed_v1 <data folder>`) to one file of sorted N-Quads,
+`python/epiform/kb/releases/v1.nq`, which ships with the library. (Decided,
+Jane, Dec 20, confirming Dec 10.) A test regenerates the file from the real
+inputs and compares it with the committed one.
+
+The library reads the release once, at the start of a run, into typed values
+(`epiform.kb.core.read_core`), and stops there if an entry lacks a statement.
+Loaders, generator and certificate use those values; a kind's roles are read
+from core, not kept in the library. (Decided, Jane, Dec 20.)
+
+**The IDs of an ID set are not in the graph.** Core holds a recipe (which
+trusted file, which rows, which attribute), the number of IDs and a
+fingerprint. The IDs are read from the checksum-verified file when a check
+needs them. Jane (Dec 20): "not all users will need all of those ids
+enumerated in the graph. Keeping a recipe for how to get those ids keeps the
+core KG more manageable."
+
+No blank nodes: a dataset's file is `<dataset>:file`, its checksum
+`<dataset>:file:sha256`, and a kind's role `<kind>:role:<name>`.
 
 **Terms.** Data-related statements use outside vocabularies where one fits:
 DCAT 3 for datasets, versions, files and checksums, and PROV-O as in run
@@ -351,7 +367,7 @@ A second subject per covered way of loading it:
 | `rdf:type` | `LoadedTable` | |
 | `ofDataset` | the dataset above | |
 | `loader`, `loaderParams` | `load_gtf`, `{"features":["transcript"],"keep_cols":["transcript_id","gene_id"]}` | loader: is this combination covered? |
-| `meaningKind`, `roles` | `GencodeTranscriptToGene`, `{"transcript":"transcript_id","gene":"gene_id"}` | loader: the meaning of the loaded table |
+| `meaningKind`, `roles`, `complete` | `GencodeTranscriptToGene`, `{"transcript":"transcript_id","gene":"gene_id"}`, true | loader: the meaning of the loaded table |
 | `leanTerm` | `gtf.transcripts` | generator |
 
 ### An ID set: GENCODE 38 transcript IDs
@@ -361,9 +377,9 @@ Subject: `urn:epiform:core:v1:idset:gencode-38-transcript-ids`.
 | Property | Value | Used by |
 | --- | --- | --- |
 | `rdf:type` | `IdSet` | |
-| `identifies` | `Transcript` (see also `SO:0000673`) | readers |
+| `ofSystem` | `urn:epiform:core:v1:idsystem:gencode-transcript`, which `identifies` our term `Transcript` (see also `SO:0000673`) | loader: a kind's role names the system, the declared release picks the set |
 | `release` | 38 | |
-| `takenFrom` | the dataset above; column `transcript_id` of its transcript rows | loader: where to read the elements |
+| `takenFrom`, `takenFromFeature`, `takenFromColumn` | the dataset above; its `transcript` rows; attribute `transcript_id` | loader: where to read the elements |
 | `size` | 237012 | loader: completeness check |
 | `fingerprint` | SHA-256 of the sorted IDs joined by newlines | loader: the elements read are the ones onboarding saw |
 | `leanType` | `G.TxId 38` | generator |
@@ -375,19 +391,21 @@ Subject: `urn:epiform:core:v1:kind:TxQuant`.
 | Property | Value | Used by |
 | --- | --- | --- |
 | `rdf:type` | `MeaningKind` | |
-| `keyRole` | `sample`: the study's own set, not enumerated | loader: no membership check |
-| `keyRole` | `transcript`: draws from the ID set "GENCODE transcript IDs" of the declared release | loader: checks at load; generator: key type |
+| `keyRole` | role `sample`, position 0, no `drawsFrom`: the study's own set, not enumerated | loader: no membership check |
+| `keyRole` | role `transcript`, position 1, `drawsFrom` the ID system `gencode-transcript` | loader: checks at load; generator: key type |
 | `valueRole` | `value` | shape rules |
-| `leanName` | `Epiform.TxQuant` | generator |
+| `leanName` | `TxQuant W` | generator |
 | `guarantee` | "column {value} is the TPM of transcript {transcript} in sample {sample}" | certificate (`assumed`) |
 
 `GeneQuant` and `GencodeTranscriptToGene` have entries of the same shape.
 `GeneQuant`'s Lean side is the goal `W.geneTPM (G.geneOf r)`.
 
-**Open.** Whether the kinds' key and value roles are read from core at run
-time or kept in the library with core as their record. How a release is
-linked to the dataset series it belongs to. Whether GENCODE 19 gets its own
-ID set entry in the prototype (the demo's checks only need release 38's).
+**Open.** How a release is linked to the dataset series it belongs to. How
+the generator turns `leanName` and `leanType` into the lines of a generated
+file (task 6). GENCODE 19 has a dataset entry and no ID set entry: nothing in
+the demo checks membership in release 19. The two SPDX checksum property
+names (`spdx:algorithm`, `spdx:checksumValue`) are written from memory and
+not yet checked against the DCAT text.
 
 ## 9. What is not in this document yet
 
