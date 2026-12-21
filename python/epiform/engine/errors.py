@@ -1,12 +1,25 @@
-"""Errors Epiform raises to the notebook user.
-
-Each error about a table's contents names the column or columns and gives
-``count``, the number of offending values.
-"""
+"""Errors Epiform raises to the notebook user."""
 
 
 class TableCheckError(Exception):
-    """A check made when a meaning was attached to a table failed."""
+    """A check made when a meaning was attached to a table failed.
+
+    The subclasses say which check.
+
+    Parameters
+    ----------
+    columns : tuple of str
+        The column or columns the check looked at, for example
+        ``("tx_id",)`` or ``("sample", "tx_id")``.
+    count : int
+        The number of offending values. For a completeness failure, the
+        number of missing rows.
+
+    Attributes
+    ----------
+    columns : tuple of str
+    count : int
+    """
 
     what = "fail a check"
 
@@ -41,7 +54,17 @@ class IncompleteTableError(TableCheckError):
 
 
 class UndeclaredIdOperationError(Exception):
-    """An operation rewrote an ID column without being a declared mapping (spec P9)."""
+    """An operation rewrote an ID column without being a declared mapping (spec P9).
+
+    Parameters
+    ----------
+    column : str
+        The ID column the operation rewrote, for example ``"tx_id"``.
+
+    Attributes
+    ----------
+    column : str
+    """
 
     def __init__(self, column: str) -> None:
         super().__init__(f"undeclared operation on ID column {column}")

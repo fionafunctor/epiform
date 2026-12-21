@@ -2,11 +2,19 @@
 
 
 def generate_lean(record_jsonld: str) -> str:
-    """Return the generated Lean file for a run record.
+    """Write the generated Lean file for a run record.
 
-    ``record_jsonld`` is the text of a run record (``docs/interfaces.md``,
-    section 3). The result is the text of ``Study_<id>.lean`` (section 6).
-    The same record always gives the same text, byte for byte (spec P12).
     Lean never sees data: nothing but the record goes in.
+
+    Parameters
+    ----------
+    record_jsonld : str
+        The text of a run record (``docs/interfaces.md``, section 3).
+
+    Returns
+    -------
+    str
+        The text of ``Study_<id>.lean`` (``docs/interfaces.md``, section 6).
+        The same record always gives the same text, byte for byte (spec P12).
     """
     raise NotImplementedError
