@@ -25,7 +25,7 @@ from epiform.engine.errors import (
 )
 from epiform.kinds.frame.facade import Frame
 from epiform.kinds.frame.meaning import DfMeaning
-from epiform.notebook import Run, start
+from epiform.run import Run, start
 
 __all__ = [
     "DfMeaning",

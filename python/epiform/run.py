@@ -1,4 +1,4 @@
-"""What a notebook calls: starting a run, and loading files into it.
+"""Starting a run, and loading files into it: what a notebook or script calls.
 
 A thin facade. `start` gives a `Run`; its loading methods give frames that
 remember their run, so every later step is recorded in the same place.
