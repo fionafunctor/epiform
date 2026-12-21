@@ -384,6 +384,8 @@ Subject: `urn:epiform:core:v1:idset:gencode-38-transcript-ids`.
 | `fingerprint` | SHA-256 of the sorted IDs joined by newlines | loader: the elements read are the ones onboarding saw |
 | `leanType` | `G.TxId 38` | generator |
 
+The ID system's own entry (`urn:epiform:core:v1:idsystem:gencode-transcript`, type `IdSystem`) has a `title`, the term it `identifies`, and `idsCarryVersion` (`true` here). The loader makes the `ids-carry-version` check only for columns whose system says so. *(Proposed Dec 21 with the loaders; `idsCarryVersion` is new.)*
+
 ### A meaning kind: `TxQuant`
 
 Subject: `urn:epiform:core:v1:kind:TxQuant`.

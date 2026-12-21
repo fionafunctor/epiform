@@ -11,9 +11,10 @@ from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
 
-_TRANSCRIPT_ID = re.compile(r'transcript_id "([^"]+)"')
-_GENE_ID = re.compile(r'gene_id "([^"]+)"')
-_VERSIONED = re.compile(r"^[^.]+\.\d+(_PAR_Y)?$")
+VERSIONED_PATTERN = r"^[^.]+\.\d+(_PAR_Y)?$"
+"""What a versioned Ensembl-style ID looks like, as a regular expression."""
+
+_VERSIONED = re.compile(VERSIONED_PATTERN)
 
 
 class SourceValidationError(Exception):
@@ -54,17 +55,41 @@ def transcript_rows(path: Path) -> Iterator[tuple[str, str]]:
         its gene ID, for example
         ``("ENST00000456328.2", "ENSG00000223972.5")``, in file order.
     """
+    for transcript, gene in feature_attributes(path, ("transcript",), ("transcript_id", "gene_id")):
+        yield transcript, gene
+
+
+def feature_attributes(
+    path: Path, features: tuple[str, ...], attributes: tuple[str, ...]
+) -> Iterator[tuple[str, ...]]:
+    """Read some attributes from the rows of some features of a GTF file.
+
+    Parameters
+    ----------
+    path : Path
+        A gzip-compressed GTF file.
+    features : tuple of str
+        The features whose rows are read, for example ``("transcript",)``.
+    attributes : tuple of str
+        The attributes to read, for example ``("transcript_id", "gene_id")``.
+
+    Yields
+    ------
+    tuple of str
+        For each such row that has all the attributes, their values in the
+        order asked for, in file order.
+    """
+    wanted = tuple(re.compile(rf'{re.escape(a)} "([^"]+)"') for a in attributes)
     with gzip.open(path, "rt", encoding="utf-8") as lines:
         for line in lines:
             if line.startswith("#"):
                 continue
             fields = line.split("\t", 8)
-            if len(fields) < 9 or fields[2] != "transcript":
+            if len(fields) < 9 or fields[2] not in features:
                 continue
-            transcript = _TRANSCRIPT_ID.search(fields[8])
-            gene = _GENE_ID.search(fields[8])
-            if transcript and gene:
-                yield transcript.group(1), gene.group(1)
+            found = tuple(w.search(fields[8]) for w in wanted)
+            if all(found):
+                yield tuple(f.group(1) for f in found if f)
 
 
 def has_version(identifier: str) -> bool:

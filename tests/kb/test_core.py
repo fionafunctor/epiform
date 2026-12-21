@@ -84,3 +84,9 @@ def test_an_entry_that_lacks_a_statement_is_an_error() -> None:
     )
     with pytest.raises(kb_core.CoreError, match="leanName"):
         kb_core.parse_core(text, "urn:epiform:core:v1")
+
+
+def test_an_id_system_says_whether_its_ids_carry_a_version(v1: kb_core.Core) -> None:
+    system = kb_core.id_system(v1, TRANSCRIPTS)
+    assert system is not None and system.ids_carry_version
+    assert kb_core.id_system(v1, "urn:epiform:core:v1:idsystem:none") is None

@@ -46,6 +46,7 @@
 <urn:epiform:core:v1:idsystem:gencode-transcript> <http://purl.org/dc/terms/title> "GENCODE transcript IDs, with version" <urn:epiform:core:v1> .
 <urn:epiform:core:v1:idsystem:gencode-transcript> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:epiform:vocab:IdSystem> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:idsystem:gencode-transcript> <urn:epiform:vocab:identifies> <urn:epiform:vocab:Transcript> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:idsystem:gencode-transcript> <urn:epiform:vocab:idsCarryVersion> "true"^^<http://www.w3.org/2001/XMLSchema#boolean> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:GencodeTranscriptToGene:role:gene> <urn:epiform:vocab:position> "0"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:GencodeTranscriptToGene:role:gene> <urn:epiform:vocab:roleName> "gene" <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:GencodeTranscriptToGene:role:transcript> <urn:epiform:vocab:drawsFrom> <urn:epiform:core:v1:idsystem:gencode-transcript> <urn:epiform:core:v1> .
