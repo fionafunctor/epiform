@@ -310,10 +310,87 @@ the demo's certificates.
 for `failed` (a `failure` entry) by the A3 golden files. (Golden.) No golden
 file shows `falsified` or `undetermined` yet. (Open.)
 
-## 8. What is not in this document yet
+## 8. Core's entries (Proposed Dec 20; not decided)
 
-* The knowledge base's own graph: how core records a dataset, its checksum
-  and its meaning.
+Core release `v1` is one named graph, `urn:epiform:core:v1`. (Decided Dec 7:
+one named graph per core release.) **Proposed:** it is written by a seed
+script to one file of sorted N-Quads, `kb/releases/v1.nq`, which the library
+loads with pyoxigraph. (Dec 10: releases as canonical N-Quads, a seed script
+for the prototype.)
+
+**Terms.** Data-related statements use outside vocabularies where one fits:
+DCAT 3 for datasets, versions, files and checksums, and PROV-O as in run
+records. Transcripts, expression and meanings use Epiform's own terms
+(`urn:epiform:vocab:`), since no outside vocabulary reviewed covers them
+(`docs/prior-art/vocabularies.md`; Jane, Dec 20). An own term may point to an
+outside term for readers, for example to `SO:0000673` for "transcript".
+
+The tables below list the statements of each entry as property and value.
+Properties without a prefix are Epiform's own.
+
+### A trusted dataset: the GENCODE 38 annotation GTF
+
+Subject: `urn:epiform:core:v1:dataset:gencode-38-annotation-gtf` (the IRI a
+run record's `identifiedAs` already points to).
+
+| Property | Value | Used by |
+| --- | --- | --- |
+| `rdf:type` | `dcat:Dataset` | |
+| `dcterms:title` | "GENCODE human annotation, release 38 (GTF)" | certificate |
+| `dcat:version` | "38" | |
+| `release` | 38 | loader: the `r` in `G.Gtf r` |
+| `dcat:distribution` | a `dcat:Distribution` with the file name, `dcat:byteSize`, `dcat:downloadURL` and an `spdx:checksum` (SHA-256) | loader: identification by exact checksum; download |
+| `validated` | `ids-carry-version`, `one-gene-per-transcript`, `unique-transcript-ids` | the record that onboarding checked them |
+| `loadGuarantee` | "one transcript row for every release 38 transcript, each with its gene" | certificate (`assumed`) |
+| `leanType` | `G.Gtf 38` | generator |
+
+A second subject per covered way of loading it:
+
+| Property | Value | Used by |
+| --- | --- | --- |
+| `rdf:type` | `LoadedTable` | |
+| `ofDataset` | the dataset above | |
+| `loader`, `loaderParams` | `load_gtf`, `{"features":["transcript"],"keep_cols":["transcript_id","gene_id"]}` | loader: is this combination covered? |
+| `meaningKind`, `roles` | `GencodeTranscriptToGene`, `{"transcript":"transcript_id","gene":"gene_id"}` | loader: the meaning of the loaded table |
+| `leanTerm` | `gtf.transcripts` | generator |
+
+### An ID set: GENCODE 38 transcript IDs
+
+Subject: `urn:epiform:core:v1:idset:gencode-38-transcript-ids`.
+
+| Property | Value | Used by |
+| --- | --- | --- |
+| `rdf:type` | `IdSet` | |
+| `identifies` | `Transcript` (see also `SO:0000673`) | readers |
+| `release` | 38 | |
+| `takenFrom` | the dataset above; column `transcript_id` of its transcript rows | loader: where to read the elements |
+| `size` | 237012 | loader: completeness check |
+| `fingerprint` | SHA-256 of the sorted IDs joined by newlines | loader: the elements read are the ones onboarding saw |
+| `leanType` | `G.TxId 38` | generator |
+
+### A meaning kind: `TxQuant`
+
+Subject: `urn:epiform:core:v1:kind:TxQuant`.
+
+| Property | Value | Used by |
+| --- | --- | --- |
+| `rdf:type` | `MeaningKind` | |
+| `keyRole` | `sample`: the study's own set, not enumerated | loader: no membership check |
+| `keyRole` | `transcript`: draws from the ID set "GENCODE transcript IDs" of the declared release | loader: checks at load; generator: key type |
+| `valueRole` | `value` | shape rules |
+| `leanName` | `Epiform.TxQuant` | generator |
+| `guarantee` | "column {value} is the TPM of transcript {transcript} in sample {sample}" | certificate (`assumed`) |
+
+`GeneQuant` and `GencodeTranscriptToGene` have entries of the same shape.
+`GeneQuant`'s Lean side is the goal `W.geneTPM (G.geneOf r)`.
+
+**Open.** Whether the kinds' key and value roles are read from core at run
+time or kept in the library with core as their record. How a release is
+linked to the dataset series it belongs to. Whether GENCODE 19 gets its own
+ID set entry in the prototype (the demo's checks only need release 38's).
+
+## 9. What is not in this document yet
+
 * The study directory layout (staging folder, data folder, where the Lean
   files and the certificate are written).
 * The command-line interface.
