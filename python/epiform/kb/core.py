@@ -106,6 +106,27 @@ class LoadedTable:
 
 
 @dataclass(frozen=True)
+class IdSystem:
+    """A system of identifiers, across its releases.
+
+    Attributes
+    ----------
+    iri : str
+        For example ``"urn:epiform:core:v1:idsystem:gencode-transcript"``.
+    title : str
+        A name for readers.
+    ids_carry_version : bool
+        Whether every ID of the system carries a version, as in
+        ``"ENST00000456328.2"``. Values without one are then rejected at
+        load (spec P8).
+    """
+
+    iri: str
+    title: str
+    ids_carry_version: bool
+
+
+@dataclass(frozen=True)
 class IdSet:
     """The IDs of one ID system in one release, as a recipe and a fingerprint.
 
@@ -205,6 +226,7 @@ class Core:
         For example ``"urn:epiform:core:v1"``.
     datasets : tuple of TrustedDataset
     loaded_tables : tuple of LoadedTable
+    id_systems : tuple of IdSystem
     id_sets : tuple of IdSet
     kinds : tuple of MeaningKind
         Each sorted by identifier.
@@ -213,6 +235,7 @@ class Core:
     iri: str
     datasets: tuple[TrustedDataset, ...]
     loaded_tables: tuple[LoadedTable, ...]
+    id_systems: tuple[IdSystem, ...]
     id_sets: tuple[IdSet, ...]
     kinds: tuple[MeaningKind, ...]
 
@@ -261,6 +284,24 @@ def loaded_table(
          if (t.dataset, t.loader, t.loader_params) == (dataset, loader, loader_params)),
         None,
     )
+
+
+def id_system(core: Core, iri: str) -> IdSystem | None:
+    """Find an ID system by its identifier.
+
+    Parameters
+    ----------
+    core : Core
+        The core release.
+    iri : str
+        For example ``"urn:epiform:core:v1:idsystem:gencode-transcript"``.
+
+    Returns
+    -------
+    IdSystem or None
+        The entry, or ``None`` when core has none.
+    """
+    return next((s for s in core.id_systems if s.iri == iri), None)
 
 
 def id_set(core: Core, system: str, release: int) -> IdSet | None:
@@ -410,6 +451,13 @@ def parse_core(nquads: str, iri: str) -> Core:
             lean_term=one(t, EF + "leanTerm"),
         )
 
+    def system(s: str) -> IdSystem:
+        return IdSystem(
+            iri=s,
+            title=one(s, DCTERMS + "title"),
+            ids_carry_version=one(s, EF + "idsCarryVersion") == "true",
+        )
+
     def ids(s: str) -> IdSet:
         return IdSet(
             iri=s,
@@ -445,6 +493,7 @@ def parse_core(nquads: str, iri: str) -> Core:
         iri=iri,
         datasets=tuple(dataset(d) for d in of_type(DCAT + "Dataset")),
         loaded_tables=tuple(table(t) for t in of_type(EF + "LoadedTable")),
+        id_systems=tuple(system(s) for s in of_type(EF + "IdSystem")),
         id_sets=tuple(ids(s) for s in of_type(EF + "IdSet")),
         kinds=tuple(meaning_kind(k) for k in of_type(EF + "MeaningKind")),
     )

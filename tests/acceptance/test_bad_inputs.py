@@ -27,7 +27,7 @@ import polars as pl
 import epiform as ef
 
 run = ef.start(study="tx2gene-demo", core="v1", name="{name}")
-quant = ef.load_parquet("made_up_quant.parquet", meaning=ef.DfMeaning(
+quant = run.load_parquet("made_up_quant.parquet", meaning=ef.DfMeaning(
     kind="TxQuant", release=38, complete=True,
     roles={{"sample": "sample", "transcript": "tx_id", "value": "tpm"}}))
 run.finish()

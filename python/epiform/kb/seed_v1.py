@@ -169,6 +169,7 @@ def vocabulary_statements() -> tuple[Statement, ...]:
         (system, RDF_TYPE, _link(EF + "IdSystem")),
         (system, DCTERMS + "title", "GENCODE transcript IDs, with version"),
         (system, EF + "identifies", _link(EF + "Transcript")),
+        (system, EF + "idsCarryVersion", True),
         (EF + "Transcript", SEE_ALSO, _link("http://purl.obolibrary.org/obo/SO_0000673")),
         *_kind("TxQuant", (("sample", None), ("transcript", system)), "value",
                "TxQuant W",

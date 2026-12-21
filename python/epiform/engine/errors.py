@@ -69,3 +69,40 @@ class UndeclaredIdOperationError(Exception):
     def __init__(self, column: str) -> None:
         super().__init__(f"undeclared operation on ID column {column}")
         self.column = column
+
+
+class MeaningError(Exception):
+    """A declared meaning does not fit core: an unknown kind, or roles that
+    are not the kind's roles. The message says which."""
+
+
+class UnidentifiedFileError(Exception):
+    """A file's checksum matches no dataset core trusts.
+
+    Parameters
+    ----------
+    file_name : str
+        The file's name, for example ``"my_annotation.gtf.gz"``.
+
+    Attributes
+    ----------
+    file_name : str
+    """
+
+    def __init__(self, file_name: str) -> None:
+        super().__init__(f"{file_name} matches no dataset in core")
+        self.file_name = file_name
+
+
+class UncoveredLoadError(Exception):
+    """A trusted file was loaded in a way core gives no meaning for.
+
+    The message names the loader and its arguments.
+    """
+
+
+class TrustedFileError(Exception):
+    """A trusted file needed to read an ID set is absent or has changed.
+
+    The message names the file and where it is published.
+    """
