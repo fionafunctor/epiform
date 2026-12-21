@@ -19,6 +19,7 @@ Read this before changing anything. The contract for the prototype is `docs/spec
 - PEP 8. Functional core: pure functions over immutable values (frozen dataclasses, tuples). Object-oriented classes only as a thin facade over that core.
 - Polars only (eager `DataFrame`). No pandas.
 - Docstrings in NumPy style (`Parameters`, `Returns`, `Raises`, `Attributes`, `Examples` sections) on every module, class and public function. Say what each parameter looks like in practice; give an example where the shape of a value is not obvious.
+- `__init__.py` files hold imports and `__all__` only: no class or function definitions.
 - The package is cut by kind of object: `python/epiform/{engine,kinds,kb,generate,verify,cli}`.
 
 ## Lean conventions
