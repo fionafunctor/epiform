@@ -121,8 +121,8 @@ its unit and property tests. A run on any other version is left uncertified.
 
 | Notebook call | `op` | `params` | Lean | Status |
 | --- | --- | --- | --- | --- |
-| `ef.load_gtf(f, features=["transcript"], keep_cols=["transcript_id", "gene_id"])` | `load_gtf` | `features`, `keep_cols` | `gtf.transcripts`, with `gtf : G.Gtf r` | Decided |
-| `ef.load_parquet(f, meaning=DfMeaning(kind="TxQuant", ...))` | `load_parquet` | `{}` | a hypothesis `quant : TxQuant W` | Decided |
+| `run.load_gtf(f, features=["transcript"], keep_cols=["transcript_id", "gene_id"])` | `load_gtf` | `features`, `keep_cols` | `gtf.transcripts`, with `gtf : G.Gtf r` | Decided |
+| `run.load_parquet(f, meaning=DfMeaning(kind="TxQuant", ...))` | `load_parquet` | `{}` | a hypothesis `quant : TxQuant W` | Decided |
 | `a.join(b, left_on=, right_on=, how="left")` | `join` | `how`, `left_on`, `right_on` | `a.leftJoin key b` | Decided |
 | `a.join(..., how="inner")` | `join` | as above | `a.lookupJoin key b` | Proposed (no golden file) |
 | `a.group_by(cols).agg(pl.col(c).sum())` | `group_by_agg` | `by`, `aggs: [{output, function: "sum", column}]` | `a.groupSum key val` | Decided |
@@ -227,7 +227,7 @@ from and whether core enumerates that set:
 | `TxQuant` | `sample` | the study's samples: the values that appear | no |
 | `TxQuant` | `transcript` | GENCODE transcript IDs of the declared release | yes, in core |
 
-`ef.load_parquet` runs these checks in this order and raises at the first
+`run.load_parquet` runs these checks in this order and raises at the first
 failure. Each one that passes is recorded as a `Check` on the load.
 
 | Order | `check` | `property` | `params` | Error |

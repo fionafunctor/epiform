@@ -36,13 +36,13 @@ import polars as pl
 import epiform as ef
 
 def load_map():
-    return ef.load_gtf("data/gencode.v38.annotation.gtf.gz",
+    return run.load_gtf("data/gencode.v38.annotation.gtf.gz",
                        features=["transcript"], keep_cols=["transcript_id", "gene_id"])
 
 def load_quant():
     meaning = ef.DfMeaning(kind="TxQuant", release=38, complete=True,
                            roles={"sample": "sample", "transcript": "tx_id", "value": "tpm"})
-    return ef.load_parquet("data/quant.parquet", meaning=meaning)
+    return run.load_parquet("data/quant.parquet", meaning=meaning)
 
 def to_gene(quant, tx2gene):
     joined = quant.join(tx2gene, left_on="tx_id", right_on="transcript_id", how="left")

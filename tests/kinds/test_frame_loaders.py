@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import epiform as ef
-from epiform.engine import session
 
 STUDY = Path(__file__).parents[2] / "examples" / "tx2gene"
 GOLDEN = STUDY / "golden" / "a1" / "run.jsonld"
@@ -31,15 +30,14 @@ def golden_ids_before_the_join() -> list[str]:
 
 
 def test_the_two_loads_record_the_golden_nodes_in_the_golden_order(in_study: None) -> None:
-    ef.start(study="tx2gene-demo", core="v1", name="a1-good")
-    tx2gene = ef.load_gtf(
+    run = ef.start(study="tx2gene-demo", core="v1", name="a1-good")
+    tx2gene = run.load_gtf(
         "data/gencode.v38.annotation.gtf.gz",
         features=["transcript"],
         keep_cols=["transcript_id", "gene_id"],
     )
-    quant = ef.load_parquet("data/quant.parquet", meaning=MEANING)
-    ended = session.end()
-    assert [node.iri for node in ended.ledger.nodes] == golden_ids_before_the_join()
+    quant = run.load_parquet("data/quant.parquet", meaning=MEANING)
+    assert [node.iri for node in run.session.ledger.nodes] == golden_ids_before_the_join()
     assert tx2gene.data.columns == ["transcript_id", "gene_id"]
     assert tx2gene.data.height == 237012
     assert quant.data.columns == ["sample", "tx_id", "tpm"]
@@ -50,31 +48,32 @@ def test_a_file_core_does_not_know_is_not_loaded_as_a_gtf(
 ) -> None:
     stranger = tmp_path / "stranger.gtf.gz"
     stranger.write_bytes(b"not a trusted file")
-    ef.start(study="tx2gene-demo", core="v1", name="stranger")
+    run = ef.start(study="tx2gene-demo", core="v1", name="stranger")
     with pytest.raises(ef.UnidentifiedFileError):
-        ef.load_gtf(stranger, features=["transcript"], keep_cols=["transcript_id", "gene_id"])
-    session.end()
+        run.load_gtf(stranger, features=["transcript"], keep_cols=["transcript_id", "gene_id"])
+    assert run.session.ledger.nodes == ()
 
 
 def test_a_way_of_loading_core_gives_no_meaning_for_is_refused(in_study: None) -> None:
-    ef.start(study="tx2gene-demo", core="v1", name="uncovered")
+    run = ef.start(study="tx2gene-demo", core="v1", name="uncovered")
     with pytest.raises(ef.UncoveredLoadError):
-        ef.load_gtf("data/gencode.v38.annotation.gtf.gz", features=["exon"],
-                    keep_cols=["transcript_id", "gene_id"])
-    session.end()
+        run.load_gtf("data/gencode.v38.annotation.gtf.gz", features=["exon"],
+                     keep_cols=["transcript_id", "gene_id"])
 
 
 def test_a_meaning_with_the_wrong_roles_or_kind_is_refused(in_study: None) -> None:
-    ef.start(study="tx2gene-demo", core="v1", name="wrong-roles")
+    run = ef.start(study="tx2gene-demo", core="v1", name="wrong-roles")
     with pytest.raises(ef.MeaningError):
-        ef.load_parquet("data/quant.parquet", meaning=ef.DfMeaning(
+        run.load_parquet("data/quant.parquet", meaning=ef.DfMeaning(
             kind="TxQuant", release=38, roles={"sample": "sample", "value": "tpm"}))
     with pytest.raises(ef.MeaningError):
-        ef.load_parquet("data/quant.parquet", meaning=ef.DfMeaning(
+        run.load_parquet("data/quant.parquet", meaning=ef.DfMeaning(
             kind="NoSuchKind", release=38, roles={"sample": "sample"}))
-    session.end()
 
 
-def test_loading_needs_a_run() -> None:
-    with pytest.raises(ef.NoActiveRunError):
-        ef.load_parquet(STUDY / "data" / "quant.parquet", meaning=MEANING)
+def test_two_runs_in_one_process_keep_separate_records(in_study: None) -> None:
+    one = ef.start(study="tx2gene-demo", core="v1", name="one")
+    two = ef.start(study="tx2gene-demo", core="v1", name="two")
+    one.load_parquet("data/quant.parquet", meaning=MEANING)
+    assert two.session.ledger.nodes == ()
+    assert len(one.session.ledger.nodes) == 8

@@ -71,10 +71,6 @@ class UndeclaredIdOperationError(Exception):
         self.column = column
 
 
-class NoActiveRunError(Exception):
-    """A recorded call was made before ``ef.start`` or after ``run.finish``."""
-
-
 class MeaningError(Exception):
     """A declared meaning does not fit core: an unknown kind, or roles that
     are not the kind's roles. The message says which."""

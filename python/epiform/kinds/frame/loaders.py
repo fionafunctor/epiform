@@ -1,16 +1,19 @@
 """Loading files into wrapped frames.
 
 A loader reads a file, works out what the loaded table means, checks what
-can be checked on the data, and records the load in the current run.
+can be checked on the data, and gives back the rows with the nodes that
+record the load. It records nothing itself: the run object does that.
 """
 
 import hashlib
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
 import polars as pl
 
-from epiform.engine import ids, nodes, session
+from epiform.engine import ids, nodes
+from epiform.engine.session import Session
 from epiform.engine.errors import (
     DuplicateKeyError,
     IncompleteTableError,
@@ -24,8 +27,27 @@ from epiform.engine.errors import (
 from epiform.kb import core as kb_core
 from epiform.kb import sources
 from epiform.kinds.frame import checks
-from epiform.kinds.frame.facade import Frame
 from epiform.kinds.frame.meaning import DfMeaning
+
+
+@dataclass(frozen=True)
+class Loaded:
+    """What a loader gives back.
+
+    Attributes
+    ----------
+    data : pl.DataFrame
+        The rows.
+    table : nodes.Table
+        The table's node.
+    record : tuple of nodes.Node
+        Every node that records the load, in record order: the file, the
+        operation, the table, its meaning, then the checks that passed.
+    """
+
+    data: pl.DataFrame
+    table: nodes.Table
+    record: tuple[nodes.Node, ...]
 
 
 def _file_node(path: Path) -> nodes.File:
@@ -86,10 +108,11 @@ def read_id_set(core: kb_core.Core, id_set: kb_core.IdSet, study_dir: Path) -> f
 
 
 def load_gtf(
+    current: Session,
     path: str | Path,
     features: list[str] | None = None,
     keep_cols: list[str] | None = None,
-) -> Frame:
+) -> Loaded:
     """Load rows of a GENCODE annotation file.
 
     The file is identified by its checksum. Its release, and what the loaded
@@ -97,6 +120,8 @@ def load_gtf(
 
     Parameters
     ----------
+    current : Session
+        The run the load belongs to.
     path : str or Path
         A gzip-compressed GTF file, for example
         ``"data/gencode.v38.annotation.gtf.gz"``.
@@ -108,7 +133,7 @@ def load_gtf(
 
     Returns
     -------
-    Frame
+    Loaded
         One row per kept GTF row, with ``keep_cols`` as its columns.
 
     Raises
@@ -117,10 +142,7 @@ def load_gtf(
         If the file's checksum matches no dataset core trusts.
     UncoveredLoadError
         If core gives no meaning for this combination of arguments.
-    epiform.engine.errors.NoActiveRunError
-        If no run is in progress.
     """
-    current = session.current()
     file = _file_node(Path(path))
     dataset = kb_core.dataset_by_sha256(current.core, file.sha256)
     if dataset is None:
@@ -142,11 +164,10 @@ def load_gtf(
     operation = nodes.Operation(
         current.run.iri, "load_gtf", params, (("file", file.iri),), meaning.iri)
     table = nodes.Table(operation.hash, _columns(data), meaning.iri, "knowledge-base")
-    session.record_nodes(file, operation, table, meaning)
-    return Frame(data, table)
+    return Loaded(data, table, (file, operation, table, meaning))
 
 
-def load_parquet(path: str | Path, meaning: DfMeaning) -> Frame:
+def load_parquet(current: Session, path: str | Path, meaning: DfMeaning) -> Loaded:
     """Load a parquet file and attach a declared meaning to it.
 
     The meaning is checked against the data here, in this order, and the
@@ -156,6 +177,8 @@ def load_parquet(path: str | Path, meaning: DfMeaning) -> Frame:
 
     Parameters
     ----------
+    current : Session
+        The run the load belongs to.
     path : str or Path
         A parquet file, for example ``"data/quant.parquet"``.
     meaning : DfMeaning
@@ -163,8 +186,8 @@ def load_parquet(path: str | Path, meaning: DfMeaning) -> Frame:
 
     Returns
     -------
-    Frame
-        The table, with the meaning and the checks that passed recorded.
+    Loaded
+        The table, with its meaning and the checks that passed.
 
     Raises
     ------
@@ -175,10 +198,7 @@ def load_parquet(path: str | Path, meaning: DfMeaning) -> Frame:
         If a check fails; each carries the columns and a count.
     epiform.engine.errors.TrustedFileError
         If a trusted file needed to read an ID set is absent or changed.
-    epiform.engine.errors.NoActiveRunError
-        If no run is in progress.
     """
-    current = session.current()
     core = current.core
     file = _file_node(Path(path))
     data = pl.read_parquet(path)
@@ -238,5 +258,4 @@ def load_parquet(path: str | Path, meaning: DfMeaning) -> Frame:
         passed_check("P20", "rows-complete", {"columns": list(keys)})
 
     table = nodes.Table(operation.hash, _columns(data), meaning_node.iri, "user-declared")
-    session.record_nodes(file, operation, table, meaning_node, *passed)
-    return Frame(data, table)
+    return Loaded(data, table, (file, operation, table, meaning_node, *passed))

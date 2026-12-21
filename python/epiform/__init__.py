@@ -5,7 +5,7 @@ A notebook imports this module as ``ef``::
     import epiform as ef
 
     run = ef.start(study="tx2gene-demo", core="v1", name="a1-good")
-    quant = ef.load_parquet("data/quant.parquet", meaning=ef.DfMeaning(...))
+    quant = run.load_parquet("data/quant.parquet", meaning=ef.DfMeaning(...))
     ...
     run.finish()
 """
@@ -15,7 +15,6 @@ from epiform.engine.errors import (
     DuplicateKeyError,
     IncompleteTableError,
     MeaningError,
-    NoActiveRunError,
     TableCheckError,
     TrustedFileError,
     UncoveredLoadError,
@@ -24,10 +23,9 @@ from epiform.engine.errors import (
     UnknownIdError,
     UnversionedIdError,
 )
-from epiform.engine.run import Run, start
 from epiform.kinds.frame.facade import Frame
-from epiform.kinds.frame.loaders import load_gtf, load_parquet
 from epiform.kinds.frame.meaning import DfMeaning
+from epiform.notebook import Run, start
 
 __all__ = [
     "DfMeaning",
@@ -35,7 +33,6 @@ __all__ = [
     "Frame",
     "IncompleteTableError",
     "MeaningError",
-    "NoActiveRunError",
     "Run",
     "TableCheckError",
     "TrustedFileError",
@@ -45,7 +42,5 @@ __all__ = [
     "UnknownIdError",
     "UnversionedIdError",
     "__version__",
-    "load_gtf",
-    "load_parquet",
     "start",
 ]

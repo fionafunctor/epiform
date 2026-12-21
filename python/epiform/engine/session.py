@@ -1,9 +1,10 @@
 """The run in progress.
 
 A `Session` is an immutable value: a run, the core release it is pinned to,
-and the ledger so far. The module keeps one current session, which the
-notebook-level calls (`epiform.start`, the loaders, the frame methods) read
-and replace. That single variable is the only mutable state in the engine.
+and the ledger so far. The functions here are pure: recording gives a new
+session. The one mutable thing is a `Recorder`, which holds the session of a
+run in progress; the notebook's run object and the frames it produces share
+one, and nothing is kept at module level.
 """
 
 import secrets
@@ -14,7 +15,6 @@ import polars as pl
 
 from epiform._version import __version__
 from epiform.engine import nodes
-from epiform.engine.errors import NoActiveRunError
 from epiform.engine.ledger import Ledger, record
 from epiform.kb.core import Core, read_core
 
@@ -44,9 +44,6 @@ class Session:
     ledger: Ledger
 
 
-_current: Session | None = None
-
-
 def record_path(study_dir: Path, name: str) -> Path:
     """Where a run's record is written.
 
@@ -66,7 +63,7 @@ def record_path(study_dir: Path, name: str) -> Path:
 
 
 def begin(study: str, core: str, name: str | None, study_dir: Path) -> Session:
-    """Start a run and make it the current one.
+    """Start a run.
 
     Parameters
     ----------
@@ -83,7 +80,7 @@ def begin(study: str, core: str, name: str | None, study_dir: Path) -> Session:
     Returns
     -------
     Session
-        The new current session, with a ledger holding the run's node.
+        The new session, with an empty ledger.
 
     Raises
     ------
@@ -93,7 +90,6 @@ def begin(study: str, core: str, name: str | None, study_dir: Path) -> Session:
     epiform.kb.core.CoreError
         If the core release does not exist or is malformed.
     """
-    global _current
     if name is None:
         name = _draw_name(study_dir)
     elif record_path(study_dir, name).exists():
@@ -108,8 +104,7 @@ def begin(study: str, core: str, name: str | None, study_dir: Path) -> Session:
             nodes.Software("polars", pl.__version__),
         ),
     )
-    _current = Session(run, read_core(core), study_dir, Ledger())
-    return _current
+    return Session(run, read_core(core), study_dir, Ledger())
 
 
 def _draw_name(study_dir: Path) -> str:
@@ -119,68 +114,64 @@ def _draw_name(study_dir: Path) -> str:
             return name
 
 
-def current() -> Session:
-    """Give the run in progress.
-
-    Returns
-    -------
-    Session
-        The current session.
-
-    Raises
-    ------
-    NoActiveRunError
-        If no run is in progress.
-    """
-    if _current is None:
-        raise NoActiveRunError("no run in progress: call ef.start first")
-    return _current
-
-
-def record_nodes(*new: nodes.Node) -> Session:
-    """Record nodes in the current run.
+def record_nodes(session: Session, *new: nodes.Node) -> Session:
+    """Record nodes in a session.
 
     Parameters
     ----------
+    session : Session
+        The session so far. It is not changed.
     *new : nodes.Node
         The nodes, in the order they should appear.
 
     Returns
     -------
     Session
-        The new current session.
+        The session with the nodes recorded.
 
     Raises
     ------
-    NoActiveRunError
-        If no run is in progress.
     epiform.engine.ledger.LedgerConflict
         If a node clashes with one already recorded.
     """
-    global _current
-    session = current()
     ledger = session.ledger
     for node in new:
         ledger = record(ledger, node)
-    _current = replace(session, ledger=ledger)
-    return _current
+    return replace(session, ledger=ledger)
 
 
-def end() -> Session:
-    """End the current run.
+class Recorder:
+    """The holder of a run in progress.
 
-    Returns
-    -------
-    Session
-        The session as it ended, with the run's status ``"finished"``.
-        No run is in progress afterwards.
+    The only mutable object in the engine. A run object and every frame made
+    in the run share one recorder, so a step on a frame is recorded in the
+    run the frame came from.
 
-    Raises
-    ------
-    NoActiveRunError
-        If no run is in progress.
+    Parameters
+    ----------
+    session : Session
+        The session the run starts with.
+
+    Attributes
+    ----------
+    session : Session
+        The session as it stands now.
     """
-    global _current
-    session = current()
-    _current = None
-    return replace(session, run=replace(session.run, status="finished"))
+
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def record(self, *new: nodes.Node) -> None:
+        """Record nodes in the run.
+
+        Parameters
+        ----------
+        *new : nodes.Node
+            The nodes, in the order they should appear.
+
+        Raises
+        ------
+        epiform.engine.ledger.LedgerConflict
+            If a node clashes with one already recorded.
+        """
+        self.session = record_nodes(self.session, *new)

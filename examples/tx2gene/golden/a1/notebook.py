@@ -6,13 +6,13 @@ import epiform as ef
 
 run = ef.start(study="tx2gene-demo", core="v1", name="a1-good")
 
-tx2gene = ef.load_gtf(
+tx2gene = run.load_gtf(
     "data/gencode.v38.annotation.gtf.gz",
     features=["transcript"],
     keep_cols=["transcript_id", "gene_id"],
 )
 
-quant = ef.load_parquet(
+quant = run.load_parquet(
     "data/quant.parquet",
     meaning=ef.DfMeaning(
         kind="TxQuant",
