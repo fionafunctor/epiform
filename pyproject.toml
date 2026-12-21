@@ -22,7 +22,8 @@ build-backend = "hatchling.build"
 packages = ["python/epiform"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "python/epiform"]
+addopts = "--doctest-modules"
 
 [tool.mypy]
 strict = true
