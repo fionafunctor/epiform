@@ -1,0 +1,103 @@
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf:file:sha256> <http://spdx.org/rdf/terms#algorithm> <http://spdx.org/rdf/terms#checksumAlgorithm_sha256> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf:file:sha256> <http://spdx.org/rdf/terms#checksumValue> "9909e8123a40eca090c3f8e501633f7cc65cd6c4adb83b95009745eca3564d70" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf:file:sha256> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://spdx.org/rdf/terms#Checksum> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf:file> <http://spdx.org/rdf/terms#checksum> <urn:epiform:core:v1:dataset:gencode-19-annotation-gtf:file:sha256> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf:file> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/dcat#Distribution> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf:file> <http://www.w3.org/ns/dcat#byteSize> "37991892"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf:file> <http://www.w3.org/ns/dcat#downloadURL> <https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_19/gencode.v19.annotation.gtf.gz> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf:file> <urn:epiform:vocab:fileName> "gencode.v19.annotation.gtf.gz" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <http://purl.org/dc/terms/title> "GENCODE human annotation, release 19 (GTF)" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/dcat#Dataset> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <http://www.w3.org/ns/dcat#distribution> <urn:epiform:core:v1:dataset:gencode-19-annotation-gtf:file> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <http://www.w3.org/ns/dcat#version> "19" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <urn:epiform:vocab:leanType> "G.Gtf 19" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <urn:epiform:vocab:loadGuarantee> "one transcript row for every release 19 transcript, each with its gene" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <urn:epiform:vocab:release> "19"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <urn:epiform:vocab:validated> "ids-carry-version" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <urn:epiform:vocab:validated> "one-gene-per-transcript" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <urn:epiform:vocab:validated> "unique-transcript-ids" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf:file:sha256> <http://spdx.org/rdf/terms#algorithm> <http://spdx.org/rdf/terms#checksumAlgorithm_sha256> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf:file:sha256> <http://spdx.org/rdf/terms#checksumValue> "22020df0d3356e965868f4b193e89fa13e838b950a574349f7fcd461ac01c050" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf:file:sha256> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://spdx.org/rdf/terms#Checksum> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf:file> <http://spdx.org/rdf/terms#checksum> <urn:epiform:core:v1:dataset:gencode-38-annotation-gtf:file:sha256> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf:file> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/dcat#Distribution> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf:file> <http://www.w3.org/ns/dcat#byteSize> "46556621"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf:file> <http://www.w3.org/ns/dcat#downloadURL> <https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_38/gencode.v38.annotation.gtf.gz> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf:file> <urn:epiform:vocab:fileName> "gencode.v38.annotation.gtf.gz" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <http://purl.org/dc/terms/title> "GENCODE human annotation, release 38 (GTF)" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/dcat#Dataset> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <http://www.w3.org/ns/dcat#distribution> <urn:epiform:core:v1:dataset:gencode-38-annotation-gtf:file> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <http://www.w3.org/ns/dcat#version> "38" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <urn:epiform:vocab:leanType> "G.Gtf 38" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <urn:epiform:vocab:loadGuarantee> "one transcript row for every release 38 transcript, each with its gene" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <urn:epiform:vocab:release> "38"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <urn:epiform:vocab:validated> "ids-carry-version" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <urn:epiform:vocab:validated> "one-gene-per-transcript" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <urn:epiform:vocab:validated> "unique-transcript-ids" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:idset:gencode-38-transcript-ids> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:epiform:vocab:IdSet> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:idset:gencode-38-transcript-ids> <urn:epiform:vocab:fingerprint> "5941fa7f198168e609cba8a2e96ebc52015bb6fdf8455c3eb12accb916f156cb" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:idset:gencode-38-transcript-ids> <urn:epiform:vocab:leanType> "G.TxId 38" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:idset:gencode-38-transcript-ids> <urn:epiform:vocab:ofSystem> <urn:epiform:core:v1:idsystem:gencode-transcript> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:idset:gencode-38-transcript-ids> <urn:epiform:vocab:release> "38"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:idset:gencode-38-transcript-ids> <urn:epiform:vocab:size> "237012"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:idset:gencode-38-transcript-ids> <urn:epiform:vocab:takenFrom> <urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:idset:gencode-38-transcript-ids> <urn:epiform:vocab:takenFromColumn> "transcript_id" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:idset:gencode-38-transcript-ids> <urn:epiform:vocab:takenFromFeature> "transcript" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:idsystem:gencode-transcript> <http://purl.org/dc/terms/title> "GENCODE transcript IDs, with version" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:idsystem:gencode-transcript> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:epiform:vocab:IdSystem> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:idsystem:gencode-transcript> <urn:epiform:vocab:identifies> <urn:epiform:vocab:Transcript> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GencodeTranscriptToGene:role:gene> <urn:epiform:vocab:position> "0"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GencodeTranscriptToGene:role:gene> <urn:epiform:vocab:roleName> "gene" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GencodeTranscriptToGene:role:transcript> <urn:epiform:vocab:drawsFrom> <urn:epiform:core:v1:idsystem:gencode-transcript> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GencodeTranscriptToGene:role:transcript> <urn:epiform:vocab:position> "0"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GencodeTranscriptToGene:role:transcript> <urn:epiform:vocab:roleName> "transcript" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GencodeTranscriptToGene> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:epiform:vocab:MeaningKind> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GencodeTranscriptToGene> <urn:epiform:vocab:guarantee> "column {gene} is the gene of transcript {transcript}" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GencodeTranscriptToGene> <urn:epiform:vocab:keyRole> <urn:epiform:core:v1:kind:GencodeTranscriptToGene:role:transcript> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GencodeTranscriptToGene> <urn:epiform:vocab:kindName> "GencodeTranscriptToGene" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GencodeTranscriptToGene> <urn:epiform:vocab:leanName> "G.geneOf r" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GencodeTranscriptToGene> <urn:epiform:vocab:valueRole> <urn:epiform:core:v1:kind:GencodeTranscriptToGene:role:gene> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GeneQuant:role:gene> <urn:epiform:vocab:position> "1"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GeneQuant:role:gene> <urn:epiform:vocab:roleName> "gene" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GeneQuant:role:sample> <urn:epiform:vocab:position> "0"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GeneQuant:role:sample> <urn:epiform:vocab:roleName> "sample" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GeneQuant:role:value> <urn:epiform:vocab:position> "0"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GeneQuant:role:value> <urn:epiform:vocab:roleName> "value" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GeneQuant> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:epiform:vocab:MeaningKind> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GeneQuant> <urn:epiform:vocab:guarantee> "column {value} is the TPM of gene {gene} in sample {sample}" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GeneQuant> <urn:epiform:vocab:keyRole> <urn:epiform:core:v1:kind:GeneQuant:role:gene> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GeneQuant> <urn:epiform:vocab:keyRole> <urn:epiform:core:v1:kind:GeneQuant:role:sample> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GeneQuant> <urn:epiform:vocab:kindName> "GeneQuant" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GeneQuant> <urn:epiform:vocab:leanName> "W.geneTPM (G.geneOf r)" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:GeneQuant> <urn:epiform:vocab:valueRole> <urn:epiform:core:v1:kind:GeneQuant:role:value> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:TxQuant:role:sample> <urn:epiform:vocab:position> "0"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:TxQuant:role:sample> <urn:epiform:vocab:roleName> "sample" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:TxQuant:role:transcript> <urn:epiform:vocab:drawsFrom> <urn:epiform:core:v1:idsystem:gencode-transcript> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:TxQuant:role:transcript> <urn:epiform:vocab:position> "1"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:TxQuant:role:transcript> <urn:epiform:vocab:roleName> "transcript" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:TxQuant:role:value> <urn:epiform:vocab:position> "0"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:TxQuant:role:value> <urn:epiform:vocab:roleName> "value" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:TxQuant> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:epiform:vocab:MeaningKind> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:TxQuant> <urn:epiform:vocab:guarantee> "column {value} is the TPM of transcript {transcript} in sample {sample}" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:TxQuant> <urn:epiform:vocab:keyRole> <urn:epiform:core:v1:kind:TxQuant:role:sample> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:TxQuant> <urn:epiform:vocab:keyRole> <urn:epiform:core:v1:kind:TxQuant:role:transcript> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:TxQuant> <urn:epiform:vocab:kindName> "TxQuant" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:TxQuant> <urn:epiform:vocab:leanName> "TxQuant W" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:TxQuant> <urn:epiform:vocab:valueRole> <urn:epiform:core:v1:kind:TxQuant:role:value> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-19-transcript-to-gene> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:epiform:vocab:LoadedTable> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-19-transcript-to-gene> <urn:epiform:vocab:complete> "true"^^<http://www.w3.org/2001/XMLSchema#boolean> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-19-transcript-to-gene> <urn:epiform:vocab:leanTerm> "gtf.transcripts" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-19-transcript-to-gene> <urn:epiform:vocab:loader> "load_gtf" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-19-transcript-to-gene> <urn:epiform:vocab:loaderParams> "{\"features\":[\"transcript\"],\"keep_cols\":[\"transcript_id\",\"gene_id\"]}" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-19-transcript-to-gene> <urn:epiform:vocab:meaningKind> <urn:epiform:core:v1:kind:GencodeTranscriptToGene> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-19-transcript-to-gene> <urn:epiform:vocab:ofDataset> <urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-19-transcript-to-gene> <urn:epiform:vocab:roles> "{\"transcript\":\"transcript_id\",\"gene\":\"gene_id\"}" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-38-transcript-to-gene> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:epiform:vocab:LoadedTable> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-38-transcript-to-gene> <urn:epiform:vocab:complete> "true"^^<http://www.w3.org/2001/XMLSchema#boolean> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-38-transcript-to-gene> <urn:epiform:vocab:leanTerm> "gtf.transcripts" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-38-transcript-to-gene> <urn:epiform:vocab:loader> "load_gtf" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-38-transcript-to-gene> <urn:epiform:vocab:loaderParams> "{\"features\":[\"transcript\"],\"keep_cols\":[\"transcript_id\",\"gene_id\"]}" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-38-transcript-to-gene> <urn:epiform:vocab:meaningKind> <urn:epiform:core:v1:kind:GencodeTranscriptToGene> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-38-transcript-to-gene> <urn:epiform:vocab:ofDataset> <urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:loaded:gencode-38-transcript-to-gene> <urn:epiform:vocab:roles> "{\"transcript\":\"transcript_id\",\"gene\":\"gene_id\"}" <urn:epiform:core:v1> .
+<urn:epiform:vocab:Transcript> <http://www.w3.org/2000/01/rdf-schema#seeAlso> <http://purl.obolibrary.org/obo/SO_0000673> <urn:epiform:core:v1> .

@@ -106,3 +106,8 @@ Findings: `docs/findings/phase0-risk-tests.md`. All three risks came back as "th
 - **P4 deferred, I3 reduced, I5 moved to onboarding** (Jane, Dec 20, with the simplified version). Open: where the library finds the trusted file on disk (Claude's working choice: the study's data folder, with an error naming the file when it is absent).
 
 - **Pull request 10 approved** (Jane, Dec 20): the Dec 20 spec amendment, property P20, the checks made at load with their order and error names, the certificate's `licenses` field, and the updated golden files for A1 to A3.
+- **Terms in core** (Jane, Dec 20, after the vocabulary review in `docs/prior-art/vocabularies.md`): outside data vocabularies may be useful for datasets and files; transcripts, expression and the "meaning" concept need Epiform's own terms.
+- **Docstrings** (Jane, Dec 20): NumPy style throughout; the rule is in `AGENTS.md`.
+- **Core's format** (Jane, Dec 20): one named graph per release, written by a seed script as sorted N-Quads (confirming Dec 10). The seed script is where onboarding happens.
+- **Kinds are read from core at run time** (Jane, Dec 20), once at the start of a run, into typed and validated values.
+- **ID sets are recipes** (Jane, Dec 20): core holds where to read the IDs, how many there are and a fingerprint, not the IDs. "I see a future where we support many id systems for many different things and not all users will need all of those ids enumerated in the graph."

@@ -310,10 +310,105 @@ the demo's certificates.
 for `failed` (a `failure` entry) by the A3 golden files. (Golden.) No golden
 file shows `falsified` or `undetermined` yet. (Open.)
 
-## 8. What is not in this document yet
+## 8. Core's entries (Decided Dec 20)
 
-* The knowledge base's own graph: how core records a dataset, its checksum
-  and its meaning.
+Core release `v1` is one named graph, `urn:epiform:core:v1`. (Decided Dec 7:
+one named graph per core release.) It is written by a seed script
+(`python -m epiform.kb.seed_v1 <data folder>`) to one file of sorted N-Quads,
+`python/epiform/kb/releases/v1.nq`, which ships with the library. (Decided,
+Jane, Dec 20, confirming Dec 10.) A test regenerates the file from the real
+inputs and compares it with the committed one.
+
+The library reads the release once, at the start of a run, into typed values
+(`epiform.kb.core.read_core`), and stops there if an entry lacks a statement.
+Loaders, generator and certificate use those values; a kind's roles are read
+from core, not kept in the library. (Decided, Jane, Dec 20.)
+
+**The IDs of an ID set are not in the graph.** Core holds a recipe (which
+trusted file, which rows, which attribute), the number of IDs and a
+fingerprint. The IDs are read from the checksum-verified file when a check
+needs them. Jane (Dec 20): "not all users will need all of those ids
+enumerated in the graph. Keeping a recipe for how to get those ids keeps the
+core KG more manageable."
+
+No blank nodes: a dataset's file is `<dataset>:file`, its checksum
+`<dataset>:file:sha256`, and a kind's role `<kind>:role:<name>`.
+
+**Terms.** Data-related statements use outside vocabularies where one fits:
+DCAT 3 for datasets, versions, files and checksums, and PROV-O as in run
+records. Transcripts, expression and meanings use Epiform's own terms
+(`urn:epiform:vocab:`), since no outside vocabulary reviewed covers them
+(`docs/prior-art/vocabularies.md`; Jane, Dec 20). An own term may point to an
+outside term for readers, for example to `SO:0000673` for "transcript".
+
+The tables below list the statements of each entry as property and value.
+Properties without a prefix are Epiform's own.
+
+### A trusted dataset: the GENCODE 38 annotation GTF
+
+Subject: `urn:epiform:core:v1:dataset:gencode-38-annotation-gtf` (the IRI a
+run record's `identifiedAs` already points to).
+
+| Property | Value | Used by |
+| --- | --- | --- |
+| `rdf:type` | `dcat:Dataset` | |
+| `dcterms:title` | "GENCODE human annotation, release 38 (GTF)" | certificate |
+| `dcat:version` | "38" | |
+| `release` | 38 | loader: the `r` in `G.Gtf r` |
+| `dcat:distribution` | a `dcat:Distribution` with the file name, `dcat:byteSize`, `dcat:downloadURL` and an `spdx:checksum` (SHA-256) | loader: identification by exact checksum; download |
+| `validated` | `ids-carry-version`, `one-gene-per-transcript`, `unique-transcript-ids` | the record that onboarding checked them |
+| `loadGuarantee` | "one transcript row for every release 38 transcript, each with its gene" | certificate (`assumed`) |
+| `leanType` | `G.Gtf 38` | generator |
+
+A second subject per covered way of loading it:
+
+| Property | Value | Used by |
+| --- | --- | --- |
+| `rdf:type` | `LoadedTable` | |
+| `ofDataset` | the dataset above | |
+| `loader`, `loaderParams` | `load_gtf`, `{"features":["transcript"],"keep_cols":["transcript_id","gene_id"]}` | loader: is this combination covered? |
+| `meaningKind`, `roles`, `complete` | `GencodeTranscriptToGene`, `{"transcript":"transcript_id","gene":"gene_id"}`, true | loader: the meaning of the loaded table |
+| `leanTerm` | `gtf.transcripts` | generator |
+
+### An ID set: GENCODE 38 transcript IDs
+
+Subject: `urn:epiform:core:v1:idset:gencode-38-transcript-ids`.
+
+| Property | Value | Used by |
+| --- | --- | --- |
+| `rdf:type` | `IdSet` | |
+| `ofSystem` | `urn:epiform:core:v1:idsystem:gencode-transcript`, which `identifies` our term `Transcript` (see also `SO:0000673`) | loader: a kind's role names the system, the declared release picks the set |
+| `release` | 38 | |
+| `takenFrom`, `takenFromFeature`, `takenFromColumn` | the dataset above; its `transcript` rows; attribute `transcript_id` | loader: where to read the elements |
+| `size` | 237012 | loader: completeness check |
+| `fingerprint` | SHA-256 of the sorted IDs joined by newlines | loader: the elements read are the ones onboarding saw |
+| `leanType` | `G.TxId 38` | generator |
+
+### A meaning kind: `TxQuant`
+
+Subject: `urn:epiform:core:v1:kind:TxQuant`.
+
+| Property | Value | Used by |
+| --- | --- | --- |
+| `rdf:type` | `MeaningKind` | |
+| `keyRole` | role `sample`, position 0, no `drawsFrom`: the study's own set, not enumerated | loader: no membership check |
+| `keyRole` | role `transcript`, position 1, `drawsFrom` the ID system `gencode-transcript` | loader: checks at load; generator: key type |
+| `valueRole` | `value` | shape rules |
+| `leanName` | `TxQuant W` | generator |
+| `guarantee` | "column {value} is the TPM of transcript {transcript} in sample {sample}" | certificate (`assumed`) |
+
+`GeneQuant` and `GencodeTranscriptToGene` have entries of the same shape.
+`GeneQuant`'s Lean side is the goal `W.geneTPM (G.geneOf r)`.
+
+**Open.** How a release is linked to the dataset series it belongs to. How
+the generator turns `leanName` and `leanType` into the lines of a generated
+file (task 6). GENCODE 19 has a dataset entry and no ID set entry: nothing in
+the demo checks membership in release 19. The two SPDX checksum property
+names (`spdx:algorithm`, `spdx:checksumValue`) are written from memory and
+not yet checked against the DCAT text.
+
+## 9. What is not in this document yet
+
 * The study directory layout (staging folder, data folder, where the Lean
   files and the certificate are written).
 * The command-line interface.
