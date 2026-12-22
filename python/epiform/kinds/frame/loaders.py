@@ -45,6 +45,8 @@ def _gtf_rows(
     path: Path, sha256: str, features: tuple[str, ...], attributes: tuple[str, ...]
 ) -> tuple[tuple[str, ...], ...]:
     # ``sha256`` is part of the cache key: a changed file is read again.
+    # Callers pass a resolved path, so one file reached through two links
+    # is read once.
     return tuple(sources.feature_attributes(path, features, attributes))
 
 
@@ -81,7 +83,7 @@ def read_id_set(core: kb_core.Core, id_set: kb_core.IdSet, study_dir: Path) -> f
     sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
     if sha256 != dataset.sha256:
         raise TrustedFileError(f"{path} does not have the checksum core records")
-    rows = _gtf_rows(path, sha256, (id_set.feature,), (id_set.column,))
+    rows = _gtf_rows(path.resolve(), sha256, (id_set.feature,), (id_set.column,))
     found = frozenset(row[0] for row in rows)
     if (len(found), sources.fingerprint(found)) != (id_set.size, id_set.fingerprint):
         raise TrustedFileError(f"the IDs read from {path} are not the ones core recorded")
@@ -133,7 +135,7 @@ def load_gtf(
     if entry is None or features is None or keep_cols is None:
         raise UncoveredLoadError(f"load_gtf with {params} has no meaning in core")
 
-    rows = _gtf_rows(Path(path), file.sha256, tuple(features), tuple(keep_cols))
+    rows = _gtf_rows(Path(path).resolve(), file.sha256, tuple(features), tuple(keep_cols))
     data = pl.DataFrame(
         {c: [row[i] for row in rows] for i, c in enumerate(keep_cols)},
         schema={c: pl.String for c in keep_cols},

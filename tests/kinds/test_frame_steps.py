@@ -19,8 +19,10 @@ QUANT = ef.DfMeaning(
 
 
 @pytest.fixture
-def in_study(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.chdir(STUDY)
+def in_study(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Work in an empty study folder whose ``data`` folder holds the real inputs."""
+    (tmp_path / "data").symlink_to(STUDY / "data")
+    monkeypatch.chdir(tmp_path)
 
 
 def run_golden_notebook(case: str) -> ef.Run:

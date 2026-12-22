@@ -78,6 +78,10 @@ class UncoveredOperationError(Exception):
     """
 
 
+class RunFinishedError(Exception):
+    """Something was to be recorded in a run after ``run.finish()``."""
+
+
 class MeaningError(Exception):
     """A declared meaning does not fit core: an unknown kind, or roles that
     are not the kind's roles. The message says which."""

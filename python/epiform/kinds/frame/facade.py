@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import polars as pl
 
 from epiform.engine import nodes
-from epiform.engine.session import Recorder
+from epiform.engine.recorder import Recorder
 from epiform.kinds.frame import steps
 from epiform.kinds.frame.meaning import DfMeaning
 from epiform.kinds.frame.outcome import Outcome

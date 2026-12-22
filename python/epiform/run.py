@@ -4,9 +4,11 @@ A thin facade. `start` gives a `Run`; its loading methods give frames that
 remember their run, so every later step is recorded in the same place.
 """
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 from epiform.engine import session
+from epiform.engine.recorder import Recorder
 from epiform.kinds.frame import loaders
 from epiform.kinds.frame.facade import Frame
 from epiform.kinds.frame.meaning import DfMeaning
@@ -17,7 +19,7 @@ class Run:
 
     Parameters
     ----------
-    recorder : session.Recorder
+    recorder : Recorder
         The holder of the run's session.
 
     Examples
@@ -26,9 +28,17 @@ class Run:
 
         run = ef.start(study="tx2gene-demo", core="v1", name="a1-good")
         quant = run.load_parquet("data/quant.parquet", meaning=ef.DfMeaning(...))
+        ...
+        run.finish()
+
+    The record is the file ``staging/a1-good.jsonld`` in the study folder.
+    Until ``run.finish()`` it is named with the start time, for example
+    ``a1-good.20261222T065526123456Z.jsonld.unfinished``; a run that stops
+    early leaves that file, and it is kept until deleted by hand. A finished
+    record is never overwritten by a later run.
     """
 
-    def __init__(self, recorder: session.Recorder) -> None:
+    def __init__(self, recorder: Recorder) -> None:
         self._recorder = recorder
 
     @property
@@ -45,6 +55,16 @@ class Run:
     def session(self) -> session.Session:
         """The run's session as it stands now: its run node and ledger."""
         return self._recorder.session
+
+    def finish(self) -> None:
+        """End the run: its record is marked finished and takes nothing more.
+
+        Raises
+        ------
+        epiform.engine.errors.RunFinishedError
+            If the run has already finished.
+        """
+        self._recorder.finish()
 
     def load_gtf(
         self,
@@ -141,6 +161,9 @@ def start(study: str, core: str, name: str | None = None) -> Run:
     Raises
     ------
     FileExistsError
-        If ``name`` was given and already has a record in the study.
+        If ``name`` was given and already has a finished record in the
+        study. Records of earlier runs of the name that did not finish do
+        not stop a new run, and are kept.
     """
-    return Run(session.Recorder(session.begin(study, core, name, Path.cwd())))
+    started = session.timestamp(datetime.now(UTC))
+    return Run(Recorder(session.begin(study, core, name, Path.cwd(), started)))
