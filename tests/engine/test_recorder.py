@@ -13,8 +13,13 @@ from epiform.engine.recorder import Recorder
 FILE = nodes.File("quant.parquet", "ab" * 32, 12)
 
 
-def graph(study_dir: Path, name: str) -> list[dict[str, object]]:
-    document = json.loads(session.record_path(study_dir, name).read_text())
+def graph(study_dir: Path, name: str, finished: bool = False) -> list[dict[str, object]]:
+    path = session.record_path(study_dir, name)
+    other = session.unfinished_path(study_dir, name)
+    if not finished:
+        path, other = other, path
+    assert not other.exists()
+    document = json.loads(path.read_text())
     assert document["@id"] == f"urn:epiform:run:s:{name}"
     found: list[dict[str, object]] = document["@graph"]
     return found
@@ -36,18 +41,36 @@ def test_each_recorded_node_reaches_the_file(tmp_path: Path) -> None:
 def test_a_finished_run_says_so_and_takes_nothing_more(tmp_path: Path) -> None:
     recorder = Recorder(session.begin("s", "v1", "r", tmp_path))
     recorder.finish()
-    assert graph(tmp_path, "r")[0]["status"] == "finished"
+    assert graph(tmp_path, "r", finished=True)[0]["status"] == "finished"
     with pytest.raises(RunFinishedError):
         recorder.record(FILE)
     with pytest.raises(RunFinishedError):
         recorder.finish()
-    assert len(graph(tmp_path, "r")) == 1
+    assert len(graph(tmp_path, "r", finished=True)) == 1
 
 
-def test_a_name_is_taken_once_its_run_has_started(tmp_path: Path) -> None:
-    Recorder(session.begin("s", "v1", "r", tmp_path))
+def test_a_finished_record_is_never_replaced(tmp_path: Path) -> None:
+    Recorder(session.begin("s", "v1", "r", tmp_path)).finish()
     with pytest.raises(FileExistsError, match="r"):
         session.begin("s", "v1", "r", tmp_path)
+    with pytest.raises(FileExistsError, match="r"):
+        session.begin("s", "v1", "r", tmp_path, overwrite_unfinished=True)
+
+
+def test_an_unfinished_record_is_replaced_by_a_new_run_of_the_same_name(tmp_path: Path) -> None:
+    Recorder(session.begin("s", "v1", "r", tmp_path)).record(FILE)
+    assert len(graph(tmp_path, "r")) == 2
+    again = Recorder(session.begin("s", "v1", "r", tmp_path))
+    assert len(graph(tmp_path, "r")) == 1
+    again.finish()
+    assert len(graph(tmp_path, "r", finished=True)) == 1
+
+
+def test_an_unfinished_record_can_be_protected(tmp_path: Path) -> None:
+    Recorder(session.begin("s", "v1", "r", tmp_path)).record(FILE)
+    with pytest.raises(FileExistsError, match="unfinished"):
+        session.begin("s", "v1", "r", tmp_path, overwrite_unfinished=False)
+    assert len(graph(tmp_path, "r")) == 2
 
 
 def test_two_runs_have_two_records(tmp_path: Path) -> None:

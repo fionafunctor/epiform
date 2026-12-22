@@ -44,7 +44,7 @@ class Session:
 
 
 def record_path(study_dir: Path, name: str) -> Path:
-    """Where a run's record is written.
+    """Where a finished run's record is.
 
     Parameters
     ----------
@@ -61,7 +61,33 @@ def record_path(study_dir: Path, name: str) -> Path:
     return study_dir / "staging" / f"{name}.jsonld"
 
 
-def begin(study: str, core: str, name: str | None, study_dir: Path) -> Session:
+def unfinished_path(study_dir: Path, name: str) -> Path:
+    """Where a run's record is while the run has not finished.
+
+    Parameters
+    ----------
+    study_dir : Path
+        The study folder.
+    name : str
+        The run's name, for example ``"a1-good"``.
+
+    Returns
+    -------
+    Path
+        ``<study_dir>/staging/<name>.jsonld.unfinished``. The file is renamed
+        to `record_path` when the run finishes, so a file with this name is
+        the record of a run that is still going or that stopped early.
+    """
+    return study_dir / "staging" / f"{name}.jsonld.unfinished"
+
+
+def begin(
+    study: str,
+    core: str,
+    name: str | None,
+    study_dir: Path,
+    overwrite_unfinished: bool = True,
+) -> Session:
     """Start a run.
 
     Parameters
@@ -72,9 +98,13 @@ def begin(study: str, core: str, name: str | None, study_dir: Path) -> Session:
         The core release to pin, for example ``"v1"``.
     name : str or None
         The run's name. ``None`` draws an adjective-noun name, such as
-        ``"flying-zebra"``, that has no record in the study yet.
+        ``"flying-zebra"``, that has no record in the study yet, finished or
+        not.
     study_dir : Path
         The study folder.
+    overwrite_unfinished : bool, default True
+        Whether a given ``name`` may be taken when all it has is the record
+        of a run that did not finish. That record is then replaced.
 
     Returns
     -------
@@ -84,8 +114,9 @@ def begin(study: str, core: str, name: str | None, study_dir: Path) -> Session:
     Raises
     ------
     FileExistsError
-        If ``name`` was given and already has a record in the study.
-        Records are never overwritten.
+        If ``name`` was given and already has a finished record in the
+        study: a finished record is never overwritten. Also if it has an
+        unfinished record and ``overwrite_unfinished`` is false.
     epiform.kb.core.CoreError
         If the core release does not exist or is malformed.
     """
@@ -93,6 +124,8 @@ def begin(study: str, core: str, name: str | None, study_dir: Path) -> Session:
         name = _draw_name(study_dir)
     elif record_path(study_dir, name).exists():
         raise FileExistsError(f"run {name} already has a record in this study")
+    elif not overwrite_unfinished and unfinished_path(study_dir, name).exists():
+        raise FileExistsError(f"run {name} has an unfinished record in this study")
     run = nodes.Run(
         study=study,
         name=name,
@@ -109,7 +142,8 @@ def begin(study: str, core: str, name: str | None, study_dir: Path) -> Session:
 def _draw_name(study_dir: Path) -> str:
     while True:
         name = f"{secrets.choice(ADJECTIVES)}-{secrets.choice(NOUNS)}"
-        if not record_path(study_dir, name).exists():
+        taken = (record_path(study_dir, name), unfinished_path(study_dir, name))
+        if not any(path.exists() for path in taken):
             return name
 
 

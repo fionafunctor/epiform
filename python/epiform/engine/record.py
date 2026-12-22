@@ -10,7 +10,7 @@ from pathlib import Path
 
 from epiform.engine import ids, nodes
 from epiform.engine.ids import Json
-from epiform.engine.session import Session, record_path
+from epiform.engine.session import Session, record_path, unfinished_path
 
 CONTEXT: dict[str, Json] = {
     "prov": "http://www.w3.org/ns/prov#",
@@ -162,6 +162,12 @@ def to_jsonld(session: Session) -> str:
 def write(session: Session) -> Path:
     """Write a run's record to its place in the study folder.
 
+    While the run has not finished the record is
+    ``staging/<run name>.jsonld.unfinished``. When it has, the text is
+    written there one last time and the file is renamed to
+    ``staging/<run name>.jsonld``, so a file with the final name is always a
+    whole, finished record.
+
     Parameters
     ----------
     session : Session
@@ -170,9 +176,12 @@ def write(session: Session) -> Path:
     Returns
     -------
     Path
-        ``<study folder>/staging/<run name>.jsonld``, replaced as a whole.
+        The file that now holds the record.
     """
-    path = record_path(session.study_dir, session.run.name)
-    path.parent.mkdir(exist_ok=True)
-    path.write_text(to_jsonld(session), encoding="utf-8")
-    return path
+    name = session.run.name
+    unfinished = unfinished_path(session.study_dir, name)
+    unfinished.parent.mkdir(exist_ok=True)
+    unfinished.write_text(to_jsonld(session), encoding="utf-8")
+    if session.run.status != "finished":
+        return unfinished
+    return unfinished.rename(record_path(session.study_dir, name))

@@ -107,14 +107,19 @@ sees data.)
 principle: its hash and size; no shape yet, since A1 has none). How an
 uncovered call is recorded (spec P10).
 
-**Proposed (Dec 21, with the record writer).** The record file is written
-when the run starts, with `status: "started"`, and rewritten as a whole
-after each recorded step; `run.finish()` sets `status: "finished"`. A run
-that stops on an error (cases I4, I6) therefore leaves an unfinished record
-holding what was recorded before the error; the failed step itself records
-nothing. Because a record is never overwritten, the name of an unfinished
-run is taken too. A written record is compared with a golden one by its
-statements, not by its bytes: the golden files are laid out by hand.
+**Decided (Jane, Dec 21).** While a run has not finished, its record is
+`staging/<name>.jsonld.unfinished`, written when the run starts with
+`status: "started"` and rewritten as a whole after each recorded step.
+`run.finish()` sets `status: "finished"` and renames the file to
+`staging/<name>.jsonld`. A file with the final name is therefore always a
+finished record. A run that stops on an error (cases I4, I6) leaves the
+`.unfinished` file holding what was recorded before the error; the failed
+step itself records nothing. `ef.start(..., overwrite_unfinished=True)` (the
+default) lets a new run take the name of an unfinished record and replace
+it; a finished record is never replaced.
+
+A written record is compared with a golden one by its statements, not by its
+bytes: the golden files are laid out by hand.
 
 ## 4. Operations: notebook call, reduced form, Lean
 

@@ -33,12 +33,13 @@ def test_a_given_name_with_a_record_is_refused(tmp_path: Path) -> None:
         session.begin("s", "v1", "taken", tmp_path)
 
 
-def test_a_drawn_name_avoids_existing_records(
+def test_a_drawn_name_avoids_existing_records_finished_or_not(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(session, "ADJECTIVES", ("amber",))
-    monkeypatch.setattr(session, "NOUNS", ("badger", "otter"))
-    record = session.record_path(tmp_path, "amber-badger")
-    record.parent.mkdir()
-    record.write_text("{}")
+    monkeypatch.setattr(session, "NOUNS", ("badger", "heron", "otter"))
+    finished = session.record_path(tmp_path, "amber-badger")
+    finished.parent.mkdir()
+    finished.write_text("{}")
+    session.unfinished_path(tmp_path, "amber-heron").write_text("{}")
     assert session.begin("s", "v1", None, tmp_path).run.name == "amber-otter"
