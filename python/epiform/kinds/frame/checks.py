@@ -120,3 +120,59 @@ def missing_rows(
     for column, size in zip(columns, set_sizes, strict=True):
         expected *= frame.get_column(column).n_unique() if size is None else size
     return expected - frame.select(columns).unique().height
+
+
+def bad_lookup_keys(right: pl.DataFrame, columns: tuple[str, ...]) -> int:
+    """Count what stops a table from being a lookup on some columns (spec P2).
+
+    Parameters
+    ----------
+    right : pl.DataFrame
+        The lookup table of a join.
+    columns : tuple of str
+        Its join columns, for example ``("transcript_id",)``.
+
+    Returns
+    -------
+    int
+        The number of distinct keys with more than one row, plus the number
+        of rows with a missing key.
+
+    Examples
+    --------
+    >>> import polars as pl
+    >>> bad_lookup_keys(pl.DataFrame({"t": ["a", "a", None, "b"]}), ("t",))
+    2
+    """
+    missing = right.filter(pl.any_horizontal(pl.col(columns).is_null()))
+    present = right.filter(pl.all_horizontal(pl.col(columns).is_not_null()))
+    return repeated_keys(present, columns) + missing.height
+
+
+def keys_not_found(
+    left: pl.DataFrame, left_on: tuple[str, ...], right: pl.DataFrame, right_on: tuple[str, ...]
+) -> int:
+    """Count the left keys of a join that the right table lacks (spec P3).
+
+    Parameters
+    ----------
+    left, right : pl.DataFrame
+        The two tables.
+    left_on, right_on : tuple of str
+        The join columns on each side.
+
+    Returns
+    -------
+    int
+        The number of distinct left keys with no row on the right.
+
+    Examples
+    --------
+    >>> import polars as pl
+    >>> left = pl.DataFrame({"x": ["a", "a", "b", "c"]})
+    >>> keys_not_found(left, ("x",), pl.DataFrame({"y": ["a"]}), ("y",))
+    2
+    """
+    keys = left.select(left_on).unique()
+    return int(keys.join(right, left_on=left_on, right_on=right_on, how="anti").height)
+

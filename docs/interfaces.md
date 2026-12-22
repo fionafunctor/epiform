@@ -126,7 +126,7 @@ its unit and property tests. A run on any other version is left uncertified.
 | `a.join(b, left_on=, right_on=, how="left")` | `join` | `how`, `left_on`, `right_on` | `a.leftJoin key b` | Decided |
 | `a.join(..., how="inner")` | `join` | as above | `a.lookupJoin key b` | Proposed (no golden file) |
 | `a.group_by(cols).agg(pl.col(c).sum())` | `group_by_agg` | `by`, `aggs: [{output, function: "sum", column}]` | `a.groupSum key val` | Decided |
-| the same with `.mean()` | `group_by_agg` | `function: "mean"` | `a.groupMean key val` | Proposed (case A2, no golden file yet) |
+| the same with `.mean()` | `group_by_agg` | `function: "mean"` | `a.groupMean key val` | Golden (case A2) |
 
 Any other `load_gtf` arguments, any other meaning kind, and any other call
 have no Lean translation in the prototype. (Decided: only the demo's
@@ -191,9 +191,31 @@ functions are always written as `fun` expressions with projections.
 holds. A made-up case with three key columns, two left value
 columns and a two-column join gives functions that Lean accepts.
 
-**Open.** Whether shapes are stored in the run record or recomputed by the
-generator. Whether "uncovered" is decided by the wrapper at call time or by
-the generator. Aggregations with more than one output column. Inner joins on
+**Shapes are recomputed, not recorded** (Dec 21, with the frame steps). The
+rules above live in one module, `epiform.kinds.frame.shapes`, used by the
+wrapper at call time and by the generator from the record.
+
+**A step outside the rules is refused at call time** (Jane, Dec 21, for the
+demo). The wrapper raises `ef.UncoveredOperationError` and records nothing.
+That covers a join that is not a left join or breaks the three conditions,
+an aggregation that is not the sum or mean of one value column, more than
+one aggregation, and `with_columns`. A method the frame does not have is an
+ordinary `AttributeError`. The fallback of spec P10 (wrap the result and mark
+it uncovered) is not built.
+
+**Operations on ID columns** (Jane, Dec 21, for the demo). A column is an ID
+column when its role draws from an ID system in core. In `with_columns`, an
+expression that reads an ID column and is more than a bare column reference
+raises `ef.UndeclaredIdOperationError`. This also refuses the aggregations
+and predicates that spec P9 allows, when written there.
+
+**Join checks** (Jane, Dec 21, for the demo). `right-key-unique-and-non-null`
+(P2; count: distinct keys with more than one row, plus rows with a missing
+key) and `left-keys-found-in-right` (P3; count: distinct left keys with no
+row on the right) are recorded on the join, pass or fail. Neither stops the
+run.
+
+**Open.** Aggregations with more than one output column. Inner joins on
 value columns.
 
 ## 5. Meanings

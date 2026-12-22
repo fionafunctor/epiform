@@ -6,7 +6,6 @@ record the load. It records nothing itself: the run object does that.
 """
 
 import hashlib
-from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
@@ -28,26 +27,8 @@ from epiform.kb import core as kb_core
 from epiform.kb import sources
 from epiform.kinds.frame import checks
 from epiform.kinds.frame.meaning import DfMeaning
-
-
-@dataclass(frozen=True)
-class Loaded:
-    """What a loader gives back.
-
-    Attributes
-    ----------
-    data : pl.DataFrame
-        The rows.
-    table : nodes.Table
-        The table's node.
-    record : tuple of nodes.Node
-        Every node that records the load, in record order: the file, the
-        operation, the table, its meaning, then the checks that passed.
-    """
-
-    data: pl.DataFrame
-    table: nodes.Table
-    record: tuple[nodes.Node, ...]
+from epiform.kinds.frame.outcome import Outcome
+from epiform.kinds.frame.shapes import of_kind
 
 
 def _file_node(path: Path) -> nodes.File:
@@ -112,7 +93,7 @@ def load_gtf(
     path: str | Path,
     features: list[str] | None = None,
     keep_cols: list[str] | None = None,
-) -> Loaded:
+) -> Outcome:
     """Load rows of a GENCODE annotation file.
 
     The file is identified by its checksum. Its release, and what the loaded
@@ -133,7 +114,7 @@ def load_gtf(
 
     Returns
     -------
-    Loaded
+    Outcome
         One row per kept GTF row, with ``keep_cols`` as its columns.
 
     Raises
@@ -164,10 +145,14 @@ def load_gtf(
     operation = nodes.Operation(
         current.run.iri, "load_gtf", params, (("file", file.iri),), meaning.iri)
     table = nodes.Table(operation.hash, _columns(data), meaning.iri, "knowledge-base")
-    return Loaded(data, table, (file, operation, table, meaning))
+    kind = kb_core.kind(current.core, entry.kind)
+    if kind is None:
+        raise kb_core.CoreError(f"core's loaded table names an unknown kind {entry.kind}")
+    shape = of_kind(kind, dict(entry.roles))
+    return Outcome(data, table, shape, (file, operation, table, meaning))
 
 
-def load_parquet(current: Session, path: str | Path, meaning: DfMeaning) -> Loaded:
+def load_parquet(current: Session, path: str | Path, meaning: DfMeaning) -> Outcome:
     """Load a parquet file and attach a declared meaning to it.
 
     The meaning is checked against the data here, in this order, and the
@@ -186,7 +171,7 @@ def load_parquet(current: Session, path: str | Path, meaning: DfMeaning) -> Load
 
     Returns
     -------
-    Loaded
+    Outcome
         The table, with its meaning and the checks that passed.
 
     Raises
@@ -258,4 +243,5 @@ def load_parquet(current: Session, path: str | Path, meaning: DfMeaning) -> Load
         passed_check("P20", "rows-complete", {"columns": list(keys)})
 
     table = nodes.Table(operation.hash, _columns(data), meaning_node.iri, "user-declared")
-    return Loaded(data, table, (file, operation, table, meaning_node, *passed))
+    shape = of_kind(kind, meaning.roles)
+    return Outcome(data, table, shape, (file, operation, table, meaning_node, *passed))
