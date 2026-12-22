@@ -46,10 +46,6 @@ class Run:
         """The run's session as it stands now: its run node and ledger."""
         return self._recorder.session
 
-    def _frame(self, loaded: loaders.Loaded) -> Frame:
-        self._recorder.record(*loaded.record)
-        return Frame(loaded.data, loaded.table, self._recorder)
-
     def load_gtf(
         self,
         path: str | Path,
@@ -84,7 +80,8 @@ class Run:
         epiform.engine.errors.UncoveredLoadError
             If core gives no meaning for this combination of arguments.
         """
-        return self._frame(loaders.load_gtf(self._recorder.session, path, features, keep_cols))
+        return Frame.recorded(
+            loaders.load_gtf(self._recorder.session, path, features, keep_cols), self._recorder)
 
     def load_parquet(self, path: str | Path, meaning: DfMeaning) -> Frame:
         """Load a parquet file into the run and attach a declared meaning.
@@ -119,7 +116,8 @@ class Run:
         epiform.engine.errors.TrustedFileError
             If a trusted file needed to read an ID set is absent or changed.
         """
-        return self._frame(loaders.load_parquet(self._recorder.session, path, meaning))
+        return Frame.recorded(
+            loaders.load_parquet(self._recorder.session, path, meaning), self._recorder)
 
 
 def start(study: str, core: str, name: str | None = None) -> Run:

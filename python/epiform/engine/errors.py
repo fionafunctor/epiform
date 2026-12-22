@@ -71,6 +71,13 @@ class UndeclaredIdOperationError(Exception):
         self.column = column
 
 
+class UncoveredOperationError(Exception):
+    """A step on a frame is outside what the wrappers have a rule for.
+
+    The message says which rule the step missed. Nothing is recorded.
+    """
+
+
 class MeaningError(Exception):
     """A declared meaning does not fit core: an unknown kind, or roles that
     are not the kind's roles. The message says which."""
