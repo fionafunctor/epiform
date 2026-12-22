@@ -2,9 +2,8 @@
 
 A `Session` is an immutable value: a run, the core release it is pinned to,
 and the ledger so far. The functions here are pure: recording gives a new
-session. The one mutable thing is a `Recorder`, which holds the session of a
-run in progress; the notebook's run object and the frames it produces share
-one, and nothing is kept at module level.
+session. The one mutable thing is `epiform.engine.recorder.Recorder`, which
+holds the session of a run in progress; nothing is kept at module level.
 """
 
 import secrets
@@ -114,6 +113,22 @@ def _draw_name(study_dir: Path) -> str:
             return name
 
 
+def finished(session: Session) -> Session:
+    """Mark a session's run as finished.
+
+    Parameters
+    ----------
+    session : Session
+        The session. It is not changed.
+
+    Returns
+    -------
+    Session
+        The same session with the run's status ``"finished"``.
+    """
+    return replace(session, run=replace(session.run, status="finished"))
+
+
 def record_nodes(session: Session, *new: nodes.Node) -> Session:
     """Record nodes in a session.
 
@@ -138,40 +153,3 @@ def record_nodes(session: Session, *new: nodes.Node) -> Session:
     for node in new:
         ledger = record(ledger, node)
     return replace(session, ledger=ledger)
-
-
-class Recorder:
-    """The holder of a run in progress.
-
-    The only mutable object in the engine. A run object and every frame made
-    in the run share one recorder, so a step on a frame is recorded in the
-    run the frame came from.
-
-    Parameters
-    ----------
-    session : Session
-        The session the run starts with.
-
-    Attributes
-    ----------
-    session : Session
-        The session as it stands now.
-    """
-
-    def __init__(self, session: Session) -> None:
-        self.session = session
-
-    def record(self, *new: nodes.Node) -> None:
-        """Record nodes in the run.
-
-        Parameters
-        ----------
-        *new : nodes.Node
-            The nodes, in the order they should appear.
-
-        Raises
-        ------
-        epiform.engine.ledger.LedgerConflict
-            If a node clashes with one already recorded.
-        """
-        self.session = record_nodes(self.session, *new)

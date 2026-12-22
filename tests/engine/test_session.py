@@ -25,14 +25,6 @@ def test_recording_gives_a_new_session_and_leaves_the_old_one(tmp_path: Path) ->
     assert started.ledger.nodes == ()
 
 
-def test_two_runs_do_not_share_a_record(tmp_path: Path) -> None:
-    one = session.Recorder(session.begin("s", "v1", "one", tmp_path))
-    two = session.Recorder(session.begin("s", "v1", "two", tmp_path))
-    one.record(nodes.File("f", "00" * 32, 1))
-    assert len(one.session.ledger.nodes) == 1
-    assert two.session.ledger.nodes == ()
-
-
 def test_a_given_name_with_a_record_is_refused(tmp_path: Path) -> None:
     record = session.record_path(tmp_path, "taken")
     record.parent.mkdir()

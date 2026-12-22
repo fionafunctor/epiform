@@ -7,6 +7,7 @@ remember their run, so every later step is recorded in the same place.
 from pathlib import Path
 
 from epiform.engine import session
+from epiform.engine.recorder import Recorder
 from epiform.kinds.frame import loaders
 from epiform.kinds.frame.facade import Frame
 from epiform.kinds.frame.meaning import DfMeaning
@@ -17,7 +18,7 @@ class Run:
 
     Parameters
     ----------
-    recorder : session.Recorder
+    recorder : Recorder
         The holder of the run's session.
 
     Examples
@@ -26,9 +27,14 @@ class Run:
 
         run = ef.start(study="tx2gene-demo", core="v1", name="a1-good")
         quant = run.load_parquet("data/quant.parquet", meaning=ef.DfMeaning(...))
+        ...
+        run.finish()
+
+    The record is the file ``staging/a1-good.jsonld`` in the study folder.
+    It is written as the run goes, and is never overwritten by a later run.
     """
 
-    def __init__(self, recorder: session.Recorder) -> None:
+    def __init__(self, recorder: Recorder) -> None:
         self._recorder = recorder
 
     @property
@@ -45,6 +51,16 @@ class Run:
     def session(self) -> session.Session:
         """The run's session as it stands now: its run node and ledger."""
         return self._recorder.session
+
+    def finish(self) -> None:
+        """End the run: its record is marked finished and takes nothing more.
+
+        Raises
+        ------
+        epiform.engine.errors.RunFinishedError
+            If the run has already finished.
+        """
+        self._recorder.finish()
 
     def load_gtf(
         self,
@@ -143,4 +159,4 @@ def start(study: str, core: str, name: str | None = None) -> Run:
     FileExistsError
         If ``name`` was given and already has a record in the study.
     """
-    return Run(session.Recorder(session.begin(study, core, name, Path.cwd())))
+    return Run(Recorder(session.begin(study, core, name, Path.cwd())))

@@ -105,8 +105,16 @@ sees data.)
 
 **Open.** How a literal list in an expression is recorded (decided in
 principle: its hash and size; no shape yet, since A1 has none). How an
-uncovered call is recorded (spec P10). What a run that stopped on an error
-at load leaves in its record (cases I4, I6).
+uncovered call is recorded (spec P10).
+
+**Proposed (Dec 21, with the record writer).** The record file is written
+when the run starts, with `status: "started"`, and rewritten as a whole
+after each recorded step; `run.finish()` sets `status: "finished"`. A run
+that stops on an error (cases I4, I6) therefore leaves an unfinished record
+holding what was recorded before the error; the failed step itself records
+nothing. Because a record is never overwritten, the name of an unfinished
+run is taken too. A written record is compared with a golden one by its
+statements, not by its bytes: the golden files are laid out by hand.
 
 ## 4. Operations: notebook call, reduced form, Lean
 
