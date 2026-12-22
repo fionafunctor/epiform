@@ -162,11 +162,13 @@ def to_jsonld(session: Session) -> str:
 def write(session: Session) -> Path:
     """Write a run's record to its place in the study folder.
 
-    While the run has not finished the record is
-    ``staging/<run name>.jsonld.unfinished``. When it has, the text is
-    written there one last time and the file is renamed to
-    ``staging/<run name>.jsonld``, so a file with the final name is always a
-    whole, finished record.
+    While the run has not finished the record is the file
+    `epiform.engine.session.unfinished_path` names. When it has, the record
+    is ``staging/<run name>.jsonld`` and the unfinished file is gone.
+
+    Either file only ever changes by a rename of a completely written
+    file. So at every moment a record on disk is whole, and it holds every
+    node of each step it holds: a step is recorded entirely or not at all.
 
     Parameters
     ----------
@@ -179,9 +181,12 @@ def write(session: Session) -> Path:
         The file that now holds the record.
     """
     name = session.run.name
-    unfinished = unfinished_path(session.study_dir, name)
+    unfinished = unfinished_path(session.study_dir, name, session.started)
     unfinished.parent.mkdir(exist_ok=True)
-    unfinished.write_text(to_jsonld(session), encoding="utf-8")
+    draft = unfinished.with_name(unfinished.name + ".tmp")
+    draft.write_text(to_jsonld(session), encoding="utf-8")
     if session.run.status != "finished":
-        return unfinished
-    return unfinished.rename(record_path(session.study_dir, name))
+        return draft.replace(unfinished)
+    final = draft.replace(record_path(session.study_dir, name))
+    unfinished.unlink(missing_ok=True)
+    return final

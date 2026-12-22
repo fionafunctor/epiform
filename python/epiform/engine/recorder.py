@@ -14,9 +14,10 @@ class Recorder:
     """A run in progress and its record file.
 
     The record file is written when the recorder is made and again after
-    every change, under a name ending in ``.unfinished``. Finishing renames
-    it. A run that stops early therefore leaves a record of what it did
-    that cannot be mistaken for a finished one.
+    every change, under a name that carries the start time and ends in
+    ``.unfinished``. Finishing renames it. A run that stops early therefore
+    leaves a record of what it did that cannot be mistaken for a finished
+    one, and that a later run of the same name does not replace.
 
     Parameters
     ----------

@@ -107,16 +107,26 @@ sees data.)
 principle: its hash and size; no shape yet, since A1 has none). How an
 uncovered call is recorded (spec P10).
 
-**Decided (Jane, Dec 21).** While a run has not finished, its record is
-`staging/<name>.jsonld.unfinished`, written when the run starts with
-`status: "started"` and rewritten as a whole after each recorded step.
-`run.finish()` sets `status: "finished"` and renames the file to
-`staging/<name>.jsonld`. A file with the final name is therefore always a
-finished record. A run that stops on an error (cases I4, I6) leaves the
-`.unfinished` file holding what was recorded before the error; the failed
-step itself records nothing. `ef.start(..., overwrite_unfinished=True)` (the
-default) lets a new run take the name of an unfinished record and replace
-it; a finished record is never replaced.
+**Decided (Jane, Dec 21).** Two things hold for a record on disk.
+
+*Whole steps only.* A step's nodes are computed first and recorded together,
+or not at all; a node is written with all of its properties. The file is
+replaced by a rename of a completely written file, so at every moment it is
+a whole record.
+
+*Unfinished records are marked and kept.* While a run has not finished, its
+record is `staging/<name>.<start time>.jsonld.unfinished` (start time in UTC,
+for example `20261222T065526123456Z`), with `status: "started"`.
+`run.finish()` sets `status: "finished"` and the record becomes
+`staging/<name>.jsonld`. A run that stops on an error (cases I4, I6) leaves
+its `.unfinished` file, holding what was recorded before the error. A later
+run of the same name does not replace it; it stays until someone deletes it,
+so that the steps it tried can later be counted (multiple testing). A
+finished record is never replaced, and its name cannot be reused.
+
+**Open.** Every attempt under one name has the same run identifier, and so
+the same graph name. Telling attempts apart once they are loaded into a
+store needs something more than the file name.
 
 A written record is compared with a golden one by its statements, not by its
 bytes: the golden files are laid out by hand.

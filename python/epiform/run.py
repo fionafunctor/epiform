@@ -4,6 +4,7 @@ A thin facade. `start` gives a `Run`; its loading methods give frames that
 remember their run, so every later step is recorded in the same place.
 """
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 from epiform.engine import session
@@ -31,8 +32,10 @@ class Run:
         run.finish()
 
     The record is the file ``staging/a1-good.jsonld`` in the study folder.
-    Until ``run.finish()`` it is named ``a1-good.jsonld.unfinished``. A
-    finished record is never overwritten by a later run.
+    Until ``run.finish()`` it is named with the start time, for example
+    ``a1-good.20261222T065526123456Z.jsonld.unfinished``; a run that stops
+    early leaves that file, and it is kept until deleted by hand. A finished
+    record is never overwritten by a later run.
     """
 
     def __init__(self, recorder: Recorder) -> None:
@@ -137,9 +140,7 @@ class Run:
             loaders.load_parquet(self._recorder.session, path, meaning), self._recorder)
 
 
-def start(
-    study: str, core: str, name: str | None = None, overwrite_unfinished: bool = True
-) -> Run:
+def start(study: str, core: str, name: str | None = None) -> Run:
     """Start a recorded run in the current folder, which is the study folder.
 
     Parameters
@@ -151,10 +152,6 @@ def start(
     name : str, optional
         A name for the run, for example ``"a1-good"``. Left out, a name such
         as ``"flying-zebra"`` is drawn.
-    overwrite_unfinished : bool, default True
-        Whether ``name`` may be reused when its earlier run did not finish.
-        The unfinished record (``staging/<name>.jsonld.unfinished``) is then
-        replaced. A finished record is never replaced.
 
     Returns
     -------
@@ -165,6 +162,8 @@ def start(
     ------
     FileExistsError
         If ``name`` was given and already has a finished record in the
-        study, or an unfinished one while ``overwrite_unfinished`` is false.
+        study. Records of earlier runs of the name that did not finish do
+        not stop a new run, and are kept.
     """
-    return Run(Recorder(session.begin(study, core, name, Path.cwd(), overwrite_unfinished)))
+    started = session.timestamp(datetime.now(UTC))
+    return Run(Recorder(session.begin(study, core, name, Path.cwd(), started)))

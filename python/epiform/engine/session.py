@@ -6,8 +6,10 @@ session. The one mutable thing is `epiform.engine.recorder.Recorder`, which
 holds the session of a run in progress; nothing is kept at module level.
 """
 
+import re
 import secrets
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from pathlib import Path
 
 import polars as pl
@@ -35,12 +37,17 @@ class Session:
         The study folder: where ``data/`` and ``staging/`` are.
     ledger : Ledger
         What the run has recorded so far.
+    started : str
+        When the run started, as a UTC timestamp fit for a file name, for
+        example ``"20261222T065526123456Z"``. It names the run's unfinished
+        record and appears nowhere inside a record.
     """
 
     run: nodes.Run
     core: Core
     study_dir: Path
     ledger: Ledger
+    started: str
 
 
 def record_path(study_dir: Path, name: str) -> Path:
@@ -61,7 +68,7 @@ def record_path(study_dir: Path, name: str) -> Path:
     return study_dir / "staging" / f"{name}.jsonld"
 
 
-def unfinished_path(study_dir: Path, name: str) -> Path:
+def unfinished_path(study_dir: Path, name: str, started: str) -> Path:
     """Where a run's record is while the run has not finished.
 
     Parameters
@@ -70,24 +77,43 @@ def unfinished_path(study_dir: Path, name: str) -> Path:
         The study folder.
     name : str
         The run's name, for example ``"a1-good"``.
+    started : str
+        When the run started, for example ``"20261222T065526123456Z"``.
 
     Returns
     -------
     Path
-        ``<study_dir>/staging/<name>.jsonld.unfinished``. The file is renamed
-        to `record_path` when the run finishes, so a file with this name is
-        the record of a run that is still going or that stopped early.
+        ``<study_dir>/staging/<name>.<started>.jsonld.unfinished``. The file
+        is renamed to `record_path` when the run finishes. A run that stops
+        early leaves it behind; it is kept until someone deletes it, and the
+        timestamp keeps a later run of the same name from replacing it.
     """
-    return study_dir / "staging" / f"{name}.jsonld.unfinished"
+    return study_dir / "staging" / f"{name}.{started}.jsonld.unfinished"
 
 
-def begin(
-    study: str,
-    core: str,
-    name: str | None,
-    study_dir: Path,
-    overwrite_unfinished: bool = True,
-) -> Session:
+def unfinished_records(study_dir: Path, name: str) -> tuple[Path, ...]:
+    """List the records left by runs of a name that did not finish.
+
+    Parameters
+    ----------
+    study_dir : Path
+        The study folder.
+    name : str
+        The run's name.
+
+    Returns
+    -------
+    tuple of Path
+        The files, oldest first.
+    """
+    pattern = re.compile(re.escape(name) + r"\.\d{8}T\d{12}Z\.jsonld\.unfinished")
+    staging = study_dir / "staging"
+    if not staging.is_dir():
+        return ()
+    return tuple(sorted(p for p in staging.iterdir() if pattern.fullmatch(p.name)))
+
+
+def begin(study: str, core: str, name: str | None, study_dir: Path, started: str) -> Session:
     """Start a run.
 
     Parameters
@@ -102,9 +128,9 @@ def begin(
         not.
     study_dir : Path
         The study folder.
-    overwrite_unfinished : bool, default True
-        Whether a given ``name`` may be taken when all it has is the record
-        of a run that did not finish. That record is then replaced.
+    started : str
+        When the run starts, as a UTC timestamp fit for a file name, for
+        example ``"20261222T065526123456Z"`` (see `timestamp`).
 
     Returns
     -------
@@ -115,17 +141,13 @@ def begin(
     ------
     FileExistsError
         If ``name`` was given and already has a finished record in the
-        study: a finished record is never overwritten. Also if it has an
-        unfinished record and ``overwrite_unfinished`` is false.
-    epiform.kb.core.CoreError
-        If the core release does not exist or is malformed.
+        study: a finished record is never overwritten. Unfinished records
+        of the name do not stop a new run; they stay where they are.
     """
     if name is None:
         name = _draw_name(study_dir)
     elif record_path(study_dir, name).exists():
         raise FileExistsError(f"run {name} already has a record in this study")
-    elif not overwrite_unfinished and unfinished_path(study_dir, name).exists():
-        raise FileExistsError(f"run {name} has an unfinished record in this study")
     run = nodes.Run(
         study=study,
         name=name,
@@ -136,15 +158,36 @@ def begin(
             nodes.Software("polars", pl.__version__),
         ),
     )
-    return Session(run, read_core(core), study_dir, Ledger())
+    return Session(run, read_core(core), study_dir, Ledger(), started)
 
 
 def _draw_name(study_dir: Path) -> str:
     while True:
         name = f"{secrets.choice(ADJECTIVES)}-{secrets.choice(NOUNS)}"
-        taken = (record_path(study_dir, name), unfinished_path(study_dir, name))
-        if not any(path.exists() for path in taken):
+        if not record_path(study_dir, name).exists() and not unfinished_records(study_dir, name):
             return name
+
+
+def timestamp(moment: datetime) -> str:
+    """Write a moment as a timestamp fit for a file name.
+
+    Parameters
+    ----------
+    moment : datetime
+        A moment with a time zone.
+
+    Returns
+    -------
+    str
+        The moment in UTC to the microsecond, digits only.
+
+    Examples
+    --------
+    >>> from datetime import UTC, datetime
+    >>> timestamp(datetime(2026, 12, 22, 6, 55, 26, 123456, tzinfo=UTC))
+    '20261222T065526123456Z'
+    """
+    return moment.astimezone(UTC).strftime("%Y%m%dT%H%M%S%fZ")
 
 
 def finished(session: Session) -> Session:

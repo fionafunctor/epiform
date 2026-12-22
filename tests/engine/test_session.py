@@ -6,9 +6,11 @@ import pytest
 
 from epiform.engine import nodes, session
 
+T0 = "20261222T065526000000Z"
+
 
 def test_a_run_starts_with_its_name_core_and_software(tmp_path: Path) -> None:
-    started = session.begin("tx2gene-demo", "v1", "a1-good", tmp_path)
+    started = session.begin("tx2gene-demo", "v1", "a1-good", tmp_path, T0)
     assert started.run.iri == "urn:epiform:run:tx2gene-demo:a1-good"
     assert started.run.core == "urn:epiform:core:v1"
     assert started.run.status == "started"
@@ -17,7 +19,7 @@ def test_a_run_starts_with_its_name_core_and_software(tmp_path: Path) -> None:
 
 
 def test_recording_gives_a_new_session_and_leaves_the_old_one(tmp_path: Path) -> None:
-    started = session.begin("s", "v1", "r", tmp_path)
+    started = session.begin("s", "v1", "r", tmp_path, T0)
     first, second = nodes.File("f", "00" * 32, 1), nodes.File("g", "11" * 32, 2)
     later = session.record_nodes(started, first, second)
     assert session.record_nodes(later, first) == later
@@ -30,7 +32,7 @@ def test_a_given_name_with_a_record_is_refused(tmp_path: Path) -> None:
     record.parent.mkdir()
     record.write_text("{}")
     with pytest.raises(FileExistsError):
-        session.begin("s", "v1", "taken", tmp_path)
+        session.begin("s", "v1", "taken", tmp_path, T0)
 
 
 def test_a_drawn_name_avoids_existing_records_finished_or_not(
@@ -41,5 +43,5 @@ def test_a_drawn_name_avoids_existing_records_finished_or_not(
     finished = session.record_path(tmp_path, "amber-badger")
     finished.parent.mkdir()
     finished.write_text("{}")
-    session.unfinished_path(tmp_path, "amber-heron").write_text("{}")
-    assert session.begin("s", "v1", None, tmp_path).run.name == "amber-otter"
+    session.unfinished_path(tmp_path, "amber-heron", T0).write_text("{}")
+    assert session.begin("s", "v1", None, tmp_path, T0).run.name == "amber-otter"
