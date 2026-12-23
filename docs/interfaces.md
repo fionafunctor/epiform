@@ -308,8 +308,9 @@ fingerprint of the ID set (`urn:epiform:core:<release>:idset:<slug>`).
 
 **Decided** (spec P12, and Dec 18 for the layout). Two files per study:
 
-* `Study_<id>.lean`, generated. It holds the assumptions as variables, one
-  definition per recorded table (named `t_<op>` in A1, with the table's IRI in
+* `Study_<id>.lean`, generated. It holds the assumptions as variables (one
+  `variable` line each, an assumption after the ones it depends on; Jane,
+  Dec 22), one definition per recorded table (named `t_<op>` in A1, with the table's IRI in
   its comment), and one goal per claim (`Goal_claim`). It holds no proofs. The
   same record gives the same bytes.
 * `Study_<id>_Proof.lean`. It imports the generated file and proves the named
@@ -318,10 +319,21 @@ fingerprint of the ID set (`urn:epiform:core:<release>:idset:<slug>`).
 
 Only tables that a claimed output depends on are generated. (Decided, Dec 10.)
 
+**For the demo** (Claude's choices with the generator, Dec 22; not yet
+confirmed by Jane). `<id>` is the study name with every character other than
+a letter, digit or underscore replaced by an underscore. The generator
+refuses (`GenerationError`, no file) a record with no claim or several, two
+steps of one kind, a step with no Lean translation, and one assumption needed
+with two different releases. Every Lean phrase that belongs to a kind, a file
+or an assumption is read from core (section 8); the generator holds the
+file's fixed frame and the translation of each operation (`leftJoin`,
+`groupSum`, `groupMean`, with key and value functions from the shape rules of
+section 5). A definition's hypotheses are the loaded tables it depends on,
+left inputs first. A use of a definition passes the explicit assumption
+variables it depends on, in declaration order, then its hypotheses.
+
 **Open.** How definitions are named when one operation kind occurs twice
-(A1 has one of each). How `<id>` is formed from a study name with characters
-Lean does not allow (A1 turns `tx2gene-demo` into `tx2gene_demo`). What the
-generated file contains when a step has no Lean translation.
+(A1 has one of each), and how goals are named with several claims.
 
 ## 7. The certificate
 
@@ -404,6 +416,8 @@ run record's `identifiedAs` already points to).
 | `validated` | `ids-carry-version`, `one-gene-per-transcript`, `unique-transcript-ids` | the record that onboarding checked them |
 | `loadGuarantee` | "one transcript row for every release 38 transcript, each with its gene" | certificate (`assumed`) |
 | `leanType` | `G.Gtf 38` | generator |
+| `shortName` | "GENCODE 38 annotation GTF" | generator: the definition's comment |
+| `leanAssumes` | the assumption `gencode` (below) | generator |
 
 A second subject per covered way of loading it:
 
@@ -414,6 +428,7 @@ A second subject per covered way of loading it:
 | `loader`, `loaderParams` | `load_gtf`, `{"features":["transcript"],"keep_cols":["transcript_id","gene_id"]}` | loader: is this combination covered? |
 | `meaningKind`, `roles`, `complete` | `GencodeTranscriptToGene`, `{"transcript":"transcript_id","gene":"gene_id"}`, true | loader: the meaning of the loaded table |
 | `leanTerm` | `gtf.transcripts` | generator |
+| `leanBinder` | `gtf` | generator: the name of the hypothesis that stands for the file |
 
 ### An ID set: GENCODE 38 transcript IDs
 
@@ -441,15 +456,36 @@ Subject: `urn:epiform:core:v1:kind:TxQuant`.
 | `keyRole` | role `sample`, position 0, no `drawsFrom`: the study's own set, not enumerated | loader: no membership check |
 | `keyRole` | role `transcript`, position 1, `drawsFrom` the ID system `gencode-transcript` | loader: checks at load; generator: key type |
 | `valueRole` | `value` | shape rules |
-| `leanName` | `TxQuant W` | generator |
+| `leanName` | `TxQuant W` | generator; `{release}` in a `leanName` is filled from the meaning |
+| `leanBinder` | `quant` | generator: the hypothesis name when a table is loaded with this kind. Kinds without one cannot be loaded by declaration. |
+| `leanAssumes` | the assumption `rna-molecules` | generator |
 | `guarantee` | "column {value} is the TPM of transcript {transcript} in sample {sample}" | certificate (`assumed`) |
 
 `GeneQuant` and `GencodeTranscriptToGene` have entries of the same shape.
-`GeneQuant`'s Lean side is the goal `W.geneTPM (G.geneOf r)`.
+`GeneQuant`'s Lean side is the goal `W.geneTPM (G.geneOf {release})`.
+
+### Assumptions (Jane, Dec 22: these are core entries)
+
+What a generated file assumes without proof is an entry of type
+`LeanAssumption`, subject `urn:epiform:core:v1:assumption:<slug>`.
+
+| Slug | `leanVariable` | `leanBinder` | `dependsOn` | `leanModule` |
+| --- | --- | --- | --- | --- |
+| `gencode` | `G` | `(G : Gencode)` | | `Epiform.Source.Gencode.Gtf` |
+| `samples` | `Sample` | `{Sample : Type}` | | |
+| `rna-molecules` | `W` | `(W : RnaMolecules Sample (G.TxId {release}))` | `gencode`, `samples` | `Epiform.Domain.Rna.Tpm` |
+
+Each may carry `words`, the sentence the generated file prints for it. The
+generated file imports the modules of the assumptions it uses.
+
+**Sharing rule, for the demo only.** The same entry with the same release is
+the same variable: every table in a file shares one `G`, one `Sample`, one
+`W`. That is right only while a study has one set of samples. One entry
+needed with two releases is refused. Deciding when two tables share a sample
+set is the open problem behind this (see `docs/decisions.md`, Dec 22).
 
 **Open.** How a release is linked to the dataset series it belongs to. How
-the generator turns `leanName` and `leanType` into the lines of a generated
-file (task 6). GENCODE 19 has a dataset entry and no ID set entry: nothing in
+GENCODE 19 has a dataset entry and no ID set entry: nothing in
 the demo checks membership in release 19. The two SPDX checksum property
 names (`spdx:algorithm`, `spdx:checksumValue`) are written from memory and
 not yet checked against the DCAT text.

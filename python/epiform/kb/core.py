@@ -54,6 +54,12 @@ class TrustedDataset:
         The guarantee in words, for certificates.
     lean_type : str
         The Lean type that states the guarantee, for example ``"G.Gtf 38"``.
+    short_name : str
+        A short name for comments in generated Lean, for example
+        ``"GENCODE 38 annotation GTF"``.
+    lean_assumes : tuple of str
+        The assumptions ``lean_type`` mentions, as identifiers, sorted, for
+        example ``("urn:epiform:core:v1:assumption:gencode",)``.
     """
 
     iri: str
@@ -66,6 +72,8 @@ class TrustedDataset:
     validated: tuple[str, ...]
     load_guarantee: str
     lean_type: str
+    short_name: str
+    lean_assumes: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -103,6 +111,7 @@ class LoadedTable:
     roles: tuple[tuple[str, str], ...]
     complete: bool
     lean_term: str
+    lean_binder: str
 
 
 @dataclass(frozen=True)
@@ -201,11 +210,20 @@ class MeaningKind:
     value_roles : tuple of str
         The value roles, in the order of the Lean value type.
     lean_name : str
-        The Lean definition or goal behind the kind, for example
-        ``"TxQuant W"``.
+        The Lean expression behind the kind, with ``{release}`` where the
+        meaning's release goes. For a kind a user attaches at load it is the
+        type of the hypothesis, for example ``"TxQuant W"``; for a kind a
+        user claims it is the meaning to reach, for example
+        ``"W.geneTPM (G.geneOf {release})"``.
     guarantee : str
         What the kind says about a table, in words with the role names in
         braces.
+    lean_assumes : tuple of str
+        The assumptions ``lean_name`` mentions, as identifiers, sorted.
+    lean_binder : str or None
+        The name of the hypothesis for a table loaded with this kind, for
+        example ``"quant"``. ``None`` for a kind that is not attached at
+        load.
     """
 
     iri: str
@@ -214,6 +232,43 @@ class MeaningKind:
     value_roles: tuple[str, ...]
     lean_name: str
     guarantee: str
+    lean_assumes: tuple[str, ...]
+    lean_binder: str | None
+
+
+@dataclass(frozen=True)
+class Assumption:
+    """Something the generated Lean takes as given, as a section variable.
+
+    Two uses of the same assumption with the same release are the same
+    variable. That rule is only right while a study has one set of samples.
+
+    Attributes
+    ----------
+    iri : str
+        For example ``"urn:epiform:core:v1:assumption:rna-molecules"``.
+    variable : str
+        The Lean variable's name, for example ``"W"``.
+    binder : str
+        The variable's declaration, with ``{release}`` where a release
+        goes, for example ``"(W : RnaMolecules Sample (G.TxId {release}))"``.
+        A declaration in braces is implicit: it is not passed when a
+        definition is used.
+    words : str or None
+        What is assumed, as a sentence for the generated file's comment.
+    lean_module : str or None
+        The Lean module that defines what the declaration mentions, for
+        example ``"Epiform.Domain.Rna.Tpm"``.
+    depends_on : tuple of str
+        The assumptions the declaration mentions, as identifiers, sorted.
+    """
+
+    iri: str
+    variable: str
+    binder: str
+    words: str | None
+    lean_module: str | None
+    depends_on: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -229,6 +284,7 @@ class Core:
     id_systems : tuple of IdSystem
     id_sets : tuple of IdSet
     kinds : tuple of MeaningKind
+    assumptions : tuple of Assumption
         Each sorted by identifier.
     """
 
@@ -238,6 +294,7 @@ class Core:
     id_systems: tuple[IdSystem, ...]
     id_sets: tuple[IdSet, ...]
     kinds: tuple[MeaningKind, ...]
+    assumptions: tuple[Assumption, ...]
 
 
 def dataset_by_sha256(core: Core, sha256: str) -> TrustedDataset | None:
@@ -432,6 +489,8 @@ def parse_core(nquads: str, iri: str) -> Core:
             validated=values(d, EF + "validated"),
             load_guarantee=one(d, EF + "loadGuarantee"),
             lean_type=one(d, EF + "leanType"),
+            short_name=one(d, EF + "shortName"),
+            lean_assumes=values(d, EF + "leanAssumes"),
         )
 
     def roles_of(text: str) -> tuple[tuple[str, str], ...]:
@@ -449,6 +508,7 @@ def parse_core(nquads: str, iri: str) -> Core:
             roles=roles_of(one(t, EF + "roles")),
             complete=one(t, EF + "complete") == "true",
             lean_term=one(t, EF + "leanTerm"),
+            lean_binder=one(t, EF + "leanBinder"),
         )
 
     def system(s: str) -> IdSystem:
@@ -487,6 +547,18 @@ def parse_core(nquads: str, iri: str) -> Core:
             ),
             lean_name=one(k, EF + "leanName"),
             guarantee=one(k, EF + "guarantee"),
+            lean_assumes=values(k, EF + "leanAssumes"),
+            lean_binder=maybe(k, EF + "leanBinder"),
+        )
+
+    def assumption(a: str) -> Assumption:
+        return Assumption(
+            iri=a,
+            variable=one(a, EF + "leanVariable"),
+            binder=one(a, EF + "leanBinder"),
+            words=maybe(a, EF + "words"),
+            lean_module=maybe(a, EF + "leanModule"),
+            depends_on=values(a, EF + "dependsOn"),
         )
 
     return Core(
@@ -496,4 +568,5 @@ def parse_core(nquads: str, iri: str) -> Core:
         id_systems=tuple(system(s) for s in of_type(EF + "IdSystem")),
         id_sets=tuple(ids(s) for s in of_type(EF + "IdSet")),
         kinds=tuple(meaning_kind(k) for k in of_type(EF + "MeaningKind")),
+        assumptions=tuple(assumption(a) for a in of_type(EF + "LeanAssumption")),
     )

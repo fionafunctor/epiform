@@ -6,11 +6,6 @@ tests/acceptance/test_certificate.py::test_certificate_equals_golden[a3]
 tests/acceptance/test_certificate.py::test_verdict[a1-certified]
 tests/acceptance/test_certificate.py::test_verdict[a2-contingent]
 tests/acceptance/test_certificate.py::test_verdict[a3-failed]
-tests/acceptance/test_generate.py::test_generated_file_is_byte_identical_to_golden[a1]
-tests/acceptance/test_generate.py::test_generated_file_is_byte_identical_to_golden[a2]
-tests/acceptance/test_generate.py::test_generated_file_is_byte_identical_to_golden[a3]
-tests/acceptance/test_generate.py::test_generation_is_deterministic
-tests/acceptance/test_generate.py::test_generated_file_holds_no_proofs
 tests/acceptance/test_lean.py::test_a1_is_proved_from_the_labelled_sum_theorem
 tests/acceptance/test_lean.py::test_a2_is_characterized_by_the_known_wrong_theorem
 tests/acceptance/test_lean.py::test_a3_fails_at_the_join_naming_both_releases
