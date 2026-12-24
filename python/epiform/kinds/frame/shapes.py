@@ -197,3 +197,141 @@ def group_by(shape: Shape, by: Sequence[str], column: str, output: str) -> Shape
     if unknown or not by:
         raise UncoveredOperationError(f"cannot group by {list(by)}")
     return Shape(list_shape(list(by)), output, shape.ids & set(by))
+
+
+def projection(tree: Tree, column: str, variable: str) -> str | None:
+    """Write the Lean projection that picks a column out of a shape.
+
+    Parameters
+    ----------
+    tree : Tree
+        A key or value shape.
+    column : str
+        The column to pick.
+    variable : str
+        The Lean variable standing for a value of the shape, ``"k"`` or
+        ``"v"``.
+
+    Returns
+    -------
+    str or None
+        The walk from the root to the column, ``.1`` for left and ``.2`` for
+        right; the bare variable when the column is the whole shape;
+        ``None`` when the column is not in the shape.
+
+    Examples
+    --------
+    >>> projection(("sample", "tx_id"), "tx_id", "k")
+    'k.2'
+    >>> projection("tpm", "tpm", "v")
+    'v'
+    >>> projection(("a", ("b", "c")), "c", "k")
+    'k.2.2'
+    >>> projection("tpm", "gene_id", "v") is None
+    True
+    """
+    if isinstance(tree, str):
+        return variable if tree == column else None
+    return projection(tree[0], column, variable + ".1") or projection(
+        tree[1], column, variable + ".2")
+
+
+def _tuple(parts: Sequence[str]) -> str:
+    return parts[0] if len(parts) == 1 else "(" + ", ".join(parts) + ")"
+
+
+def join_key(left: Shape, left_on: Sequence[str]) -> str:
+    """Write the Lean ``key`` function of a left join.
+
+    Parameters
+    ----------
+    left : Shape
+        The left table's shape.
+    left_on : sequence of str
+        The left join columns, all key columns, for example ``["tx_id"]``.
+
+    Returns
+    -------
+    str
+        A ``fun`` over the left key giving the lookup key.
+
+    Raises
+    ------
+    UncoveredOperationError
+        If a join column is not a key column.
+
+    Examples
+    --------
+    >>> join_key(Shape(("sample", "tx_id"), "tpm"), ["tx_id"])
+    'fun k => k.2'
+    >>> join_key(Shape(("a", ("b", "c")), "x"), ["c", "a"])
+    'fun k => (k.2.2, k.1)'
+    """
+    parts = [projection(left.key, c, "k") for c in left_on]
+    if any(part is None for part in parts):
+        raise UncoveredOperationError(f"join columns {list(left_on)} are not all key columns")
+    return "fun k => " + _tuple([part for part in parts if part is not None])
+
+
+def group_key(shape: Shape, by: Sequence[str]) -> str:
+    """Write the Lean ``key`` function of a group-by.
+
+    Parameters
+    ----------
+    shape : Shape
+        The table's shape.
+    by : sequence of str
+        The grouping columns, from the key or the value, for example
+        ``["sample", "gene_id"]``.
+
+    Returns
+    -------
+    str
+        A ``fun`` over a row's key and value giving the group's key.
+
+    Raises
+    ------
+    UncoveredOperationError
+        If a grouping column is not a column of the table.
+
+    Examples
+    --------
+    >>> group_key(Shape(("sample", "tx_id"), ("tpm", "gene_id")), ["sample", "gene_id"])
+    'fun k v => (k.1, v.2)'
+    """
+    parts = [projection(shape.key, c, "k") or projection(shape.value, c, "v") for c in by]
+    if any(part is None for part in parts):
+        raise UncoveredOperationError(f"cannot group by {list(by)}")
+    return "fun k v => " + _tuple([part for part in parts if part is not None])
+
+
+def value_of(shape: Shape, column: str) -> str:
+    """Write the Lean ``val`` function that picks the aggregated column.
+
+    Parameters
+    ----------
+    shape : Shape
+        The table's shape.
+    column : str
+        A value column, for example ``"tpm"``.
+
+    Returns
+    -------
+    str
+        A ``fun`` over a row's value.
+
+    Raises
+    ------
+    UncoveredOperationError
+        If the column is not a value column.
+
+    Examples
+    --------
+    >>> value_of(Shape(("sample", "tx_id"), ("tpm", "gene_id")), "tpm")
+    'fun v => v.1'
+    """
+    part = projection(shape.value, column, "v")
+    if part is None:
+        raise UncoveredOperationError(f"{column} is not a value column")
+    return "fun v => " + part
+

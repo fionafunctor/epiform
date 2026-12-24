@@ -23,7 +23,7 @@
           "proof": "Study.tx2gene_demo.goal_claim",
           "meaning_theorems": ["Epiform.RnaMolecules.groupSum_txTPM_eq_geneTPM"],
           "axioms": ["propext", "Classical.choice", "Quot.sound"],
-          "generated_file_sha256": "86f62677e8c99c3b9e1fea506188008a218724a0f59801ae6ed0e9a2714c265d",
+          "generated_file_sha256": "718655bff01967363fe5ed86c43aea5b13eaffd42f30472455db59e0438617fe",
           "proof_file_sha256": "1f48c950e8b5386044c5b7f1ce9e0b4708eacbb5916ab3548ed85ce1b4d76846"
         }
       ],

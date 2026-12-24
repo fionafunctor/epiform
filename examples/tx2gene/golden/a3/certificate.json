@@ -33,7 +33,7 @@
           "release": 19
         },
         "lean_output": "lean_output.txt",
-        "generated_file_sha256": "4c8cbd88e11f1027f57812f6869cae9086fb9b850f929d8833398260cbb52726"
+        "generated_file_sha256": "30b2a70423f38373d9b8ae775cd36ee3d1c93af2c474e069e5d41640848bdc7f"
       },
       "proved": [],
       "checked_at_run_time": [

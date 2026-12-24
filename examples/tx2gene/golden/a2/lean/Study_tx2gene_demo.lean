@@ -25,7 +25,8 @@ noncomputable section
 `G`: GENCODE as published. `W`: the RNA molecules in the study's samples, with
 transcripts as GENCODE release 38 defines them. -/
 
-variable (G : Gencode) {Sample : Type}
+variable (G : Gencode)
+variable {Sample : Type}
 variable (W : RnaMolecules Sample (G.TxId 38))
 
 /-! ## Loaded files

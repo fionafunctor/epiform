@@ -90,12 +90,14 @@ def dataset_statements(release: int, path: Path) -> tuple[Statement, ...]:
     statements: list[Statement] = [
         (d, RDF_TYPE, _link(DCAT + "Dataset")),
         (d, DCTERMS + "title", f"GENCODE human annotation, release {release} (GTF)"),
+        (d, EF + "shortName", f"GENCODE {release} annotation GTF"),
         (d, DCAT + "version", str(release)),
         (d, EF + "release", release),
         (d, DCAT + "distribution", _link(file)),
         (d, EF + "loadGuarantee",
          f"one transcript row for every release {release} transcript, each with its gene"),
         (d, EF + "leanType", f"G.Gtf {release}"),
+        (d, EF + "leanAssumes", _link(f"{CORE}:assumption:gencode")),
         *((d, EF + "validated", name) for name in VALIDATED),
         (file, RDF_TYPE, _link(DCAT + "Distribution")),
         (file, EF + "fileName", _file_name(release)),
@@ -114,6 +116,7 @@ def dataset_statements(release: int, path: Path) -> tuple[Statement, ...]:
         (table, EF + "meaningKind", _link(f"{CORE}:kind:GencodeTranscriptToGene")),
         (table, EF + "roles", '{"transcript":"transcript_id","gene":"gene_id"}'),
         (table, EF + "complete", True),
+        (table, EF + "leanBinder", "gtf"),
         (table, EF + "leanTerm", "gtf.transcripts"),
     ]
     if release == 38:
@@ -135,7 +138,7 @@ def dataset_statements(release: int, path: Path) -> tuple[Statement, ...]:
 
 def _kind(
     name: str, key_roles: tuple[tuple[str, str | None], ...], value_role: str,
-    lean_name: str, guarantee: str,
+    lean_name: str, guarantee: str, assumes: tuple[str, ...], binder: str | None = None,
 ) -> tuple[Statement, ...]:
     k = f"{CORE}:kind:{name}"
     statements: list[Statement] = [
@@ -143,7 +146,10 @@ def _kind(
         (k, EF + "kindName", name),
         (k, EF + "leanName", lean_name),
         (k, EF + "guarantee", guarantee),
+        *((k, EF + "leanAssumes", _link(f"{CORE}:assumption:{a}")) for a in assumes),
     ]
+    if binder is not None:
+        statements.append((k, EF + "leanBinder", binder))
     for position, (role, draws_from) in enumerate(key_roles):
         r = f"{k}:role:{role}"
         statements += [(k, EF + "keyRole", _link(r)), (r, EF + "roleName", role),
@@ -156,13 +162,32 @@ def _kind(
     return tuple(statements)
 
 
+def _assumption(
+    slug: str, variable: str, binder: str, words: str | None = None,
+    module: str | None = None, depends_on: tuple[str, ...] = (),
+) -> tuple[Statement, ...]:
+    a = f"{CORE}:assumption:{slug}"
+    statements: list[Statement] = [
+        (a, RDF_TYPE, _link(EF + "LeanAssumption")),
+        (a, EF + "leanVariable", variable),
+        (a, EF + "leanBinder", binder),
+        *((a, EF + "dependsOn", _link(f"{CORE}:assumption:{d}")) for d in depends_on),
+    ]
+    if words is not None:
+        statements.append((a, EF + "words", words))
+    if module is not None:
+        statements.append((a, EF + "leanModule", module))
+    return tuple(statements)
+
+
 def vocabulary_statements() -> tuple[Statement, ...]:
     """What core says that does not depend on any file.
 
     Returns
     -------
     tuple of Statement
-        The transcript ID system and the three meaning kinds of the demo.
+        The transcript ID system, the three assumptions the generated Lean
+        states, and the three meaning kinds of the demo.
     """
     system = f"{CORE}:idsystem:gencode-transcript"
     return (
@@ -171,15 +196,25 @@ def vocabulary_statements() -> tuple[Statement, ...]:
         (system, EF + "identifies", _link(EF + "Transcript")),
         (system, EF + "idsCarryVersion", True),
         (EF + "Transcript", SEE_ALSO, _link("http://purl.obolibrary.org/obo/SO_0000673")),
+        *_assumption("gencode", "G", "(G : Gencode)", "`G`: GENCODE as published.",
+                     "Epiform.Source.Gencode.Gtf"),
+        *_assumption("samples", "Sample", "{Sample : Type}"),
+        *_assumption("rna-molecules", "W", "(W : RnaMolecules Sample (G.TxId {release}))",
+                     "`W`: the RNA molecules in the study's samples, with transcripts as "
+                     "GENCODE release {release} defines them.",
+                     "Epiform.Domain.Rna.Tpm", ("gencode", "samples")),
         *_kind("TxQuant", (("sample", None), ("transcript", system)), "value",
                "TxQuant W",
-               "column {value} is the TPM of transcript {transcript} in sample {sample}"),
+               "column {value} is the TPM of transcript {transcript} in sample {sample}",
+               ("rna-molecules",), "quant"),
         *_kind("GeneQuant", (("sample", None), ("gene", None)), "value",
-               "W.geneTPM (G.geneOf r)",
-               "column {value} is the TPM of gene {gene} in sample {sample}"),
+               "W.geneTPM (G.geneOf {release})",
+               "column {value} is the TPM of gene {gene} in sample {sample}",
+               ("gencode", "rna-molecules")),
         *_kind("GencodeTranscriptToGene", (("transcript", system),), "gene",
-               "G.geneOf r",
-               "column {gene} is the gene of transcript {transcript}"),
+               "G.geneOf {release}",
+               "column {gene} is the gene of transcript {transcript}",
+               ("gencode",)),
     )
 
 
