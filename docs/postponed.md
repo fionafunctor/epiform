@@ -157,10 +157,15 @@ to the bias check". The check itself is not built.
 Dropped from the prototype; returns with rules whose timing matters.
 Supporting both routes is the long-term aim.
 
-**3.5 The graph store.** (Dec 22)
-Task 5 is cut to a minimal form for the demo. Core changing under an
-accepted run, re-checking studies against a new core, study-to-study imports
-and graduation into core (Dec 7) are not built.
+**3.5 The graph store.** (Dec 22 to 24)
+*Demo:* `integrate` loads a finished record into a local store and marks it
+accepted. Nothing reads the store afterwards: the generator and the
+certificate work from the record file. Not built: generating Lean from the
+store (the plan's "study graph to Lean"); accepting as a decision separate
+from loading; un-accepting a run; the per-machine graph of local paths;
+re-checking studies when core changes; study-to-study imports and graduation
+into core (Dec 7). The store is rebuilt from files, so it is not yet a source
+of truth for anything.
 
 **3.6 Several runs in one study.** (Dec 19)
 Every run generates `Study_<id>.lean`, so two runs of one study collide.
