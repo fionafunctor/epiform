@@ -25,6 +25,7 @@
 <urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/dcat#Dataset> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <http://www.w3.org/ns/dcat#distribution> <urn:epiform:core:v1:dataset:gencode-19-annotation-gtf:file> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <http://www.w3.org/ns/dcat#version> "19" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <urn:epiform:vocab:fullName> "GENCODE release 19 annotation GTF" <urn:epiform:core:v1> .
 <urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <urn:epiform:vocab:leanAssumes> <urn:epiform:core:v1:assumption:gencode> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <urn:epiform:vocab:leanType> "G.Gtf 19" <urn:epiform:core:v1> .
 <urn:epiform:core:v1:dataset:gencode-19-annotation-gtf> <urn:epiform:vocab:loadGuarantee> "one transcript row for every release 19 transcript, each with its gene" <urn:epiform:core:v1> .
@@ -45,6 +46,7 @@
 <urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/dcat#Dataset> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <http://www.w3.org/ns/dcat#distribution> <urn:epiform:core:v1:dataset:gencode-38-annotation-gtf:file> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <http://www.w3.org/ns/dcat#version> "38" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <urn:epiform:vocab:fullName> "GENCODE release 38 annotation GTF" <urn:epiform:core:v1> .
 <urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <urn:epiform:vocab:leanAssumes> <urn:epiform:core:v1:assumption:gencode> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <urn:epiform:vocab:leanType> "G.Gtf 38" <urn:epiform:core:v1> .
 <urn:epiform:core:v1:dataset:gencode-38-annotation-gtf> <urn:epiform:vocab:loadGuarantee> "one transcript row for every release 38 transcript, each with its gene" <urn:epiform:core:v1> .
@@ -66,6 +68,8 @@
 <urn:epiform:core:v1:idsystem:gencode-transcript> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:epiform:vocab:IdSystem> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:idsystem:gencode-transcript> <urn:epiform:vocab:identifies> <urn:epiform:vocab:Transcript> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:idsystem:gencode-transcript> <urn:epiform:vocab:idsCarryVersion> "true"^^<http://www.w3.org/2001/XMLSchema#boolean> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:idsystem:gencode-transcript> <urn:epiform:vocab:leanType> "G.TxId {release}" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:idsystem:gencode-transcript> <urn:epiform:vocab:memberName> "GENCODE release {release} transcript ID" <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:GencodeTranscriptToGene:role:gene> <urn:epiform:vocab:position> "0"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:GencodeTranscriptToGene:role:gene> <urn:epiform:vocab:roleName> "gene" <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:GencodeTranscriptToGene:role:transcript> <urn:epiform:vocab:drawsFrom> <urn:epiform:core:v1:idsystem:gencode-transcript> <urn:epiform:core:v1> .
@@ -102,6 +106,7 @@
 <urn:epiform:core:v1:kind:TxQuant:role:value> <urn:epiform:vocab:roleName> "value" <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:TxQuant> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:epiform:vocab:MeaningKind> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:TxQuant> <urn:epiform:vocab:guarantee> "column {value} is the TPM of transcript {transcript} in sample {sample}" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:TxQuant> <urn:epiform:vocab:holds> "transcript-level TPM" <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:TxQuant> <urn:epiform:vocab:keyRole> <urn:epiform:core:v1:kind:TxQuant:role:sample> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:TxQuant> <urn:epiform:vocab:keyRole> <urn:epiform:core:v1:kind:TxQuant:role:transcript> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:TxQuant> <urn:epiform:vocab:kindName> "TxQuant" <urn:epiform:core:v1> .

@@ -91,6 +91,7 @@ def dataset_statements(release: int, path: Path) -> tuple[Statement, ...]:
         (d, RDF_TYPE, _link(DCAT + "Dataset")),
         (d, DCTERMS + "title", f"GENCODE human annotation, release {release} (GTF)"),
         (d, EF + "shortName", f"GENCODE {release} annotation GTF"),
+        (d, EF + "fullName", f"GENCODE release {release} annotation GTF"),
         (d, DCAT + "version", str(release)),
         (d, EF + "release", release),
         (d, DCAT + "distribution", _link(file)),
@@ -139,6 +140,7 @@ def dataset_statements(release: int, path: Path) -> tuple[Statement, ...]:
 def _kind(
     name: str, key_roles: tuple[tuple[str, str | None], ...], value_role: str,
     lean_name: str, guarantee: str, assumes: tuple[str, ...], binder: str | None = None,
+    holds: str | None = None,
 ) -> tuple[Statement, ...]:
     k = f"{CORE}:kind:{name}"
     statements: list[Statement] = [
@@ -150,6 +152,8 @@ def _kind(
     ]
     if binder is not None:
         statements.append((k, EF + "leanBinder", binder))
+    if holds is not None:
+        statements.append((k, EF + "holds", holds))
     for position, (role, draws_from) in enumerate(key_roles):
         r = f"{k}:role:{role}"
         statements += [(k, EF + "keyRole", _link(r)), (r, EF + "roleName", role),
@@ -195,6 +199,8 @@ def vocabulary_statements() -> tuple[Statement, ...]:
         (system, DCTERMS + "title", "GENCODE transcript IDs, with version"),
         (system, EF + "identifies", _link(EF + "Transcript")),
         (system, EF + "idsCarryVersion", True),
+        (system, EF + "leanType", "G.TxId {release}"),
+        (system, EF + "memberName", "GENCODE release {release} transcript ID"),
         (EF + "Transcript", SEE_ALSO, _link("http://purl.obolibrary.org/obo/SO_0000673")),
         *_assumption("gencode", "G", "(G : Gencode)", "`G`: GENCODE as published.",
                      "Epiform.Source.Gencode.Gtf"),
@@ -206,7 +212,7 @@ def vocabulary_statements() -> tuple[Statement, ...]:
         *_kind("TxQuant", (("sample", None), ("transcript", system)), "value",
                "TxQuant W",
                "column {value} is the TPM of transcript {transcript} in sample {sample}",
-               ("rna-molecules",), "quant"),
+               ("rna-molecules",), "quant", "transcript-level TPM"),
         *_kind("GeneQuant", (("sample", None), ("gene", None)), "value",
                "W.geneTPM (G.geneOf {release})",
                "column {value} is the TPM of gene {gene} in sample {sample}",

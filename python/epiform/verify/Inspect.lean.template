@@ -1,0 +1,98 @@
+import Epiform.Core.Tags
+import Epiform.Core.Verdict
+import {IMPORT}
+open Lean Meta Elab Command
+
+/-!
+Asks Lean what each theorem of a proof file states and uses, and prints one
+line of JSON per theorem. Written into a scratch folder by
+`epiform.verify.lean`, which fills in the names in braces.
+Nothing is read from comments.
+-/
+
+namespace EpiformInspect
+
+def moduleOf (env : Environment) (n : Name) : Option Name :=
+  (env.getModuleIdxFor? n).map fun i => env.header.moduleNames[i.toNat]!
+
+/-- Labelled theorems reachable from `n`, descending only through the study's
+own modules and Epiform's, and stopping at a labelled theorem. -/
+partial def labelledUsed (env : Environment) (labels : NameSet) (study : Name → Bool) (n : Name)
+    (seen : NameSet) (acc : NameSet) : NameSet × NameSet := Id.run do
+  let mut seen := seen
+  let mut acc := acc
+  let some info := env.find? n | return (seen, acc)
+  let consts := match info.value? (allowOpaque := true) with
+    | some v => v.getUsedConstants
+    | none => #[]
+  for c in consts do
+    if seen.contains c then continue
+    seen := seen.insert c
+    if labels.contains c then
+      acc := acc.insert c
+    else
+      let descend := match moduleOf env c with
+        | some m => m.getRoot == `Epiform || study m
+        | none => true
+      if descend then
+        let (s, a) := labelledUsed env labels study c seen acc
+        seen := s; acc := a
+  return (seen, acc)
+
+def sorted (names : List Name) : List String :=
+  (names.map toString).toArray.qsort (· < ·) |>.toList
+
+def inspect (generated : Name) (proof? : Option Name) : TermElabM Unit := do
+  let env ← getEnv
+  let meaning ← labelled `meaning_theorem
+  let wrong ← labelled `known_wrong
+  let labels : NameSet := (meaning ++ wrong).foldl (·.insert ·) {}
+  let study : Name → Bool := fun m => m == generated || some m == proof?
+  let proofConsts := match proof?.bind env.getModuleIdx? with
+    | some idx => env.header.moduleData[idx.toNat]!.constNames
+    | none => #[]
+  let mut declared : Array Name := #[]
+  for n in proofConsts do
+    let some info := env.find? n | continue
+    if info matches .axiomInfo _ then declared := declared.push n
+    unless info matches .thmInfo _ do continue
+    if n.isInternal then continue
+    let (shape, goal, cond) ← forallTelescope info.type fun _ body => do
+      let fn := body.getAppFn
+      if fn.isConstOf `Epiform.Characterizes then
+        return ("characterizes", none, some (toString (← ppExpr body.getAppArgs.back!)))
+      else if fn.isConstOf `Epiform.Falsifies then return ("falsifies", none, none)
+      else match fn.constName? with
+        | some c => if moduleOf env c == some generated then return ("goal", some c, none)
+                    else return ("other", none, none)
+        | none => return ("other", none, none)
+    let (_, used) := labelledUsed env labels study n {} {}
+    let axioms ← Lean.collectAxioms n
+    let line := (← findDeclarationRanges? n).map (·.range.pos.line)
+    IO.println s!"EPIFORM-INSPECT {(Json.mkObj [("name", toJson n), ("line", toJson line),
+      ("shape", shape), ("goal", toJson goal), ("condition", toJson cond),
+      ("meaning_theorems", toJson (sorted (used.toList.filter meaning.contains))),
+      ("known_wrong_theorems", toJson (sorted (used.toList.filter wrong.contains))),
+      ("axioms", toJson (axioms.map toString))]).compress}"
+  -- Each goal of the generated file: the rows its output covers, as Lean prints them.
+  let some gidx := env.getModuleIdx? generated | throwError "no generated module"
+  for n in env.header.moduleData[gidx.toNat]!.constNames do
+    let some info := env.find? n | continue
+    unless info matches .defnInfo _ do continue
+    let some value := info.value? | continue
+    let found ← lambdaTelescope value fun _ body => do
+      unless body.getAppFn.isConstOf `Epiform.Agrees do return none
+      let dom := body.getAppArgs[body.getAppNumArgs - 3]!
+      let table := dom.getAppArgs.back!
+      let type ← whnf (← inferType table)
+      -- Projections of explicit pairs are reduced: `(a, b).2` is shown as `b`.
+      let (rows, _) ← Lean.Meta.dsimp type.getAppArgs[2]! (← Simp.mkContext)
+      let shown ← withOptions (fun o => o.setBool `pp.funBinderTypes true) (ppExpr rows)
+      return some (toString (← ppExpr dom), toString shown)
+    if let some (of, rows) := found then
+      IO.println s!"EPIFORM-ROWS {(Json.mkObj [("goal", toJson n), ("of", of), ("lean", rows)]).compress}"
+  IO.println s!"EPIFORM-AXIOMS {(toJson (sorted declared.toList)).compress}"
+
+end EpiformInspect
+
+run_cmd liftTermElabM (EpiformInspect.inspect `{GENERATED} {PROOF})

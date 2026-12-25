@@ -205,6 +205,20 @@ The rows covered and the condition under which the mean is right appear as
 Lean prints them. English templates, stored with the theorem in the knowledge
 base, come later.
 
+**4.7 The certificate's own gaps.** (Dec 24)
+*Demo:* one output per certificate (one claim). A rejected proof file gives
+`undetermined` with no reason recorded. A `failure` entry explains a join
+between two loaded tables only; a type error anywhere else is reported as
+`type-error` with the definition's name. The sentences for run-time checks
+are templates in Python, written for the six checks the demo has ("pair" is
+fixed in two of them). Axioms beyond Lean's standard three are listed, not
+judged. Lean's raw output is named (`lean_output.txt`) but saving it beside
+the certificate is left to a command that does not exist yet.
+
+**4.8 No command ties the steps together.** (Dec 24)
+Run, generate, check and certify are four Python functions. The
+`epiform` command of the spec's done-condition is not built.
+
 **4.5 Conditional certificates (M10).** (Jane, Dec 13)
 "Wrong in general, harmless here", and what happens to such results when a
 rerun fails the condition. Long-term.

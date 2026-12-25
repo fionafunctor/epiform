@@ -1,14 +1,2 @@
 # Acceptance tests whose code is not written yet. One test ID per line.
 # A listed test must fail. When its code is done, delete its line; never edit the test.
-tests/acceptance/test_certificate.py::test_certificate_equals_golden[a1]
-tests/acceptance/test_certificate.py::test_certificate_equals_golden[a2]
-tests/acceptance/test_certificate.py::test_certificate_equals_golden[a3]
-tests/acceptance/test_certificate.py::test_verdict[a1-certified]
-tests/acceptance/test_certificate.py::test_verdict[a2-contingent]
-tests/acceptance/test_certificate.py::test_verdict[a3-failed]
-tests/acceptance/test_lean.py::test_a1_is_proved_from_the_labelled_sum_theorem
-tests/acceptance/test_lean.py::test_a2_is_characterized_by_the_known_wrong_theorem
-tests/acceptance/test_lean.py::test_a3_fails_at_the_join_naming_both_releases
-tests/acceptance/test_lean.py::test_a_proof_file_that_adds_an_axiom_is_rejected
-tests/acceptance/test_lean.py::test_a_proof_file_with_sorry_is_rejected
-tests/acceptance/test_lean.py::test_a_proof_file_that_restates_a_goal_is_rejected
