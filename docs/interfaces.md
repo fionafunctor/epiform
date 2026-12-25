@@ -27,6 +27,7 @@ Each item is marked:
 | Core release | `urn:epiform:core:<release>` | Golden |
 | Dataset known to core | `urn:epiform:core:<release>:dataset:<slug>` | Golden |
 | Run (also the name of its graph) | `urn:epiform:run:<study>:<name>` | Decided |
+| Study (the name of its graph in the store) | `urn:epiform:study:<study>` | Proposed (Dec 24) |
 | File | `urn:epiform:file:sha256:<sha256 of the bytes>` | Golden |
 | Operation | `urn:epiform:op:<hash>` | Decided |
 | Table | `urn:epiform:table:<hash of the operation that made it>` | Decided |
@@ -123,6 +124,20 @@ its `.unfinished` file, holding what was recorded before the error. A later
 run of the same name does not replace it; it stays until someone deletes it,
 so that the steps it tried can later be counted (multiple testing). A
 finished record is never replaced, and its name cannot be reused.
+
+### Integration into the store (Proposed Dec 24, minimal form for the demo)
+
+`epiform.kb.store.integrate(study_dir, name)` loads a finished record into a
+pyoxigraph store at `<study>/.epiform/store` (local to a machine, out of
+git). The store holds one graph per core release, one per run (named by the
+run) and the study graph, which gains two statements per accepted run:
+`<study> acceptedRun <run>` and `<run> recordSha256 "<hex>"` (Decided Dec 7:
+the study graph records the accepted run and its hash). The record is read
+back and its identifiers recomputed before anything is stored. An unfinished
+record is never integrated. The same record again changes nothing; a
+different record under an accepted run's identifier is refused. The record
+files and core's release files stay the source: the store can be rebuilt from
+them, and the generator reads the record file, not the store.
 
 **Open.** Every attempt under one name has the same run identifier, and so
 the same graph name. Telling attempts apart once they are loaded into a
