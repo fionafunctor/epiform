@@ -25,7 +25,7 @@ different.
 
 ## Golden files
 
-`golden/a1`, `golden/a2` and `golden/a3` hold, for each case, the notebook,
+`golden/a1` to `golden/a4` hold, for each case, the notebook,
 the run record, the Lean files and the certificate that Epiform must
 reproduce. See each folder's README.
 
@@ -35,7 +35,7 @@ See "Running the demo" in the repository's README. The folders:
 
 | Folder | Holds | In git |
 | --- | --- | --- |
-| `scripts/` | the three scripts (the same text as the golden ones) | yes |
+| `scripts/` | the four scripts (the same text as the golden ones) | yes |
 | `data/` | input files | no |
 | `staging/` | run records, written by the scripts | no |
 | `lean/<run>/` | the generated Lean file (not in git) and the proof file (in git) | partly |

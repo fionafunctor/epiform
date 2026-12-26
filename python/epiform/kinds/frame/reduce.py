@@ -15,6 +15,7 @@ from epiform.engine.errors import UncoveredOperationError
 from epiform.engine.ids import Json
 
 FUNCTIONS = {"Sum": "sum", "Mean": "mean"}
+REWRITES = {"Log1p": "log1p"}
 
 
 @dataclass(frozen=True)
@@ -99,6 +100,78 @@ def aggregation(expr: pl.Expr) -> Aggregation:
                     return Aggregation(alias or column, FUNCTIONS[name], column, tree)
     raise UncoveredOperationError(
         "only the sum or the mean of one column is covered as an aggregation")
+
+
+@dataclass(frozen=True)
+class Rewrite:
+    """One column rewritten by a function of its own values, reduced.
+
+    Attributes
+    ----------
+    output : str
+        The column written, for example ``"tpm"``. Always ``column``: the
+        rewrite is in place.
+    function : str
+        ``"log1p"``, the natural logarithm of one plus the value.
+    column : str
+        The column read, for example ``"tpm"``.
+    tree : Json
+        Polars' serialized expression, for example
+        ``{"Function": {"input": [{"Column": "tpm"}], "function": "Log1p"}}``.
+    """
+
+    output: str
+    function: str
+    column: str
+    tree: Json
+
+
+def rewrite(expr: pl.Expr) -> Rewrite:
+    """Reduce an expression that rewrites one column in place.
+
+    Parameters
+    ----------
+    expr : pl.Expr
+        ``pl.col(c).log1p()``, with no alias or with ``c`` itself as the
+        alias.
+
+    Returns
+    -------
+    Rewrite
+        The reduced form.
+
+    Raises
+    ------
+    UncoveredOperationError
+        If the expression is anything else, for example ``pl.col(c) * 2``,
+        ``(pl.col(c) + 1).log()`` or a ``log1p`` written to a new column.
+
+    Examples
+    --------
+    >>> import polars as pl
+    >>> reduced = rewrite(pl.col("tpm").log1p())
+    >>> (reduced.output, reduced.function, reduced.column)
+    ('tpm', 'log1p', 'tpm')
+    """
+    tree = tree_of(expr)
+    inner, alias = tree, None
+    if isinstance(inner, dict) and list(inner) == ["Alias"]:
+        pair = inner["Alias"]
+        if isinstance(pair, list) and len(pair) == 2 and isinstance(pair[1], str):
+            inner, alias = pair[0], pair[1]
+    if isinstance(inner, dict) and list(inner) == ["Function"]:
+        call = inner["Function"]
+        if isinstance(call, dict) and set(call) == {"input", "function"}:
+            name, arguments = call["function"], call["input"]
+            if (isinstance(name, str) and name in REWRITES and isinstance(arguments, list)
+                    and len(arguments) == 1):
+                argument = arguments[0]
+                if isinstance(argument, dict) and list(argument) == ["Column"]:
+                    column = argument["Column"]
+                    if isinstance(column, str) and alias in (None, column):
+                        return Rewrite(column, REWRITES[name], column, tree)
+    raise UncoveredOperationError(
+        "only log1p of one column, written back to that column, is covered in with_columns")
 
 
 def rewritten_columns(expr: pl.Expr) -> tuple[str, ...]:

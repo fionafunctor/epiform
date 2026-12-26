@@ -165,6 +165,7 @@ its unit and property tests. A run on any other version is left uncertified.
 | `a.join(..., how="inner")` | `join` | as above | `a.lookupJoin key b` | Proposed (no golden file) |
 | `a.group_by(cols).agg(pl.col(c).sum())` | `group_by_agg` | `by`, `aggs: [{output, function: "sum", column}]` | `a.groupSum key val` | Decided |
 | the same with `.mean()` | `group_by_agg` | `function: "mean"` | `a.groupMean key val` | Golden (case A2) |
+| `a.with_columns(pl.col(c).log1p())`, `c` a value column | `with_columns` | `exprs: [{output, function: "log1p", column}]` | `a.mapValues f`, with `f` applying `Real.log (1 + (· : ℝ))` to `c` and keeping the other value columns | Proposed Dec 26 (case A4) |
 
 Any other `load_gtf` arguments, any other meaning kind, and any other call
 have no Lean translation in the prototype. (Decided: only the demo's
@@ -237,7 +238,8 @@ wrapper at call time and by the generator from the record.
 demo). The wrapper raises `ef.UncoveredOperationError` and records nothing.
 That covers a join that is not a left join or breaks the three conditions,
 an aggregation that is not the sum or mean of one value column, more than
-one aggregation, and `with_columns`. A method the frame does not have is an
+one aggregation, and any `with_columns` other than `log1p` of one value
+column written back to that column. A method the frame does not have is an
 ordinary `AttributeError`. The fallback of spec P10 (wrap the result and mark
 it uncovered) is not built.
 
@@ -265,6 +267,7 @@ name) and optionally `complete`.
 | --- | --- | --- | --- | --- |
 | `TxQuant` | `sample`, `transcript`, `value` | `TxQuant W`, with `W : RnaMolecules Sample (G.TxId r)` | user, at `load_parquet` | Decided |
 | `GeneQuant` | `sample`, `gene`, `value` | goal `W.geneTPM (G.geneOf r)` | user, by `claim` | Decided |
+| `Log1pGeneQuant` | `sample`, `gene`, `value` | goal `fun p => Real.log (1 + (W.geneTPM (G.geneOf r) p : ℝ))` | user, by `claim` | Proposed Dec 26 (case A4) |
 | `GencodeTranscriptToGene` | `transcript`, `gene` | type of `gtf.transcripts` | knowledge base, at `load_gtf` | Golden (the kind's name is Proposed) |
 
 The release `r` becomes the number in `G.TxId r`, `G.Gtf r` and `G.geneOf r`.

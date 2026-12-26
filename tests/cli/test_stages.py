@@ -23,6 +23,7 @@ CASES = {
     "a1": ("a1_good.py", "a1-good", "certified"),
     "a2": ("a2_mean.py", "a2-mean", "contingent"),
     "a3": ("a3_release_19.py", "a3-release-19", "failed"),
+    "a4": ("a4_log1p.py", "a4-log1p", "contingent"),
 }
 
 
