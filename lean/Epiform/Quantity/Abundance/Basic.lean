@@ -55,6 +55,11 @@ def abundance : Sample × Ref → ℚ :=
 def groupedAbundance (g : Ref → Group) : Sample × Group → ℚ :=
   fun p => W.partsPerMillion p.1 (fun e => g (W.referenceOf p.1 e) = p.2)
 
+/-- An abundance is never negative. -/
+theorem abundance_nonneg (k : Sample × Ref) : 0 ≤ W.abundance k := by
+  unfold abundance partsPerMillion
+  positivity
+
 variable [Fintype Ref]
 
 /-- Counting a group's entities equals counting them reference by reference

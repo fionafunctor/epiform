@@ -29,7 +29,8 @@ theorem bijOn_pair_fiber (P : S × A → Prop) (g : A → B) (s₀ : S) (b : B) 
     exact ⟨a, ⟨hP, hg⟩, rfl⟩
 
 /-- Summing over the rows of group `(s₀, b)`. -/
-theorem finsum_pair_fiber (P : S × A → Prop) (g : A → B) (f : S × A → ℚ) (s₀ : S) (b : B) :
+theorem finsum_pair_fiber {M : Type} [AddCommMonoid M]
+    (P : S × A → Prop) (g : A → B) (f : S × A → M) (s₀ : S) (b : B) :
     ∑ᶠ k ∈ {k : S × A | P k ∧ (k.1, g k.2) = (s₀, b)}, f k
       = ∑ᶠ a ∈ {a | P (s₀, a) ∧ g a = b}, f (s₀, a) :=
   (finsum_mem_eq_of_bijOn _ (bijOn_pair_fiber P g s₀ b) fun _ _ => rfl).symm

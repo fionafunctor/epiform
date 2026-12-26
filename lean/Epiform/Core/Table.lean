@@ -106,9 +106,12 @@ def leftJoin {domM : A → Prop} {g : A → B}
     Table K (V × B) dom (fun k => (den k, g (key k))) := ⟨⟩
 
 /-- **Group by and sum.** Group rows by `key` (which may use the row's key and
-its values), and sum `val` within each group. -/
-def groupSum (_t : Table K V dom den) (key : K → V → K') (val : V → ℚ) :
-    Table K' ℚ (fun k' => ∃ k, dom k ∧ key k (den k) = k')
+its values), and sum `val` within each group. The summed values may be of any
+type that has an addition: rationals for TPM, reals once a logarithm has been
+taken. -/
+def groupSum {M : Type} [AddCommMonoid M] (_t : Table K V dom den) (key : K → V → K')
+    (val : V → M) :
+    Table K' M (fun k' => ∃ k, dom k ∧ key k (den k) = k')
       (fun k' => ∑ᶠ k ∈ {k | dom k ∧ key k (den k) = k'}, val (den k)) := ⟨⟩
 
 /-- **Group by and average.** As `groupSum`, divided by the number of rows in the group. -/
