@@ -335,3 +335,46 @@ def value_of(shape: Shape, column: str) -> str:
         raise UncoveredOperationError(f"{column} is not a value column")
     return "fun v => " + part
 
+
+def value_map(shape: Shape, column: str, template: str) -> str:
+    """Write the Lean function that rewrites one value column and keeps the rest.
+
+    Parameters
+    ----------
+    shape : Shape
+        The table's shape.
+    column : str
+        A value column, for example ``"tpm"``.
+    template : str
+        The new value in Lean, with ``{x}`` where the old value goes, for
+        example ``"Real.log (1 + ({x} : ℝ))"``.
+
+    Returns
+    -------
+    str
+        A ``fun`` over a row's value giving the new value, built back into
+        the same nesting.
+
+    Raises
+    ------
+    UncoveredOperationError
+        If the column is not a value column.
+
+    Examples
+    --------
+    >>> value_map(Shape(("sample", "tx_id"), "tpm"), "tpm", "f {x}")
+    'fun v => f v'
+    >>> value_map(Shape(("sample", "tx_id"), ("tpm", "gene_id")), "tpm", "f {x}")
+    'fun v => (f v.1, v.2)'
+    """
+    if column not in leaves(shape.value):
+        raise UncoveredOperationError(f"{column} is not a value column")
+
+    def rebuilt(tree: Tree, at: str) -> str:
+        if isinstance(tree, str):
+            return template.replace("{x}", at) if tree == column else at
+        if column not in leaves(tree):
+            return at
+        return f"({rebuilt(tree[0], at + '.1')}, {rebuilt(tree[1], at + '.2')})"
+
+    return "fun v => " + rebuilt(shape.value, "v")

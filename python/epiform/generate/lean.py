@@ -24,8 +24,10 @@ DEFINITION_NAMES = {
     "load_parquet": "t_load_parquet",
     "join": "t_join",
     "group_by_agg": "t_group",
+    "with_columns": "t_with_columns",
 }
 AGGREGATIONS = {"sum": "groupSum", "mean": "groupMean"}
+REWRITES = {"log1p": "Real.log (1 + ({x} : ℝ))"}
 WIDTH = 79
 
 
@@ -94,6 +96,9 @@ def _call(op: nodes.Operation) -> str:
         by = ", ".join(json.dumps(c) for c in params["by"])
         aggs = ", ".join(f'{a["function"]}({json.dumps(a["column"])})' for a in params["aggs"])
         return f"group_by({by}).agg({aggs})"
+    if op.op == "with_columns":
+        return "with_columns({})".format(", ".join(
+            f'{e["function"]}({json.dumps(e["column"])})' for e in params["exprs"]))
     arguments = ", ".join(f"{k}={json.dumps(v)}" for k, v in params.items())
     return f"{op.op}({arguments})"
 
@@ -193,6 +198,15 @@ class Reading:
                 f"{self.use(left)}.leftJoin ({key}) {self.use(right)}", shape, False)
 
         source = self.build(inputs["table"])
+        if op.op == "with_columns":
+            if len(params["exprs"]) != 1 or params["exprs"][0]["function"] not in REWRITES:
+                raise GenerationError("this column rewrite has no Lean translation")
+            expr = params["exprs"][0]
+            rewritten = shapes.value_map(
+                source.shape, expr["column"], REWRITES[expr["function"]])
+            return Definition(
+                name, table_iri, (f"`{_call(op)}`.",), source.hypotheses, source.assumes,
+                f"{self.use(source)}.mapValues ({rewritten})", source.shape, False)
         if len(params["aggs"]) != 1 or params["aggs"][0]["function"] not in AGGREGATIONS:
             raise GenerationError("this aggregation has no Lean translation")
         agg = params["aggs"][0]

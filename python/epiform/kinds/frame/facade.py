@@ -118,21 +118,28 @@ class Frame:
         return GroupBy(self, by)
 
     def with_columns(self, *exprs: pl.Expr) -> "Frame":
-        """Rewrite columns. Not covered yet: this always raises.
+        """Rewrite one value column in place.
 
         Parameters
         ----------
         *exprs : pl.Expr
-            The expressions.
+            Exactly one expression, ``pl.col(c).log1p()`` for a value
+            column ``c``, for example ``pl.col("tpm").log1p()``.
+
+        Returns
+        -------
+        Frame
+            The table with that column rewritten.
 
         Raises
         ------
         epiform.engine.errors.UndeclaredIdOperationError
             If an expression rewrites an ID column.
         epiform.engine.errors.UncoveredOperationError
-            Otherwise.
+            If the expression is outside the covered rules.
         """
-        return Frame.recorded(steps.with_columns(self._outcome(), exprs), self.recorder)
+        return Frame.recorded(
+            steps.with_columns(self._run, self._outcome(), exprs), self.recorder)
 
     def claim(self, meaning: DfMeaning) -> None:
         """Record what this table is claimed to mean, for Lean to prove.

@@ -191,7 +191,7 @@ def vocabulary_statements() -> tuple[Statement, ...]:
     -------
     tuple of Statement
         The transcript ID system, the three assumptions the generated Lean
-        states, and the three meaning kinds of the demo.
+        states, and the four meaning kinds of the demo.
     """
     system = f"{CORE}:idsystem:gencode-transcript"
     return (
@@ -216,6 +216,10 @@ def vocabulary_statements() -> tuple[Statement, ...]:
         *_kind("GeneQuant", (("sample", None), ("gene", None)), "value",
                "W.geneTPM (G.geneOf {release})",
                "column {value} is the TPM of gene {gene} in sample {sample}",
+               ("gencode", "rna-molecules")),
+        *_kind("Log1pGeneQuant", (("sample", None), ("gene", None)), "value",
+               "fun p => Real.log (1 + (W.geneTPM (G.geneOf {release}) p : ℝ))",
+               "column {value} is log(1 + TPM) of gene {gene} in sample {sample}",
                ("gencode", "rna-molecules")),
         *_kind("GencodeTranscriptToGene", (("transcript", system),), "gene",
                "G.geneOf {release}",

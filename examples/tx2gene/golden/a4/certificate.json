@@ -1,0 +1,117 @@
+{
+  "certificate_version": "0",
+  "run": "urn:epiform:run:tx2gene-demo:a4-log1p",
+  "study": "tx2gene-demo",
+  "core": "urn:epiform:core:v1",
+  "outputs": [
+    {
+      "table": "urn:epiform:table:1e313ad12a329970d565dd9db10353f78c8fe0becb77fb2ad79c4cb60db61489",
+      "claim": "urn:epiform:claim:86bacb62fae75b828410cf0345cd502724b18a7ee91247e218c90961615bf31c",
+      "verdict": "contingent",
+      "meaning": {
+        "kind": "Log1pGeneQuant",
+        "release": 38,
+        "roles": {
+          "sample": "sample",
+          "gene": "gene_id",
+          "value": "tpm"
+        }
+      },
+      "proved": [],
+      "checked_at_run_time": [
+        {
+          "check": "urn:epiform:check:f5f76956372cd6dea5b551bd284c9b9fcb7fc90538bc436f4dd68686d8a282f8",
+          "property": "P2",
+          "statement": "In the join, each transcript_id on the right appears once and is not null.",
+          "result": "pass",
+          "count": 0,
+          "used_in_proof": false
+        },
+        {
+          "check": "urn:epiform:check:1df5cdcefca7b74e61c3c0fe961fad1f19829df3d98ce9091449a50a3a293895",
+          "property": "P3",
+          "statement": "In the join, every tx_id on the left was found on the right.",
+          "result": "pass",
+          "count": 0,
+          "used_in_proof": false
+        },
+        {
+          "check": "urn:epiform:check:8d51b4dddf957680d3add9d02e93a643380ab1f41341dff69f3298a93e455a16",
+          "property": "P8",
+          "statement": "Every tx_id in quant.parquet carries a version suffix.",
+          "result": "pass",
+          "count": 0,
+          "used_in_proof": false
+        },
+        {
+          "check": "urn:epiform:check:fb8b0065e54b7e4af4a615f581497a52e99890a0c0e6afdcbe26fd664e2e756d",
+          "property": "P3",
+          "statement": "Every tx_id in quant.parquet is a GENCODE release 38 transcript ID.",
+          "result": "pass",
+          "count": 0,
+          "licenses": "TxQuant W"
+        },
+        {
+          "check": "urn:epiform:check:47dd18412e9fb40714619f92e2c0b77f45136a6bcb19e3413debd9f6322daf91",
+          "property": "P20",
+          "statement": "No (sample, tx_id) pair appears twice in quant.parquet.",
+          "result": "pass",
+          "count": 0,
+          "licenses": "TxQuant W"
+        },
+        {
+          "check": "urn:epiform:check:dc5485de71cb55726799aec63c5c0c508a7cc46b0384a31bb555a1cf07526cf4",
+          "property": "P20",
+          "statement": "quant.parquet has a row for every pair of a sample in the file and a release 38 transcript ID.",
+          "result": "pass",
+          "count": 0,
+          "licenses": "TxQuant W"
+        }
+      ],
+      "assumed": [
+        {
+          "kind": "load-guarantee",
+          "source": "knowledge-base",
+          "file": "urn:epiform:file:sha256:22020df0d3356e965868f4b193e89fa13e838b950a574349f7fcd461ac01c050",
+          "identification_tier": "exact-checksum",
+          "statement": "gencode.v38.annotation.gtf.gz is the GENCODE release 38 annotation GTF: one transcript row for every release 38 transcript, each with its gene.",
+          "lean": "G.Gtf 38"
+        },
+        {
+          "kind": "declared-meaning",
+          "source": "user-declared",
+          "file": "urn:epiform:file:sha256:1f43bc1612aefe75142efb8d9b271c14e237f73d3bae16efe131311e517a9b1f",
+          "statement": "quant.parquet holds transcript-level TPM: column tpm is the TPM of transcript tx_id in sample sample.",
+          "lean": "TxQuant W"
+        },
+        {
+          "kind": "measurement",
+          "source": "inherent",
+          "statement": "Recorded values are treated as the quantities they estimate. Lean reasons over exact numbers; floating-point rounding and estimation error are outside the proof."
+        }
+      ],
+      "rows_covered": {
+        "of": "(Study.tx2gene_demo.t_group G W quant gtf).dom",
+        "lean": "fun (k' : Sample × G.GeneId 38) => ∃ (k : Sample × G.TxId 38), True ∧ (k.1, G.geneOf 38 k.2) = k'"
+      },
+      "characterization": {
+        "goal": "Study.tx2gene_demo.Goal_claim",
+        "statement": "The output agrees with the claimed meaning exactly at the rows where the condition holds.",
+        "condition": {
+          "lean": "fun p => {t | G.geneOf 38 t = p.2 ∧ W.txTPM (p.1, t) ≠ 0}.ncard ≤ 1"
+        },
+        "known_wrong_theorems": [
+          "Epiform.KnownWrong.sum_log1p_txTPM_eq_log1p_geneTPM_iff"
+        ],
+        "proof": "Study.tx2gene_demo.claim_characterized",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "generated_file_sha256": "71174a79dc94c471c31cf4c5779ae16bdde7013582a216ba7afbc5ce2d9d0539",
+        "proof_file_sha256": "fd8d51eea2efba5cfc93a511b07024b4fd3d39a54f75159362456e588fbb9393"
+      }
+    }
+  ]
+}

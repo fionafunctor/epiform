@@ -149,3 +149,33 @@ def test_frames_of_different_runs_do_not_join(loaded: tuple[ef.Frame, ef.Frame])
                              features=["transcript"], keep_cols=["transcript_id", "gene_id"])
     with pytest.raises(ValueError):
         quant.join(tx2gene, left_on="tx_id", right_on="transcript_id")
+
+
+def test_log1p_of_a_value_column_is_recorded_as_a_rewrite(loaded: tuple[ef.Frame, ef.Frame]) -> None:
+    quant, tx2gene = loaded
+    logged = quant.with_columns(pl.col("tpm").log1p())
+    operation = [n for n in logged.recorder.session.ledger.nodes
+                 if isinstance(n, nodes.Operation) and n.op == "with_columns"]
+    assert len(operation) == 1
+    assert json.loads(operation[0].params) == {
+        "exprs": [{"output": "tpm", "function": "log1p", "column": "tpm"}]}
+    assert logged.data["tpm"].to_list() == quant.data["tpm"].log1p().to_list()
+    assert logged.data.columns == quant.data.columns
+
+
+def test_other_rewrites_are_still_refused(loaded: tuple[ef.Frame, ef.Frame]) -> None:
+    quant, tx2gene = loaded
+    before = quant.recorder.session.ledger
+    for expr in (
+        (pl.col("tpm") + 1).log(),               # the same number, written another way
+        pl.col("tpm").log1p().alias("log_tpm"),  # a new column
+        pl.col("tpm").log(),
+        pl.col("tpm").log1p() * 2,
+    ):
+        with pytest.raises(ef.UncoveredOperationError):
+            quant.with_columns(expr)
+    with pytest.raises(ef.UncoveredOperationError):
+        quant.with_columns(pl.col("tpm").log1p(), pl.col("tpm").log1p())
+    with pytest.raises(ef.UncoveredOperationError):
+        quant.with_columns(pl.col("sample").log1p())  # a key column
+    assert quant.recorder.session.ledger == before
