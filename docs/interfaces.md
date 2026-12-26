@@ -537,12 +537,19 @@ A study is a directory; commands run inside it (Decided, Dec 10).
 | integrate | `epiform integrate <run>` | the record | `.epiform/store` |
 | generate | `epiform generate <run>` | the record | `lean/<run>/Study_<id>.lean` |
 | verify | `epiform verify <run>` | the generated file, the proof file if present | `certificates/<run>/certificate.json`, `certificates/<run>/lean_output.txt` |
+| show | `epiform show <run>` | `certificates/<run>/certificate.json` | nothing; prints the report |
 
 * Lean files sit in one folder per run, so two runs of one study do not
   collide. The proof file is `lean/<run>/Study_<id>_Proof.lean`; no command
   writes or changes it.
 * `verify` checks against the nearest `lean/` package above the study
   directory, or `--lean-dir`. It exits 0 whatever the verdict and prints it.
+* `verify` and `show` print a report of the certificate (Jane, Dec 26:
+  readable console output "similar to what you would see from something like
+  pytest", passing checks green and failed red, hashes shortened). The report
+  is computed from the certificate alone and adds nothing to it. Colour is
+  used only when writing to a terminal, and never with `--no-color` or
+  `NO_COLOR` set. Its last line states the verdict.
 * A command exits 1 with a one-line reason when its input is missing.
 * `verify` writes no certificate when Lean could not run the check at all
   (Lean missing, or the Lean package not built so the generated file's

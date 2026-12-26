@@ -52,7 +52,10 @@ def test_notebook_to_certificate(case: str, study: Path, capsys: pytest.CaptureF
     assert generated == (GOLDEN / case / "lean" / "Study_tx2gene_demo.lean").read_text(encoding="utf-8")
 
     assert epiform(study, "verify", run) == 0
-    assert f"verdict: {verdict}" in capsys.readouterr().out
+    report = capsys.readouterr().out
+    assert f"verdict: {verdict}" in report
+    assert epiform(study, "show", run) == 0
+    assert capsys.readouterr().out in report  # show prints the same report verify printed
     certificate = json.loads((study / "certificates" / run / "certificate.json").read_text(encoding="utf-8"))
     assert certificate == json.loads((GOLDEN / case / "certificate.json").read_text(encoding="utf-8"))
 
@@ -61,6 +64,8 @@ def test_stages_out_of_order_say_what_is_missing(study: Path, capsys: pytest.Cap
     assert epiform(study, "generate", "a1-good") == 1
     assert "run its notebook first" in capsys.readouterr().err
     assert epiform(study, "verify", "a3-release-19") == 1
+    assert epiform(study, "show", "a1-good") == 1
+    assert "run verify first" in capsys.readouterr().err
 
 
 def test_fetch_leaves_files_with_the_right_checksum_alone(study: Path) -> None:

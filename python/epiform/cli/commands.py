@@ -10,6 +10,7 @@ fetch       core's list of trusted files           ``data/<file>``
 integrate   ``staging/<run>.jsonld``               ``.epiform/store``
 generate    ``staging/<run>.jsonld``               ``lean/<run>/Study_<id>.lean``
 verify      the generated file and the proof file  ``certificates/<run>/``
+show        ``certificates/<run>/``                (prints the report)
 ==========  =====================================  ==============================
 
 The proof file, ``lean/<run>/Study_<id>_Proof.lean``, is written by a person

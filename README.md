@@ -43,7 +43,7 @@ uv run epiform generate a1-good        # writes lean/a1-good/Study_tx2gene_demo.
 uv run epiform verify a1-good          # runs Lean; writes certificates/a1-good/certificate.json
 ```
 
-`verify` prints `verdict: certified`. The other two cases go the same way:
+`verify` prints a report of the certificate (what Lean proved, what was checked on the data, what is assumed) ending in `verdict: certified`. `uv run epiform show a1-good` prints it again. The other two cases go the same way:
 
 | Notebook | Run name | What differs | Verdict |
 | --- | --- | --- | --- |

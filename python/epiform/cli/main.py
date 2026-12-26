@@ -6,10 +6,14 @@ Run inside a study directory (or pass ``--study-dir``)::
     python notebooks/a1_good.py   # the run; writes staging/a1-good.jsonld
     epiform integrate a1-good     # the record into the study's store
     epiform generate a1-good      # lean/a1-good/Study_<id>.lean
-    epiform verify a1-good        # certificates/a1-good/certificate.json
+    epiform verify a1-good        # certificates/a1-good/certificate.json, and a report
+    epiform show a1-good          # the report again, from the saved certificate
 """
 
 import argparse
+import json
+import os
+import shutil
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -19,6 +23,7 @@ from epiform.engine.record import RecordError
 from epiform.generate import GenerationError
 from epiform.kb import store
 from epiform.verify.lean import LeanSetupError
+from epiform.verify.report import render
 
 
 def parser() -> argparse.ArgumentParser:
@@ -28,7 +33,7 @@ def parser() -> argparse.ArgumentParser:
     -------
     argparse.ArgumentParser
         A parser with the sub-commands ``fetch``, ``integrate``,
-        ``generate`` and ``verify``.
+        ``generate``, ``verify`` and ``show``.
     """
     top = argparse.ArgumentParser(prog="epiform", description="Stages of an Epiform study.")
     top.add_argument("--study-dir", type=Path, default=Path.cwd(),
@@ -39,14 +44,24 @@ def parser() -> argparse.ArgumentParser:
     for name, text in (
         ("integrate", "load a finished run record into the study's store"),
         ("generate", "write the run's generated Lean file"),
-        ("verify", "check the Lean files and write the certificate"),
+        ("verify", "check the Lean files, write the certificate and print a report"),
+        ("show", "print the report of a saved certificate"),
     ):
         stage = stages.add_parser(name, help=text)
         stage.add_argument("run", help="the run's name, for example a1-good")
     stages.choices["verify"].add_argument(
         "--lean-dir", type=Path, default=None,
         help="the built Lean package (default: the nearest lean/ folder above the study)")
+    top.add_argument("--no-color", action="store_true",
+                     help="plain text, also when writing to a terminal")
     return top
+
+
+def _report(certificate_path: Path, plain: bool) -> str:
+    """Render a saved certificate for the terminal this process writes to."""
+    color = sys.stdout.isatty() and not plain and "NO_COLOR" not in os.environ
+    certificate = json.loads(certificate_path.read_text(encoding="utf-8"))
+    return render(certificate, color=color, width=min(shutil.get_terminal_size().columns, 110))
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -76,10 +91,15 @@ def main(arguments: Sequence[str] | None = None) -> int:
             print(f"{state}: {done.run} ({done.statements} statements) into {done.study}")
         elif chosen.stage == "generate":
             print(f"wrote {commands.generate(study, chosen.run)}")
+        elif chosen.stage == "show":
+            path = study / "certificates" / chosen.run / "certificate.json"
+            if not path.exists():
+                raise commands.StageError(f"run {chosen.run!r} has no certificate; run verify first")
+            print(_report(path, chosen.no_color), end="")
         else:
             lean_dir = chosen.lean_dir or commands.find_lean_package(study)
             verified = commands.verify(study, chosen.run, lean_dir)
-            print(f"verdict: {verified.verdict}")
+            print(_report(verified.certificate, chosen.no_color), end="")
             print(f"wrote {verified.certificate}")
             print(f"wrote {verified.lean_output}")
     except (commands.StageError, store.IntegrationError, GenerationError, RecordError,
