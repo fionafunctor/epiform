@@ -27,7 +27,7 @@ from epiform.engine.record import RecordError
 from epiform.generate import GenerationError
 from epiform.kb import store
 from epiform.verify.lean import LeanSetupError
-from epiform.verify.report import render
+from epiform.verify.report import BOLD, RESET, render
 
 
 def parser() -> argparse.ArgumentParser:
@@ -72,6 +72,13 @@ def _report(certificate_path: Path, plain: bool) -> str:
     return render(certificate, color=color, width=min(shutil.get_terminal_size().columns, 110))
 
 
+def _step(number: int, text: str, plain: bool) -> str:
+    """Write the line ``run`` prints before each of its four steps."""
+    line = f"[{number}/4] {text}"
+    color = sys.stdout.isatty() and not plain and "NO_COLOR" not in os.environ
+    return f"{BOLD}{line}{RESET}" if color else line
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     """Run one stage (or, for ``run``, a notebook and its stages) and say what it wrote.
 
@@ -91,11 +98,18 @@ def main(arguments: Sequence[str] | None = None) -> int:
     study: Path = chosen.study_dir
     try:
         if chosen.stage == "run":
+            print(_step(1, f"run the notebook {chosen.notebook}", chosen.no_color), flush=True)
             name = commands.run_notebook(study, chosen.notebook)
-            print(f"recorded: {name}", flush=True)
+            print(f"recorded: {name}")
             shared = ["--study-dir", str(study)] + (["--no-color"] if chosen.no_color else [])
             lean = ["--lean-dir", str(chosen.lean_dir)] if chosen.lean_dir else []
-            for words in (["integrate", name], ["generate", name], ["verify", name, *lean]):
+            for number, text, words in (
+                (2, "integrate: load the run's record into the study's store", ["integrate", name]),
+                (3, "generate: write the Lean file from the record", ["generate", name]),
+                (4, "verify: check the Lean files and write the certificate",
+                 ["verify", name, *lean]),
+            ):
+                print("\n" + _step(number, text, chosen.no_color), flush=True)
                 if main([*shared, *words]) != 0:
                     return 1
         elif chosen.stage == "fetch":
@@ -115,9 +129,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
         else:
             lean_dir = chosen.lean_dir or commands.find_lean_package(study)
             verified = commands.verify(study, chosen.run, lean_dir)
-            print(_report(verified.certificate, chosen.no_color), end="")
             print(f"wrote {verified.certificate}")
             print(f"wrote {verified.lean_output}")
+            print()
+            print(_report(verified.certificate, chosen.no_color), end="")
     except (commands.StageError, store.IntegrationError, GenerationError, RecordError,
             LeanSetupError) as error:
         print(f"epiform {chosen.stage}: {error}", file=sys.stderr)

@@ -556,7 +556,9 @@ A study is a directory; commands run inside it (Decided, Dec 10).
 * `epiform run <notebook>` runs the script as its own Python process in the
   study directory, takes the run's name from the one new finished record in
   `staging/`, then does integrate, generate and verify for it. It stops at
-  the first stage that cannot run. It does not fetch data and does not
+  the first stage that cannot run. Before each of its four steps it prints
+  a line saying what it is doing (`[2/4] integrate: ...`), with a blank line
+  between steps; the report comes last. It does not fetch data and does not
   delete an earlier record: a run name can still be used once.
 * A command exits 1 with a one-line reason when its input is missing.
 * `verify` writes no certificate when Lean could not run the check at all

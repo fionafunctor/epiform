@@ -105,6 +105,10 @@ def test_one_command_runs_a_notebook_through_to_its_report(
     assert epiform(study, "run", "notebooks/a2_mean.py") == 0
     printed = capsys.readouterr().out
     assert "recorded: a2-mean" in printed and "verdict: contingent" in printed
+    steps = [line for line in printed.splitlines() if line.startswith("[")]
+    assert [line[:5] for line in steps] == ["[1/4]", "[2/4]", "[3/4]", "[4/4]"]
+    assert "\n\n[2/4] integrate" in printed and "\n\n[4/4] verify" in printed
+    assert printed.rstrip().splitlines()[-1].count("verdict: contingent") == 1  # the report ends it
     certificate = json.loads((study / "certificates" / "a2-mean" / "certificate.json").read_text("utf-8"))
     assert certificate == json.loads((GOLDEN / "a2" / "certificate.json").read_text(encoding="utf-8"))
 
