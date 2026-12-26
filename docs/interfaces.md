@@ -527,7 +527,9 @@ not yet checked against the DCAT text.
 
 ## 9. The study directory and the command (Proposed Dec 25; Claude's choices)
 
-Jane (Dec 25): the demo is run one stage at a time, not by one command.
+Jane (Dec 25): the stages can be run one at a time. Jane (Dec 26): for the
+demo, also one command per example that chains the notebook run and the
+stages and prints the report (`epiform run`).
 A study is a directory; commands run inside it (Decided, Dec 10).
 
 | Stage | Command | Reads | Writes |
@@ -538,6 +540,7 @@ A study is a directory; commands run inside it (Decided, Dec 10).
 | generate | `epiform generate <run>` | the record | `lean/<run>/Study_<id>.lean` |
 | verify | `epiform verify <run>` | the generated file, the proof file if present | `certificates/<run>/certificate.json`, `certificates/<run>/lean_output.txt` |
 | show | `epiform show <run>` | `certificates/<run>/certificate.json` | nothing; prints the report |
+| all of run to verify | `epiform run <notebook>` | the notebook, `data/` | everything the run, integrate, generate and verify stages write |
 
 * Lean files sit in one folder per run, so two runs of one study do not
   collide. The proof file is `lean/<run>/Study_<id>_Proof.lean`; no command
@@ -550,6 +553,11 @@ A study is a directory; commands run inside it (Decided, Dec 10).
   is computed from the certificate alone and adds nothing to it. Colour is
   used only when writing to a terminal, and never with `--no-color` or
   `NO_COLOR` set. Its last line states the verdict.
+* `epiform run <notebook>` runs the script as its own Python process in the
+  study directory, takes the run's name from the one new finished record in
+  `staging/`, then does integrate, generate and verify for it. It stops at
+  the first stage that cannot run. It does not fetch data and does not
+  delete an earlier record: a run name can still be used once.
 * A command exits 1 with a one-line reason when its input is missing.
 * `verify` writes no certificate when Lean could not run the check at all
   (Lean missing, or the Lean package not built so the generated file's

@@ -38,7 +38,7 @@ def study(tmp_path: Path) -> Path:
 
 def epiform(study: Path, *words: str) -> int:
     return main(["--study-dir", str(study), *words, "--lean-dir", str(REPO / "lean")]
-                if words[0] == "verify" else ["--study-dir", str(study), *words])
+                if words[0] in ("verify", "run") else ["--study-dir", str(study), *words])
 
 
 @pytest.mark.parametrize("case", sorted(CASES))
@@ -98,3 +98,25 @@ def test_verify_writes_no_certificate_when_lean_cannot_run_the_check(
     assert code == 1
     assert not (study / "certificates").exists()
     assert "nothing was checked" in capsys.readouterr().err
+
+
+def test_one_command_runs_a_notebook_through_to_its_report(
+        study: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert epiform(study, "run", "notebooks/a2_mean.py") == 0
+    printed = capsys.readouterr().out
+    assert "recorded: a2-mean" in printed and "verdict: contingent" in printed
+    certificate = json.loads((study / "certificates" / "a2-mean" / "certificate.json").read_text("utf-8"))
+    assert certificate == json.loads((GOLDEN / "a2" / "certificate.json").read_text(encoding="utf-8"))
+
+    # The run name is taken now: a second go stops at the notebook and checks nothing.
+    assert epiform(study, "run", "notebooks/a2_mean.py") == 1
+    assert "nothing was checked" in capsys.readouterr().err
+    # With the record deleted by hand the same notebook goes through again.
+    (study / "staging" / "a2-mean.jsonld").unlink()
+    assert epiform(study, "run", "notebooks/a2_mean.py") == 0
+    assert "verdict: contingent" in capsys.readouterr().out
+
+
+def test_one_command_refuses_a_missing_notebook(study: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert epiform(study, "run", "notebooks/nothing.py") == 1
+    assert "no notebook at" in capsys.readouterr().err

@@ -8,6 +8,10 @@ Run inside a study directory (or pass ``--study-dir``)::
     epiform generate a1-good      # lean/a1-good/Study_<id>.lean
     epiform verify a1-good        # certificates/a1-good/certificate.json, and a report
     epiform show a1-good          # the report again, from the saved certificate
+
+Or the run and its three stages in one go::
+
+    epiform run notebooks/a1_good.py
 """
 
 import argparse
@@ -33,7 +37,7 @@ def parser() -> argparse.ArgumentParser:
     -------
     argparse.ArgumentParser
         A parser with the sub-commands ``fetch``, ``integrate``,
-        ``generate``, ``verify`` and ``show``.
+        ``generate``, ``verify``, ``show`` and ``run``.
     """
     top = argparse.ArgumentParser(prog="epiform", description="Stages of an Epiform study.")
     top.add_argument("--study-dir", type=Path, default=Path.cwd(),
@@ -49,9 +53,13 @@ def parser() -> argparse.ArgumentParser:
     ):
         stage = stages.add_parser(name, help=text)
         stage.add_argument("run", help="the run's name, for example a1-good")
-    stages.choices["verify"].add_argument(
-        "--lean-dir", type=Path, default=None,
-        help="the built Lean package (default: the nearest lean/ folder above the study)")
+    whole = stages.add_parser(
+        "run", help="run a notebook, then integrate, generate and verify the run it recorded")
+    whole.add_argument("notebook", type=Path, help="the script, for example notebooks/a1_good.py")
+    for name in ("verify", "run"):
+        stages.choices[name].add_argument(
+            "--lean-dir", type=Path, default=None,
+            help="the built Lean package (default: the nearest lean/ folder above the study)")
     top.add_argument("--no-color", action="store_true",
                      help="plain text, also when writing to a terminal")
     return top
@@ -65,7 +73,7 @@ def _report(certificate_path: Path, plain: bool) -> str:
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
-    """Run one stage and say what it wrote.
+    """Run one stage (or, for ``run``, a notebook and its stages) and say what it wrote.
 
     Parameters
     ----------
@@ -82,7 +90,15 @@ def main(arguments: Sequence[str] | None = None) -> int:
     chosen = parser().parse_args(arguments)
     study: Path = chosen.study_dir
     try:
-        if chosen.stage == "fetch":
+        if chosen.stage == "run":
+            name = commands.run_notebook(study, chosen.notebook)
+            print(f"recorded: {name}", flush=True)
+            shared = ["--study-dir", str(study)] + (["--no-color"] if chosen.no_color else [])
+            lean = ["--lean-dir", str(chosen.lean_dir)] if chosen.lean_dir else []
+            for words in (["integrate", name], ["generate", name], ["verify", name, *lean]):
+                if main([*shared, *words]) != 0:
+                    return 1
+        elif chosen.stage == "fetch":
             for fetched in commands.fetch(study, chosen.core):
                 print(f"{'downloaded' if fetched.downloaded else 'already there'}: {fetched.path}")
         elif chosen.stage == "integrate":
