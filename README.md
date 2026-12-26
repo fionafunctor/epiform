@@ -2,7 +2,7 @@
 
 A formal layer over scientific data analysis. Tables carry their meaning as types, and Lean 4 checks that each step of a pipeline preserves it.
 
-**Status: pre-prototype.** This repository currently holds the approved specification for a small prototype, design documents, and compiled Lean sketches. There is no working tool yet.
+**Status: prototype.** One demo runs end to end: a notebook is recorded, Lean checks the meaning of its result, and a certificate is written. It covers that demo and little else; `docs/postponed.md` lists the real problems the demo steps around.
 
 ## The idea
 
@@ -21,19 +21,52 @@ Epiform does not prove anything about nature. A certified result is valid up to 
 
 The mathematics of aggregating along a classification map is prior art (Gelsema, *The Logic of Aggregated Data*, 2019; the summarizability literature). Typing tables by their keys is prior art (Karayannidis, *Grain Theory*, 2026). What we have not found elsewhere is the combination: machine-checked meanings for the values of recorded scientific pipelines, tied to data releases, with a library of known-wrong results. See `docs/prior-art/`. That search was limited (a few hours, mostly from summaries), so treat this as a claim to be tested.
 
+## Running the demo
+
+Requires [uv](https://docs.astral.sh/uv/) and [elan](https://github.com/leanprover/elan). Build the Lean package once (the first command downloads a prebuilt Mathlib):
+
+```
+uv sync
+cd lean && lake exe cache get && lake build && cd ..
+```
+
+Then, inside the demo study, one stage at a time. Each stage leaves a file you can open.
+
+```
+cd examples/tx2gene
+uv run epiform fetch                   # GENCODE 19 and 38 into data/, checked against published checksums
+uv run python make_quant.py            # an invented quant table for release 38 transcripts
+
+uv run python notebooks/a1_good.py     # the run: writes staging/a1-good.jsonld
+uv run epiform integrate a1-good       # the record into the study's store
+uv run epiform generate a1-good        # writes lean/a1-good/Study_tx2gene_demo.lean
+uv run epiform verify a1-good          # runs Lean; writes certificates/a1-good/certificate.json
+```
+
+`verify` prints `verdict: certified`. The other two cases go the same way:
+
+| Notebook | Run name | What differs | Verdict |
+| --- | --- | --- | --- |
+| `notebooks/a1_good.py` | `a1-good` | | `certified` |
+| `notebooks/a2_mean.py` | `a2-mean` | mean in place of sum | `contingent`, with the condition under which the mean would be right |
+| `notebooks/a3_release_19.py` | `a3-release-19` | the map comes from GENCODE 19 | `failed`: Lean rejects the join, naming both releases |
+
+A run name can be used once: to run a notebook again, delete its record in `staging/` first. The proof files (`lean/<run>/Study_tx2gene_demo_Proof.lean`) were written by hand and are kept in git; `generate` never touches them.
+
 ## Layout
 
 ```
 docs/specs/        the approved prototype specification (the contract)
+docs/interfaces.md the formats that pass between the parts
+docs/postponed.md  problems put off until after the demo
+docs/decisions.md  dated decision log
 docs/vision.md     long-term design and decisions (working draft)
 docs/plans/        the plan from spec to working prototype
 docs/prior-art/    prior-art notes
-docs/decisions.md  dated decision log
-lean/              the Lean core (under review) and a hand-written demo
+lean/              the Lean library: tables, verdicts, quantities, GENCODE
 lean-sketches/     compiled Lean 4 sketches that tested the idea
-python/epiform/    Python package (empty skeleton)
-kb/                knowledge-base seed and releases (empty)
-examples/          example studies (empty)
+python/epiform/    the Python package: wrappers, record, core, generator, verify, command
+examples/tx2gene/  the demo study and its golden files
 ```
 
 Some documents refer to private working notes that are not in this repository.
@@ -59,6 +92,8 @@ uv sync
 uv run pytest
 uv run mypy
 ```
+
+The tests run Lean and read the demo's input files, so do the two setup steps under "Running the demo" (build the Lean package; `fetch` and `make_quant.py`) first. The whole suite takes several minutes.
 
 ## License
 

@@ -1,0 +1,260 @@
+"""The stages of a study, as functions over a study directory.
+
+Each function does one stage and leaves a file a person can open:
+
+==========  =====================================  ==============================
+stage       reads                                  writes
+==========  =====================================  ==============================
+fetch       core's list of trusted files           ``data/<file>``
+(notebook)  ``data/``                              ``staging/<run>.jsonld``
+integrate   ``staging/<run>.jsonld``               ``.epiform/store``
+generate    ``staging/<run>.jsonld``               ``lean/<run>/Study_<id>.lean``
+verify      the generated file and the proof file  ``certificates/<run>/``
+==========  =====================================  ==============================
+
+The proof file, ``lean/<run>/Study_<id>_Proof.lean``, is written by a person
+or a model and is never touched here. Running a notebook is plain Python and
+has no function of its own.
+"""
+
+import hashlib
+import json
+import time
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+
+from epiform.engine import session
+from epiform.generate import generate_lean
+from epiform.kb import core as kb_core
+from epiform.verify import build_certificate, check_lean
+from epiform.verify.lean import module_name
+
+ATTEMPTS = 8
+WAIT_SECONDS = 20
+
+
+class StageError(Exception):
+    """A stage cannot run. The message says what is missing."""
+
+
+@dataclass(frozen=True)
+class Fetched:
+    """One trusted file after ``fetch``.
+
+    Attributes
+    ----------
+    path : Path
+        Where the file is, for example
+        ``data/gencode.v38.annotation.gtf.gz``.
+    downloaded : bool
+        False when the file was already there with the right checksum.
+    """
+
+    path: Path
+    downloaded: bool
+
+
+@dataclass(frozen=True)
+class Verified:
+    """What ``verify`` found and wrote.
+
+    Attributes
+    ----------
+    verdict : str
+        ``"certified"``, ``"contingent"``, ``"falsified"``,
+        ``"undetermined"`` or ``"failed"``.
+    certificate : Path
+        The certificate file.
+    lean_output : Path
+        What Lean printed.
+    """
+
+    verdict: str
+    certificate: Path
+    lean_output: Path
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as file:
+        for block in iter(lambda: file.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def fetch(study_dir: Path, core_release: str) -> tuple[Fetched, ...]:
+    """Download the trusted files a core release knows, into ``data/``.
+
+    A file already present with the published checksum is left alone. A
+    downloaded file is kept only if its checksum matches.
+
+    Parameters
+    ----------
+    study_dir : Path
+        The study directory.
+    core_release : str
+        The core release, for example ``"v1"``.
+
+    Returns
+    -------
+    tuple of Fetched
+        One entry per trusted file, in core's order.
+
+    Raises
+    ------
+    StageError
+        If a download keeps failing, or a downloaded file does not have the
+        published checksum.
+    """
+    data = study_dir / "data"
+    data.mkdir(exist_ok=True)
+    done: list[Fetched] = []
+    for dataset in kb_core.read_core(core_release).datasets:
+        target = data / dataset.file_name
+        if target.exists() and _sha256(target) == dataset.sha256:
+            done.append(Fetched(target, False))
+            continue
+        partial = target.with_name(target.name + ".part")
+        for attempt in range(ATTEMPTS):
+            try:
+                urllib.request.urlretrieve(dataset.download_url, partial)  # noqa: S310
+                break
+            except OSError as error:
+                if attempt == ATTEMPTS - 1:
+                    raise StageError(f"could not download {dataset.download_url}: {error}") from error
+                time.sleep(WAIT_SECONDS)
+        if _sha256(partial) != dataset.sha256:
+            partial.unlink()
+            raise StageError(f"{dataset.file_name} does not have the published checksum")
+        partial.replace(target)
+        done.append(Fetched(target, True))
+    return tuple(done)
+
+
+def _record_text(study_dir: Path, name: str) -> str:
+    path = session.record_path(study_dir, name)
+    if not path.exists():
+        raise StageError(f"run {name!r} has no finished record at {path}; run its notebook first")
+    return path.read_text(encoding="utf-8")
+
+
+def lean_folder(study_dir: Path, name: str) -> Path:
+    """Say where a run's Lean files are kept.
+
+    Parameters
+    ----------
+    study_dir : Path
+        The study directory.
+    name : str
+        The run's name, for example ``"a1-good"``.
+
+    Returns
+    -------
+    Path
+        ``<study_dir>/lean/<name>``: one folder per run, so two runs of one
+        study do not overwrite each other's files.
+    """
+    return study_dir / "lean" / name
+
+
+def generate(study_dir: Path, name: str) -> Path:
+    """Write a run's generated Lean file from its record.
+
+    Parameters
+    ----------
+    study_dir : Path
+        The study directory.
+    name : str
+        The run's name.
+
+    Returns
+    -------
+    Path
+        The file written, ``lean/<name>/Study_<id>.lean``. An earlier
+        generated file is overwritten; the proof file beside it is not
+        touched.
+
+    Raises
+    ------
+    StageError
+        If the run has no finished record.
+    epiform.generate.GenerationError
+        If the record is one the generator refuses.
+    """
+    text = generate_lean(_record_text(study_dir, name))
+    folder = lean_folder(study_dir, name)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{module_name(text)}.lean"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def find_lean_package(start: Path) -> Path:
+    """Find the Lean package to check against, looking upward from a folder.
+
+    Parameters
+    ----------
+    start : Path
+        Where to start, usually the study directory.
+
+    Returns
+    -------
+    Path
+        The first ``lean`` folder holding a ``lean-toolchain`` file in
+        ``start`` or a folder above it.
+
+    Raises
+    ------
+    StageError
+        If there is none.
+    """
+    for folder in (start.resolve(), *start.resolve().parents):
+        if (folder / "lean" / "lean-toolchain").exists():
+            return folder / "lean"
+    raise StageError("no Lean package found above the study directory; pass --lean-dir")
+
+
+def verify(study_dir: Path, name: str, lean_dir: Path) -> Verified:
+    """Check a run's Lean files and write its certificate.
+
+    Parameters
+    ----------
+    study_dir : Path
+        The study directory.
+    name : str
+        The run's name.
+    lean_dir : Path
+        The Lean package to check against, already built.
+
+    Returns
+    -------
+    Verified
+        The verdict, and the files written under ``certificates/<name>/``:
+        ``certificate.json`` and ``lean_output.txt``.
+
+    Raises
+    ------
+    StageError
+        If the run has no finished record or no generated file.
+    """
+    record = _record_text(study_dir, name)
+    folder = lean_folder(study_dir, name)
+    generated_files = sorted(p for p in folder.glob("Study_*.lean")
+                             if not p.name.endswith("_Proof.lean"))
+    if len(generated_files) != 1:
+        raise StageError(f"{folder} has no generated Lean file; run generate first")
+    generated = generated_files[0].read_text(encoding="utf-8")
+    proof_path = folder / f"{generated_files[0].stem}_Proof.lean"
+    proof = proof_path.read_text(encoding="utf-8") if proof_path.exists() else None
+
+    outcome = check_lean(generated, proof, lean_dir)
+    certificate = build_certificate(record, generated, proof, outcome)
+    out = study_dir / "certificates" / name
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "lean_output.txt").write_text(outcome.output, encoding="utf-8")
+    (out / "certificate.json").write_text(
+        json.dumps(certificate, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    outputs = certificate["outputs"]
+    assert isinstance(outputs, list)
+    return Verified(str(outputs[0]["verdict"]), out / "certificate.json", out / "lean_output.txt")

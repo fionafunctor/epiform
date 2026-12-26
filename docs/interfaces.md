@@ -525,8 +525,27 @@ the demo checks membership in release 19. The two SPDX checksum property
 names (`spdx:algorithm`, `spdx:checksumValue`) are written from memory and
 not yet checked against the DCAT text.
 
-## 9. What is not in this document yet
+## 9. The study directory and the command (Proposed Dec 25; Claude's choices)
 
-* The study directory layout (staging folder, data folder, where the Lean
-  files and the certificate are written).
-* The command-line interface.
+Jane (Dec 25): the demo is run one stage at a time, not by one command.
+A study is a directory; commands run inside it (Decided, Dec 10).
+
+| Stage | Command | Reads | Writes |
+| --- | --- | --- | --- |
+| fetch | `epiform fetch` | core's trusted files | `data/<file>`, kept only with the published checksum |
+| run | `python notebooks/<notebook>.py` | `data/` | `staging/<run>.jsonld` |
+| integrate | `epiform integrate <run>` | the record | `.epiform/store` |
+| generate | `epiform generate <run>` | the record | `lean/<run>/Study_<id>.lean` |
+| verify | `epiform verify <run>` | the generated file, the proof file if present | `certificates/<run>/certificate.json`, `certificates/<run>/lean_output.txt` |
+
+* Lean files sit in one folder per run, so two runs of one study do not
+  collide. The proof file is `lean/<run>/Study_<id>_Proof.lean`; no command
+  writes or changes it.
+* `verify` checks against the nearest `lean/` package above the study
+  directory, or `--lean-dir`. It exits 0 whatever the verdict and prints it.
+* A command exits 1 with a one-line reason when its input is missing.
+* `integrate` is not required by the later stages (the store is not read).
+
+**Open.** A single command for all stages. What `generate` does with a proof
+file that no longer matches. Whether `verify` should refuse a record that was
+not integrated.

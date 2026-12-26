@@ -215,9 +215,12 @@ fixed in two of them). Axioms beyond Lean's standard three are listed, not
 judged. Lean's raw output is named (`lean_output.txt`) but saving it beside
 the certificate is left to a command that does not exist yet.
 
-**4.8 No command ties the steps together.** (Dec 24)
-Run, generate, check and certify are four Python functions. The
-`epiform` command of the spec's done-condition is not built.
+**4.8 The command is one stage at a time.** (Jane, Dec 25)
+`epiform fetch | integrate | generate | verify` each do one stage; the
+notebook is run with plain Python. No single command runs a study from start
+to finish. A run name can be used once, so running a notebook again means
+deleting its record by hand. Nothing calls an LLM when a proof file is
+missing or stale: the demo's proof files are committed.
 
 **4.5 Conditional certificates (M10).** (Jane, Dec 13)
 "Wrong in general, harmless here", and what happens to such results when a

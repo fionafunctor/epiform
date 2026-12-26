@@ -1,0 +1,77 @@
+"""The demo study, stage by stage, from its notebooks to its certificates.
+
+Each case starts from the notebook in ``examples/tx2gene/notebooks`` and goes
+through the ``epiform`` command. Nothing is taken from the golden files
+except what the results are compared with (spec done-condition).
+"""
+
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from epiform.cli import main
+from epiform.cli.commands import fetch
+
+REPO = Path(__file__).resolve().parents[2]
+STUDY = REPO / "examples" / "tx2gene"
+GOLDEN = STUDY / "golden"
+CASES = {
+    "a1": ("a1_good.py", "a1-good", "certified"),
+    "a2": ("a2_mean.py", "a2-mean", "contingent"),
+    "a3": ("a3_release_19.py", "a3-release-19", "failed"),
+}
+
+
+@pytest.fixture
+def study(tmp_path: Path) -> Path:
+    """A fresh copy of the demo study: notebooks and proof files, shared data."""
+    shutil.copytree(STUDY / "notebooks", tmp_path / "notebooks")
+    shutil.copytree(STUDY / "lean", tmp_path / "lean",
+                    ignore=shutil.ignore_patterns("Study_tx2gene_demo.lean"))
+    (tmp_path / "data").symlink_to(STUDY / "data")
+    return tmp_path
+
+
+def epiform(study: Path, *words: str) -> int:
+    return main(["--study-dir", str(study), *words, "--lean-dir", str(REPO / "lean")]
+                if words[0] == "verify" else ["--study-dir", str(study), *words])
+
+
+@pytest.mark.parametrize("case", sorted(CASES))
+def test_notebook_to_certificate(case: str, study: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    notebook, run, verdict = CASES[case]
+    subprocess.run([sys.executable, f"notebooks/{notebook}"], cwd=study, check=True)
+
+    assert epiform(study, "integrate", run) == 0
+    assert epiform(study, "generate", run) == 0
+    generated = (study / "lean" / run / "Study_tx2gene_demo.lean").read_text(encoding="utf-8")
+    assert generated == (GOLDEN / case / "lean" / "Study_tx2gene_demo.lean").read_text(encoding="utf-8")
+
+    assert epiform(study, "verify", run) == 0
+    assert f"verdict: {verdict}" in capsys.readouterr().out
+    certificate = json.loads((study / "certificates" / run / "certificate.json").read_text(encoding="utf-8"))
+    assert certificate == json.loads((GOLDEN / case / "certificate.json").read_text(encoding="utf-8"))
+
+
+def test_stages_out_of_order_say_what_is_missing(study: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert epiform(study, "generate", "a1-good") == 1
+    assert "run its notebook first" in capsys.readouterr().err
+    assert epiform(study, "verify", "a3-release-19") == 1
+
+
+def test_fetch_leaves_files_with_the_right_checksum_alone(study: Path) -> None:
+    assert all(not f.downloaded for f in fetch(study, "v1"))
+
+
+def test_the_studys_notebooks_and_proofs_are_the_golden_ones() -> None:
+    for case, (notebook, run, _) in CASES.items():
+        assert (STUDY / "notebooks" / notebook).read_text() == (GOLDEN / case / "notebook.py").read_text()
+        proof = STUDY / "lean" / run / "Study_tx2gene_demo_Proof.lean"
+        golden = GOLDEN / case / "lean" / "Study_tx2gene_demo_Proof.lean"
+        assert proof.exists() == golden.exists()
+        if golden.exists():
+            assert proof.read_text() == golden.read_text()

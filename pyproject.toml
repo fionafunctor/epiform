@@ -11,6 +11,9 @@ dependencies = [
     "pyoxigraph==0.5.14",
 ]
 
+[project.scripts]
+epiform = "epiform.cli.main:main"
+
 [dependency-groups]
 dev = ["pytest>=8", "mypy>=1.13"]
 
