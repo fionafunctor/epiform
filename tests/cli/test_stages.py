@@ -75,3 +75,21 @@ def test_the_studys_notebooks_and_proofs_are_the_golden_ones() -> None:
         assert proof.exists() == golden.exists()
         if golden.exists():
             assert proof.read_text() == golden.read_text()
+
+
+def test_verify_writes_no_certificate_when_lean_cannot_run_the_check(
+    study: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Stands in for a Lean package that was never built: the same toolchain,
+    # and no Epiform library for the generated file to import.
+    empty = tmp_path / "unbuilt"
+    empty.mkdir()
+    shutil.copy(REPO / "lean" / "lean-toolchain", empty / "lean-toolchain")
+    (empty / "lakefile.toml").write_text('name = "unbuilt"\n', encoding="utf-8")
+    (study / "staging").mkdir()
+    shutil.copy(GOLDEN / "a3" / "run.jsonld", study / "staging" / "a3-release-19.jsonld")
+    assert main(["--study-dir", str(study), "generate", "a3-release-19"]) == 0
+    code = main(["--study-dir", str(study), "verify", "a3-release-19", "--lean-dir", str(empty)])
+    assert code == 1
+    assert not (study / "certificates").exists()
+    assert "nothing was checked" in capsys.readouterr().err

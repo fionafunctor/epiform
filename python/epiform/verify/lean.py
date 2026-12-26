@@ -101,6 +101,38 @@ def failed_definition(generated: str, output: str, file_name: str) -> str | None
     return names[-1] if names else None
 
 
+def import_failed(text: str, output: str, file_name: str) -> bool:
+    """Tell whether Lean stopped at a file's import lines.
+
+    An error there says nothing about the study: Lean could not find a
+    library, usually because the Lean package was never built.
+
+    Parameters
+    ----------
+    text : str
+        The text of the Lean file.
+    output : str
+        What Lean printed for it.
+    file_name : str
+        The file's name as it appears in Lean's messages.
+
+    Returns
+    -------
+    bool
+        True when the first error is at or before the last ``import`` line.
+
+    Examples
+    --------
+    >>> import_failed("import A\\n\\ndef x := 1", "F.lean:1:0: error: unknown module", "F.lean")
+    True
+    >>> import_failed("import A\\n\\ndef x := y", "F.lean:3:9: error: unknown y", "F.lean")
+    False
+    """
+    found = re.search(rf"^{re.escape(file_name)}:(\d+):\d+: error", output, flags=re.MULTILINE)
+    imports = [n for n, line in enumerate(text.splitlines(), start=1) if line.startswith("import ")]
+    return found is not None and bool(imports) and int(found.group(1)) <= imports[-1]
+
+
 def _statement(found: dict[str, object]) -> ProvedStatement:
     def names(key: str) -> tuple[str, ...]:
         value = found[key]
@@ -171,7 +203,9 @@ def check_lean(generated: str, proof: str | None, lean_dir: Path) -> LeanOutcome
     Raises
     ------
     LeanSetupError
-        If Lean is not installed or the package cannot be used.
+        If Lean is not installed, or the package cannot be used: for example
+        it was never built, so the generated file's imports fail. No outcome
+        is returned then, because Lean checked nothing.
     ValueError
         If ``generated`` has no ``namespace Study.<id>`` line.
     """
@@ -190,6 +224,10 @@ def check_lean(generated: str, proof: str | None, lean_dir: Path) -> LeanOutcome
             return done.returncode == 0, done.stdout + done.stderr
 
         compiled, output = run(module, generated, keep=True)
+        if not compiled and import_failed(generated, output, f"{module}.lean"):
+            raise LeanSetupError(
+                f"Lean could not import the library, so nothing was checked. Build it first: "
+                f"run `lake exe cache get` and `lake build` in {lean_dir}.\n{output}")
         if not compiled:
             return LeanOutcome(False, output, (),
                                failed_definition(generated, output, f"{module}.lean"), ())

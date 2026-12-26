@@ -544,6 +544,11 @@ A study is a directory; commands run inside it (Decided, Dec 10).
 * `verify` checks against the nearest `lean/` package above the study
   directory, or `--lean-dir`. It exits 0 whatever the verdict and prints it.
 * A command exits 1 with a one-line reason when its input is missing.
+* `verify` writes no certificate when Lean could not run the check at all
+  (Lean missing, or the Lean package not built so the generated file's
+  imports fail). It exits 1 and says so. A certificate is only ever about a
+  check Lean actually made. (Dec 25, after the first run on the maintainer's
+  machine.)
 * `integrate` is not required by the later stages (the store is not read).
 
 **Open.** A single command for all stages. What `generate` does with a proof

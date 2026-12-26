@@ -35,3 +35,16 @@ def test_inspection_lines_become_statements_in_file_order() -> None:
     assert statements[0].axioms == ("Classical.choice", "propext")
     assert rows[0].lean == "fun k => True"
     assert declared == ("S.cheat",)
+
+
+def test_a_library_lean_cannot_import_is_a_setup_error_not_a_verdict() -> None:
+    # What an unbuilt Lean package looks like: the first import fails.
+    from pathlib import Path
+
+    from epiform.verify import check_lean
+    from epiform.verify.lean import LeanSetupError
+
+    lean_dir = Path(__file__).resolve().parents[2] / "lean"
+    generated = "import Epiform.NoSuchModule\n\nnamespace Study.demo\n\ndef t_a := 1\n\nend Study.demo\n"
+    with pytest.raises(LeanSetupError, match="nothing was checked"):
+        check_lean(generated, None, lean_dir)
