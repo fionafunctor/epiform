@@ -3,7 +3,7 @@
 Run inside a study directory (or pass ``--study-dir``)::
 
     epiform fetch                 # trusted input files into data/
-    python notebooks/a1_good.py   # the run; writes staging/a1-good.jsonld
+    python scripts/a1_good.py   # the run; writes staging/a1-good.jsonld
     epiform integrate a1-good     # the record into the study's store
     epiform generate a1-good      # lean/a1-good/Study_<id>.lean
     epiform verify a1-good        # certificates/a1-good/certificate.json, and a report
@@ -11,7 +11,7 @@ Run inside a study directory (or pass ``--study-dir``)::
 
 Or the run and its three stages in one go::
 
-    epiform run notebooks/a1_good.py
+    epiform run scripts/a1_good.py
 """
 
 import argparse
@@ -54,8 +54,8 @@ def parser() -> argparse.ArgumentParser:
         stage = stages.add_parser(name, help=text)
         stage.add_argument("run", help="the run's name, for example a1-good")
     whole = stages.add_parser(
-        "run", help="run a notebook, then integrate, generate and verify the run it recorded")
-    whole.add_argument("notebook", type=Path, help="the script, for example notebooks/a1_good.py")
+        "run", help="run a script, then integrate, generate and verify the run it recorded")
+    whole.add_argument("script", type=Path, help="the script, for example scripts/a1_good.py")
     for name in ("verify", "run"):
         stages.choices[name].add_argument(
             "--lean-dir", type=Path, default=None,
@@ -80,7 +80,7 @@ def _step(number: int, text: str, plain: bool) -> str:
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
-    """Run one stage (or, for ``run``, a notebook and its stages) and say what it wrote.
+    """Run one stage (or, for ``run``, a script and its stages) and say what it wrote.
 
     Parameters
     ----------
@@ -98,8 +98,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
     study: Path = chosen.study_dir
     try:
         if chosen.stage == "run":
-            print(_step(1, f"run the notebook {chosen.notebook}", chosen.no_color), flush=True)
-            name = commands.run_notebook(study, chosen.notebook)
+            print(_step(1, f"run the script {chosen.script}", chosen.no_color), flush=True)
+            name = commands.run_script(study, chosen.script)
             print(f"recorded: {name}")
             shared = ["--study-dir", str(study)] + (["--no-color"] if chosen.no_color else [])
             lean = ["--lean-dir", str(chosen.lean_dir)] if chosen.lean_dir else []

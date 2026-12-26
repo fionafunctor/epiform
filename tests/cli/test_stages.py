@@ -1,6 +1,6 @@
-"""The demo study, stage by stage, from its notebooks to its certificates.
+"""The demo study, stage by stage, from its scripts to its certificates.
 
-Each case starts from the notebook in ``examples/tx2gene/notebooks`` and goes
+Each case starts from the script in ``examples/tx2gene/scripts`` and goes
 through the ``epiform`` command. Nothing is taken from the golden files
 except what the results are compared with (spec done-condition).
 """
@@ -28,8 +28,8 @@ CASES = {
 
 @pytest.fixture
 def study(tmp_path: Path) -> Path:
-    """A fresh copy of the demo study: notebooks and proof files, shared data."""
-    shutil.copytree(STUDY / "notebooks", tmp_path / "notebooks")
+    """A fresh copy of the demo study: scripts and proof files, shared data."""
+    shutil.copytree(STUDY / "scripts", tmp_path / "scripts")
     shutil.copytree(STUDY / "lean", tmp_path / "lean",
                     ignore=shutil.ignore_patterns("Study_tx2gene_demo.lean"))
     (tmp_path / "data").symlink_to(STUDY / "data")
@@ -42,9 +42,9 @@ def epiform(study: Path, *words: str) -> int:
 
 
 @pytest.mark.parametrize("case", sorted(CASES))
-def test_notebook_to_certificate(case: str, study: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    notebook, run, verdict = CASES[case]
-    subprocess.run([sys.executable, f"notebooks/{notebook}"], cwd=study, check=True)
+def test_script_to_certificate(case: str, study: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    script, run, verdict = CASES[case]
+    subprocess.run([sys.executable, f"scripts/{script}"], cwd=study, check=True)
 
     assert epiform(study, "integrate", run) == 0
     assert epiform(study, "generate", run) == 0
@@ -62,7 +62,7 @@ def test_notebook_to_certificate(case: str, study: Path, capsys: pytest.CaptureF
 
 def test_stages_out_of_order_say_what_is_missing(study: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert epiform(study, "generate", "a1-good") == 1
-    assert "run its notebook first" in capsys.readouterr().err
+    assert "run its script first" in capsys.readouterr().err
     assert epiform(study, "verify", "a3-release-19") == 1
     assert epiform(study, "show", "a1-good") == 1
     assert "run verify first" in capsys.readouterr().err
@@ -72,9 +72,9 @@ def test_fetch_leaves_files_with_the_right_checksum_alone(study: Path) -> None:
     assert all(not f.downloaded for f in fetch(study, "v1"))
 
 
-def test_the_studys_notebooks_and_proofs_are_the_golden_ones() -> None:
-    for case, (notebook, run, _) in CASES.items():
-        assert (STUDY / "notebooks" / notebook).read_text() == (GOLDEN / case / "notebook.py").read_text()
+def test_the_studys_scripts_and_proofs_are_the_golden_ones() -> None:
+    for case, (script, run, _) in CASES.items():
+        assert (STUDY / "scripts" / script).read_text() == (GOLDEN / case / "notebook.py").read_text()
         proof = STUDY / "lean" / run / "Study_tx2gene_demo_Proof.lean"
         golden = GOLDEN / case / "lean" / "Study_tx2gene_demo_Proof.lean"
         assert proof.exists() == golden.exists()
@@ -100,9 +100,9 @@ def test_verify_writes_no_certificate_when_lean_cannot_run_the_check(
     assert "nothing was checked" in capsys.readouterr().err
 
 
-def test_one_command_runs_a_notebook_through_to_its_report(
+def test_one_command_runs_a_script_through_to_its_report(
         study: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert epiform(study, "run", "notebooks/a2_mean.py") == 0
+    assert epiform(study, "run", "scripts/a2_mean.py") == 0
     printed = capsys.readouterr().out
     assert "recorded: a2-mean" in printed and "verdict: contingent" in printed
     steps = [line for line in printed.splitlines() if line.startswith("[")]
@@ -112,15 +112,15 @@ def test_one_command_runs_a_notebook_through_to_its_report(
     certificate = json.loads((study / "certificates" / "a2-mean" / "certificate.json").read_text("utf-8"))
     assert certificate == json.loads((GOLDEN / "a2" / "certificate.json").read_text(encoding="utf-8"))
 
-    # The run name is taken now: a second go stops at the notebook and checks nothing.
-    assert epiform(study, "run", "notebooks/a2_mean.py") == 1
+    # The run name is taken now: a second go stops at the script and checks nothing.
+    assert epiform(study, "run", "scripts/a2_mean.py") == 1
     assert "nothing was checked" in capsys.readouterr().err
-    # With the record deleted by hand the same notebook goes through again.
+    # With the record deleted by hand the same script goes through again.
     (study / "staging" / "a2-mean.jsonld").unlink()
-    assert epiform(study, "run", "notebooks/a2_mean.py") == 0
+    assert epiform(study, "run", "scripts/a2_mean.py") == 0
     assert "verdict: contingent" in capsys.readouterr().out
 
 
-def test_one_command_refuses_a_missing_notebook(study: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert epiform(study, "run", "notebooks/nothing.py") == 1
-    assert "no notebook at" in capsys.readouterr().err
+def test_one_command_refuses_a_missing_script(study: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert epiform(study, "run", "scripts/nothing.py") == 1
+    assert "no script at" in capsys.readouterr().err

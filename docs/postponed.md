@@ -217,10 +217,10 @@ the certificate is left to a command that does not exist yet.
 
 **4.8 The command is one stage at a time.** (Jane, Dec 25)
 `epiform fetch | integrate | generate | verify` each do one stage; the
-notebook is run with plain Python. `epiform run <notebook>` (Jane, Dec 26)
-chains the notebook and the three stages for the demo, but it is a plain
-chain: it does not fetch, and it cannot take a study with several notebooks
-from start to finish. A run name can be used once, so running a notebook
+script is run with plain Python. `epiform run <script>` (Jane, Dec 26)
+chains the script and the three stages for the demo, but it is a plain
+chain: it does not fetch, and it cannot take a study with several scripts
+from start to finish. A run name can be used once, so running a script
 again means deleting its record by hand. Nothing calls an LLM when a proof file is
 missing or stale: the demo's proof files are committed.
 

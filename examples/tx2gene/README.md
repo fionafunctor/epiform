@@ -35,9 +35,9 @@ See "Running the demo" in the repository's README. The folders:
 
 | Folder | Holds | In git |
 | --- | --- | --- |
-| `notebooks/` | the three notebooks (the same text as the golden ones) | yes |
+| `scripts/` | the three scripts (the same text as the golden ones) | yes |
 | `data/` | input files | no |
-| `staging/` | run records, written by the notebooks | no |
+| `staging/` | run records, written by the scripts | no |
 | `lean/<run>/` | the generated Lean file (not in git) and the proof file (in git) | partly |
 | `certificates/<run>/` | `certificate.json` and `lean_output.txt` | no |
 | `.epiform/` | the study's store | no |

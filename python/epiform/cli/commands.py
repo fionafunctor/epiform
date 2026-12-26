@@ -6,16 +6,16 @@ Each function does one stage and leaves a file a person can open:
 stage       reads                                  writes
 ==========  =====================================  ==============================
 fetch       core's list of trusted files           ``data/<file>``
-(notebook)  ``data/``                              ``staging/<run>.jsonld``
+(script)    ``data/``                              ``staging/<run>.jsonld``
 integrate   ``staging/<run>.jsonld``               ``.epiform/store``
 generate    ``staging/<run>.jsonld``               ``lean/<run>/Study_<id>.lean``
 verify      the generated file and the proof file  ``certificates/<run>/``
 show        ``certificates/<run>/``                (prints the report)
-run         a notebook, then the stages above      everything above for that run
+run         a script, then the stages above        everything above for that run
 ==========  =====================================  ==============================
 
 The proof file, ``lean/<run>/Study_<id>_Proof.lean``, is written by a person
-or a model and is never touched here. Running a notebook is plain Python and
+or a model and is never touched here. Running a script is plain Python and
 has no function of its own.
 """
 
@@ -139,14 +139,14 @@ def fetch(study_dir: Path, core_release: str) -> tuple[Fetched, ...]:
 def _record_text(study_dir: Path, name: str) -> str:
     path = session.record_path(study_dir, name)
     if not path.exists():
-        raise StageError(f"run {name!r} has no finished record at {path}; run its notebook first")
+        raise StageError(f"run {name!r} has no finished record at {path}; run its script first")
     return path.read_text(encoding="utf-8")
 
 
-def run_notebook(study_dir: Path, notebook: Path) -> str:
-    """Run a notebook script in the study folder and name the run it recorded.
+def run_script(study_dir: Path, script: Path) -> str:
+    """Run a script in the study folder and name the run it recorded.
 
-    The script runs as its own Python process, as ``python notebooks/x.py``
+    The script runs as its own Python process, as ``python scripts/x.py``
     would, with the study folder as its working folder. What it prints goes
     straight to the terminal.
 
@@ -154,8 +154,8 @@ def run_notebook(study_dir: Path, notebook: Path) -> str:
     ----------
     study_dir : Path
         The study directory.
-    notebook : Path
-        The script, for example ``notebooks/a1_good.py``; a relative path is
+    script : Path
+        The script, for example ``scripts/a1_good.py``; a relative path is
         taken from the study directory.
 
     Returns
@@ -171,20 +171,20 @@ def run_notebook(study_dir: Path, notebook: Path) -> str:
         name already has a record), or if it did not leave exactly one new
         finished record in ``staging/``.
     """
-    script = notebook if notebook.is_absolute() else study_dir / notebook
+    script = script if script.is_absolute() else study_dir / script
     if not script.is_file():
-        raise StageError(f"no notebook at {script}")
+        raise StageError(f"no script at {script}")
     staging = study_dir / "staging"
     before = set(staging.glob("*.jsonld"))
     done = subprocess.run([sys.executable, str(script.resolve())], cwd=study_dir, check=False)
     if done.returncode != 0:
         raise StageError(
-            f"{notebook} stopped with an error (shown above), so nothing was checked. "
+            f"{script} stopped with an error (shown above), so nothing was checked. "
             "If its run name already has a record, delete that record in staging/ first.")
     written = sorted(set(staging.glob("*.jsonld")) - before)
     if len(written) != 1:
         raise StageError(
-            f"{notebook} left {len(written)} new finished records in staging/; expected one "
+            f"{script} left {len(written)} new finished records in staging/; expected one "
             "(does it call run.finish()?)")
     return written[0].stem
 

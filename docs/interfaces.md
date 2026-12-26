@@ -528,19 +528,19 @@ not yet checked against the DCAT text.
 ## 9. The study directory and the command (Proposed Dec 25; Claude's choices)
 
 Jane (Dec 25): the stages can be run one at a time. Jane (Dec 26): for the
-demo, also one command per example that chains the notebook run and the
+demo, also one command per example that chains the script run and the
 stages and prints the report (`epiform run`).
 A study is a directory; commands run inside it (Decided, Dec 10).
 
 | Stage | Command | Reads | Writes |
 | --- | --- | --- | --- |
 | fetch | `epiform fetch` | core's trusted files | `data/<file>`, kept only with the published checksum |
-| run | `python notebooks/<notebook>.py` | `data/` | `staging/<run>.jsonld` |
+| run | `python scripts/<script>.py` | `data/` | `staging/<run>.jsonld` |
 | integrate | `epiform integrate <run>` | the record | `.epiform/store` |
 | generate | `epiform generate <run>` | the record | `lean/<run>/Study_<id>.lean` |
 | verify | `epiform verify <run>` | the generated file, the proof file if present | `certificates/<run>/certificate.json`, `certificates/<run>/lean_output.txt` |
 | show | `epiform show <run>` | `certificates/<run>/certificate.json` | nothing; prints the report |
-| all of run to verify | `epiform run <notebook>` | the notebook, `data/` | everything the run, integrate, generate and verify stages write |
+| all of run to verify | `epiform run <script>` | the script, `data/` | everything the run, integrate, generate and verify stages write |
 
 * Lean files sit in one folder per run, so two runs of one study do not
   collide. The proof file is `lean/<run>/Study_<id>_Proof.lean`; no command
@@ -553,7 +553,7 @@ A study is a directory; commands run inside it (Decided, Dec 10).
   is computed from the certificate alone and adds nothing to it. Colour is
   used only when writing to a terminal, and never with `--no-color` or
   `NO_COLOR` set. Its last line states the verdict.
-* `epiform run <notebook>` runs the script as its own Python process in the
+* `epiform run <script>` runs the script as its own Python process in the
   study directory, takes the run's name from the one new finished record in
   `staging/`, then does integrate, generate and verify for it. It stops at
   the first stage that cannot run. Before each of its four steps it prints
