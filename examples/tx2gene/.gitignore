@@ -1,0 +1,4 @@
+# What the stages write. The proof files under lean/ are kept in git.
+staging/
+certificates/
+lean/*/Study_tx2gene_demo.lean

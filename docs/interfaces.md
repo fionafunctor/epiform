@@ -525,8 +525,49 @@ the demo checks membership in release 19. The two SPDX checksum property
 names (`spdx:algorithm`, `spdx:checksumValue`) are written from memory and
 not yet checked against the DCAT text.
 
-## 9. What is not in this document yet
+## 9. The study directory and the command (Proposed Dec 25; Claude's choices)
 
-* The study directory layout (staging folder, data folder, where the Lean
-  files and the certificate are written).
-* The command-line interface.
+Jane (Dec 25): the stages can be run one at a time. Jane (Dec 26): for the
+demo, also one command per example that chains the script run and the
+stages and prints the report (`epiform run`).
+A study is a directory; commands run inside it (Decided, Dec 10).
+
+| Stage | Command | Reads | Writes |
+| --- | --- | --- | --- |
+| fetch | `epiform fetch` | core's trusted files | `data/<file>`, kept only with the published checksum |
+| run | `python scripts/<script>.py` | `data/` | `staging/<run>.jsonld` |
+| integrate | `epiform integrate <run>` | the record | `.epiform/store` |
+| generate | `epiform generate <run>` | the record | `lean/<run>/Study_<id>.lean` |
+| verify | `epiform verify <run>` | the generated file, the proof file if present | `certificates/<run>/certificate.json`, `certificates/<run>/lean_output.txt` |
+| show | `epiform show <run>` | `certificates/<run>/certificate.json` | nothing; prints the report |
+| all of run to verify | `epiform run <script>` | the script, `data/` | everything the run, integrate, generate and verify stages write |
+
+* Lean files sit in one folder per run, so two runs of one study do not
+  collide. The proof file is `lean/<run>/Study_<id>_Proof.lean`; no command
+  writes or changes it.
+* `verify` checks against the nearest `lean/` package above the study
+  directory, or `--lean-dir`. It exits 0 whatever the verdict and prints it.
+* `verify` and `show` print a report of the certificate (Jane, Dec 26:
+  readable console output "similar to what you would see from something like
+  pytest", passing checks green and failed red, hashes shortened). The report
+  is computed from the certificate alone and adds nothing to it. Colour is
+  used only when writing to a terminal, and never with `--no-color` or
+  `NO_COLOR` set. Its last line states the verdict.
+* `epiform run <script>` runs the script as its own Python process in the
+  study directory, takes the run's name from the one new finished record in
+  `staging/`, then does integrate, generate and verify for it. It stops at
+  the first stage that cannot run. Before each of its four steps it prints
+  a line saying what it is doing (`[2/4] integrate: ...`), with a blank line
+  between steps; the report comes last. It does not fetch data and does not
+  delete an earlier record: a run name can still be used once.
+* A command exits 1 with a one-line reason when its input is missing.
+* `verify` writes no certificate when Lean could not run the check at all
+  (Lean missing, or the Lean package not built so the generated file's
+  imports fail). It exits 1 and says so. A certificate is only ever about a
+  check Lean actually made. (Dec 25, after the first run on the maintainer's
+  machine.)
+* `integrate` is not required by the later stages (the store is not read).
+
+**Open.** A single command for all stages. What `generate` does with a proof
+file that no longer matches. Whether `verify` should refuse a record that was
+not integrated.

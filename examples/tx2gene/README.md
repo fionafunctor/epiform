@@ -5,17 +5,14 @@ an invented quant table.
 
 ## Input files
 
-The inputs live in `data/`, which is not in git. From the repository root:
+The inputs live in `data/`, which is not in git. From this folder:
 
-    mkdir -p examples/tx2gene/data
-    cd examples/tx2gene/data
-    base=https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human
-    curl --retry 5 --retry-delay 10 -O $base/release_38/gencode.v38.annotation.gtf.gz
-    curl --retry 5 --retry-delay 10 -O $base/release_19/gencode.v19.annotation.gtf.gz
-    cd ../../..
-    uv run python examples/tx2gene/make_quant.py
+    uv run epiform fetch
+    uv run python make_quant.py
 
-The server throttles, hence the retries. Expected SHA-256 checksums:
+`fetch` downloads the two GENCODE files core lists and keeps each only if it
+has the published checksum; the server throttles, so it retries. Expected
+SHA-256 checksums:
 
 | File | SHA-256 |
 | --- | --- |
@@ -31,3 +28,16 @@ different.
 `golden/a1`, `golden/a2` and `golden/a3` hold, for each case, the notebook,
 the run record, the Lean files and the certificate that Epiform must
 reproduce. See each folder's README.
+
+## Running the study
+
+See "Running the demo" in the repository's README. The folders:
+
+| Folder | Holds | In git |
+| --- | --- | --- |
+| `scripts/` | the three scripts (the same text as the golden ones) | yes |
+| `data/` | input files | no |
+| `staging/` | run records, written by the scripts | no |
+| `lean/<run>/` | the generated Lean file (not in git) and the proof file (in git) | partly |
+| `certificates/<run>/` | `certificate.json` and `lean_output.txt` | no |
+| `.epiform/` | the study's store | no |
