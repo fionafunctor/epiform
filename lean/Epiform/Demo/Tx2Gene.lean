@@ -2,7 +2,7 @@ import Epiform.Domain.Rna.Tpm
 import Epiform.Source.Gencode.Gtf
 
 /-!
-# Demo: transcript TPM to gene TPM (spec cases A1, A2, A3, A5)
+# Demo: transcript TPM to gene TPM (spec cases A1, A2, A3, A4, A5)
 
 Written by hand, in the shape the generator is meant to produce:
 * a pipeline *definition* whose type Lean works out (no proofs),
@@ -60,6 +60,25 @@ theorem a2_contingent (quant : TxQuant W) (gtf : G.Gtf 38) :
   dsimp only [Table.den]
   exact KnownWrong.mean_txTPM_eq_geneTPM_iff W _ (G.geneOf 38) s γ
     (fun _ _ => trivial) ⟨t, (Prod.mk.inj hk).2⟩
+
+/-! ## A4: log (1 + TPM) before the sum -/
+
+/-- As A1, with `log (1 + ·)` applied to the transcript TPMs first. The values
+are real numbers from that step on. -/
+def a4 (quant : TxQuant W) (gtf : G.Gtf 38) :=
+  ((quant.mapValues fun v => Real.log (1 + (v : ℝ))).leftJoin Prod.snd gtf.transcripts).groupSum
+    (fun k v => (k.1, v.2)) Prod.fst
+
+/-- **A4 is contingent, with a reason.** The summed values equal
+`log (1 + gene-level TPM)` exactly at the (sample, gene) pairs where at most
+one transcript of the gene has a nonzero TPM. -/
+theorem a4_contingent (quant : TxQuant W) (gtf : G.Gtf 38) :
+    Characterizes (a4 G W quant gtf).dom (a4 G W quant gtf).den
+      (fun p => Real.log (1 + (W.geneTPM (G.geneOf 38) p : ℝ)))
+      (fun p => Set.ncard {t | G.geneOf 38 t = p.2 ∧ W.txTPM (p.1, t) ≠ 0} ≤ 1) := by
+  rintro ⟨s, γ⟩ -
+  dsimp only [Table.den]
+  exact KnownWrong.sum_log1p_txTPM_eq_log1p_geneTPM_iff W _ (G.geneOf 38) s γ fun _ _ => trivial
 
 /-! ## A5: keep only genes with some property, then sum -/
 
