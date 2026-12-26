@@ -99,7 +99,7 @@ def _call(op: nodes.Operation) -> str:
 
 
 @dataclass(frozen=True)
-class _Reading:
+class Reading:
     """A record and its core, indexed by identifier. Nothing here changes."""
 
     core: kb_core.Core
@@ -110,8 +110,8 @@ class _Reading:
     assumptions: dict[str, kb_core.Assumption]
 
     @staticmethod
-    def of(record: Record, core: kb_core.Core) -> "_Reading":
-        return _Reading(
+    def of(record: Record, core: kb_core.Core) -> "Reading":
+        return Reading(
             core,
             {n.iri: n for n in record.nodes if isinstance(n, nodes.Table)},
             {n.iri: n for n in record.nodes if isinstance(n, nodes.Operation)},
@@ -301,6 +301,78 @@ def lean_identifier(study: str) -> str:
     return re.sub(r"[^A-Za-z0-9_]", "_", study)
 
 
+@dataclass(frozen=True)
+class Outline:
+    """What a record's Lean file is made of, before any text is written.
+
+    Attributes
+    ----------
+    record : Record
+        The record.
+    reading : Reading
+        The record and its core, indexed.
+    claim : nodes.Claim
+        The one claim.
+    meaning : nodes.Meaning
+        The claimed meaning.
+    kind : kb_core.MeaningKind
+        The claimed meaning's kind.
+    definitions : tuple of Definition
+        The tables the claim depends on, in the record's order.
+    namespace : str
+        The Lean namespace of the study's files, for example
+        ``"Study.tx2gene_demo"``.
+    """
+
+    record: Record
+    reading: Reading
+    claim: nodes.Claim
+    meaning: nodes.Meaning
+    kind: kb_core.MeaningKind
+    definitions: tuple[Definition, ...]
+    namespace: str
+
+
+def outline(record: Record) -> Outline:
+    """Work out which definitions and which goal a record's Lean file holds.
+
+    The generator and the certificate writer both start here, so they agree
+    on names.
+
+    Parameters
+    ----------
+    record : Record
+        A run record, read back with ``from_jsonld``.
+
+    Returns
+    -------
+    Outline
+        The claim, its meaning and the definitions it depends on.
+
+    Raises
+    ------
+    GenerationError
+        If the record has no claim or more than one, holds a step with no
+        Lean translation, or has two steps of one kind.
+    """
+    core = kb_core.read_core(record.run.core.rsplit(":", 1)[-1])
+    reading = Reading.of(record, core)
+    claims = [n for n in record.nodes if isinstance(n, nodes.Claim)]
+    if len(claims) != 1:
+        raise GenerationError(f"the record has {len(claims)} claims; exactly one is covered")
+    (claim,) = claims
+    meaning = reading.meanings.get(claim.meaning)
+    if meaning is None:
+        raise GenerationError("the claim's meaning is not in the record")
+    needed = reading.ancestors(claim.table)
+    definitions = tuple(reading.build(n.iri) for n in record.nodes
+                        if isinstance(n, nodes.Table) and n.iri in needed)
+    if len({d.name for d in definitions}) != len(definitions):
+        raise GenerationError("two steps of one kind would get the same name")
+    return Outline(record, reading, claim, meaning, reading.kind(meaning), definitions,
+                   "Study." + lean_identifier(record.run.study))
+
+
 def generate_lean(record_jsonld: str) -> str:
     """Write the generated Lean file for a run record.
 
@@ -326,25 +398,10 @@ def generate_lean(record_jsonld: str) -> str:
         If the record has no claim or more than one, or holds a step with no
         Lean translation.
     """
-    record = from_jsonld(record_jsonld)
-    core = kb_core.read_core(record.run.core.rsplit(":", 1)[-1])
-    builder = _Reading.of(record, core)
-    claims = [n for n in record.nodes if isinstance(n, nodes.Claim)]
-    if len(claims) != 1:
-        raise GenerationError(f"the record has {len(claims)} claims; exactly one is covered")
-    (claim,) = claims
+    plan = outline(from_jsonld(record_jsonld))
+    record, builder, claim, definitions = plan.record, plan.reading, plan.claim, plan.definitions
     output = builder.build(claim.table)
-    goal_meaning = builder.meanings.get(claim.meaning)
-    if goal_meaning is None:
-        raise GenerationError("the claim's meaning is not in the record")
-    goal_kind = builder.kind(goal_meaning)
-
-    # Definitions in the record's order; only the ones the claim depends on.
-    needed = builder.ancestors(claim.table)
-    definitions = [builder.build(n.iri) for n in record.nodes
-                   if isinstance(n, nodes.Table) and n.iri in needed]
-    if len({d.name for d in definitions}) != len(definitions):
-        raise GenerationError("two steps of one kind would get the same name")
+    goal_meaning, goal_kind = plan.meaning, plan.kind
     used = frozenset().union(
         *(d.assumes for d in definitions),
         builder.assumed(goal_kind.lean_assumes, goal_meaning.release))

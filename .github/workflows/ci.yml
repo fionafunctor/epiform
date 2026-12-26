@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   python:
-    name: Python (mypy, pytest, Lean layer rule)
+    name: Python (mypy, pytest with Lean, Lean layer rule)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +43,12 @@ jobs:
           uv run python examples/tx2gene/make_quant.py
       - name: Verify input data
         run: sha256sum --check .github/data.sha256
+
+      # The verify tests run Lean against the built package.
+      - name: Build the Lean package
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
 
       - run: uv run mypy
       - run: uv run pytest

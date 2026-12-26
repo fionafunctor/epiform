@@ -360,7 +360,7 @@ claimed output:
 | `table`, `claim` | IRIs in the run record. |
 | `verdict` | `certified` in A1. |
 | `meaning` | The claimed meaning. |
-| `rows_covered` | `of`: the Lean expression for the output's domain. `lean`: that predicate as Lean prints it. (Decided: the Lean predicate only, for the demo.) |
+| `rows_covered` | `of`: the Lean expression for the output's domain. `lean`: that predicate as Lean prints it, with projections of explicit pairs reduced. (Decided: the Lean predicate only, for the demo. Jane, Dec 24: Lean prints it; it is part of what the Lean check reports.) |
 | `proved` | Goal, proof, the labelled meaning theorems the proof uses (`meaning_theorems`, a list that may be empty), the axioms it depends on, and the SHA-256 of both Lean files. |
 | `checked_at_run_time` | Each check with its statement, result and count. A check on a join carries `used_in_proof`; checks appear even when the proof does not use them. (Decided.) A check made when a meaning was attached carries `licenses`: the load guarantee in the generated file that is written only because the check passed. (Proposed Dec 20.) |
 | `assumed` | Load guarantees with identification tier, the user-declared meaning of the values, and the standing measurement assumption. (Reviewed by the maintainer.) Release and completeness are no longer assumed: they are checked when the meaning is attached. (Dec 20.) |
@@ -374,6 +374,24 @@ library theorems carrying those labels that the proof uses, following helper
 lemmas and stopping at a labelled theorem. Nothing is read from comments. The
 lists explain a verdict; they do not justify it. Who wrote a proof is not on
 the demo's certificates.
+
+**How the verify step works** (Dec 24; the choices marked so are Claude's,
+not yet confirmed by Jane). `check_lean` compiles the generated file, then
+the proof file, in a scratch folder, then runs an inspection program
+(`python/epiform/verify/Inspect.lean.template`) that prints, as JSON, each
+theorem's shape, labelled theorems and axioms, the rows covered per goal, and
+any axiom the proof file declares. A proof file is rejected when it does not
+compile (restating a goal fails this way, since the name is taken), declares
+an axiom, or has a theorem resting on `sorry`. *Choice:* other axioms are
+listed on the certificate and do not reject the file. *Choice:* a rejected
+proof file gives `undetermined`, with no entry explaining why.
+`build_certificate` takes facts about proofs from that report, facts about
+checks and files from the record, and guarantee wording from core. *Choice:*
+the sentence for each run-time check is a template in
+`python/epiform/verify/certificate.py`. A `failure` entry's `left` and
+`right` are filled only when both join inputs are loaded tables whose key
+column draws from an ID system, and `reason` is `release-mismatch` only when
+their releases differ; otherwise it is `type-error`.
 
 **Verdicts** (spec M9, as amended Dec 19): `certified`, `contingent`,
 `falsified`, `undetermined`. A generated file that does not type-check gives
@@ -432,6 +450,7 @@ run record's `identifiedAs` already points to).
 | `loadGuarantee` | "one transcript row for every release 38 transcript, each with its gene" | certificate (`assumed`) |
 | `leanType` | `G.Gtf 38` | generator |
 | `shortName` | "GENCODE 38 annotation GTF" | generator: the definition's comment |
+| `fullName` | "GENCODE release 38 annotation GTF" | certificate (`assumed`) |
 | `leanAssumes` | the assumption `gencode` (below) | generator |
 
 A second subject per covered way of loading it:
@@ -459,7 +478,7 @@ Subject: `urn:epiform:core:v1:idset:gencode-38-transcript-ids`.
 | `fingerprint` | SHA-256 of the sorted IDs joined by newlines | loader: the elements read are the ones onboarding saw |
 | `leanType` | `G.TxId 38` | generator |
 
-The ID system's own entry (`urn:epiform:core:v1:idsystem:gencode-transcript`, type `IdSystem`) has a `title`, the term it `identifies`, and `idsCarryVersion` (`true` here). The loader makes the `ids-carry-version` check only for columns whose system says so. *(Proposed Dec 21 with the loaders; `idsCarryVersion` is new.)*
+The ID system's own entry (`urn:epiform:core:v1:idsystem:gencode-transcript`, type `IdSystem`) has a `title`, the term it `identifies`, `idsCarryVersion` (`true` here), `leanType` (`G.TxId {release}`, for a certificate's failure entry) and `memberName` ("GENCODE release {release} transcript ID", for check sentences; both added Dec 24). The loader makes the `ids-carry-version` check only for columns whose system says so. *(Proposed Dec 21 with the loaders; `idsCarryVersion` is new.)*
 
 ### A meaning kind: `TxQuant`
 
@@ -475,6 +494,7 @@ Subject: `urn:epiform:core:v1:kind:TxQuant`.
 | `leanBinder` | `quant` | generator: the hypothesis name when a table is loaded with this kind. Kinds without one cannot be loaded by declaration. |
 | `leanAssumes` | the assumption `rna-molecules` | generator |
 | `guarantee` | "column {value} is the TPM of transcript {transcript} in sample {sample}" | certificate (`assumed`) |
+| `holds` | "transcript-level TPM" | certificate (`assumed`): what a file with this meaning holds |
 
 `GeneQuant` and `GencodeTranscriptToGene` have entries of the same shape.
 `GeneQuant`'s Lean side is the goal `W.geneTPM (G.geneOf {release})`.

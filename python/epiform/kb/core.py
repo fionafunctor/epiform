@@ -74,6 +74,7 @@ class TrustedDataset:
     lean_type: str
     short_name: str
     lean_assumes: tuple[str, ...]
+    full_name: str
 
 
 @dataclass(frozen=True)
@@ -128,11 +129,19 @@ class IdSystem:
         Whether every ID of the system carries a version, as in
         ``"ENST00000456328.2"``. Values without one are then rejected at
         load (spec P8).
+    lean_type : str
+        The Lean type of the system's IDs, with ``{release}`` where the
+        release goes, for example ``"G.TxId {release}"``.
+    member_name : str
+        What one ID is called on a certificate, for example
+        ``"GENCODE release {release} transcript ID"``.
     """
 
     iri: str
     title: str
     ids_carry_version: bool
+    lean_type: str
+    member_name: str
 
 
 @dataclass(frozen=True)
@@ -224,6 +233,10 @@ class MeaningKind:
         The name of the hypothesis for a table loaded with this kind, for
         example ``"quant"``. ``None`` for a kind that is not attached at
         load.
+    holds : str or None
+        What a file with this meaning holds, for a certificate, for example
+        ``"transcript-level TPM"``. ``None`` for a kind that is not attached
+        at load.
     """
 
     iri: str
@@ -234,6 +247,7 @@ class MeaningKind:
     guarantee: str
     lean_assumes: tuple[str, ...]
     lean_binder: str | None
+    holds: str | None
 
 
 @dataclass(frozen=True)
@@ -491,6 +505,7 @@ def parse_core(nquads: str, iri: str) -> Core:
             lean_type=one(d, EF + "leanType"),
             short_name=one(d, EF + "shortName"),
             lean_assumes=values(d, EF + "leanAssumes"),
+            full_name=one(d, EF + "fullName"),
         )
 
     def roles_of(text: str) -> tuple[tuple[str, str], ...]:
@@ -516,6 +531,8 @@ def parse_core(nquads: str, iri: str) -> Core:
             iri=s,
             title=one(s, DCTERMS + "title"),
             ids_carry_version=one(s, EF + "idsCarryVersion") == "true",
+            lean_type=one(s, EF + "leanType"),
+            member_name=one(s, EF + "memberName"),
         )
 
     def ids(s: str) -> IdSet:
@@ -549,6 +566,7 @@ def parse_core(nquads: str, iri: str) -> Core:
             guarantee=one(k, EF + "guarantee"),
             lean_assumes=values(k, EF + "leanAssumes"),
             lean_binder=maybe(k, EF + "leanBinder"),
+            holds=maybe(k, EF + "holds"),
         )
 
     def assumption(a: str) -> Assumption:

@@ -4,11 +4,21 @@ import json
 
 import pytest
 
-from epiform.verify import LeanOutcome, ProvedStatement, build_certificate
+from epiform.verify import LeanOutcome, ProvedStatement, RowsCovered, build_certificate
 
 from .conftest import CASES, GOLDEN, golden_text
 
 STANDARD = ("Classical.choice", "Quot.sound", "propext")
+ROWS = (
+    RowsCovered(
+        goal="Study.tx2gene_demo.Goal_claim",
+        of="(Study.tx2gene_demo.t_group G W quant gtf).dom",
+        lean=(
+            "fun (k' : Sample × G.GeneId 38) => ∃ (k : Sample × G.TxId 38),"
+            " True ∧ (k.1, G.geneOf 38 k.2) = k'"
+        ),
+    ),
+)
 OUTCOMES = {
     "a1": LeanOutcome(
         ok=True,
@@ -25,6 +35,7 @@ OUTCOMES = {
             ),
         ),
         failed_definition=None,
+        rows_covered=ROWS,
     ),
     "a2": LeanOutcome(
         ok=True,
@@ -44,12 +55,14 @@ OUTCOMES = {
             ),
         ),
         failed_definition=None,
+        rows_covered=ROWS,
     ),
     "a3": LeanOutcome(
         ok=False,
         output=(GOLDEN / "a3" / "lean_output.txt").read_text(encoding="utf-8"),
         statements=(),
         failed_definition="t_join",
+        rows_covered=(),
     ),
 }
 
