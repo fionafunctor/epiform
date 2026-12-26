@@ -97,6 +97,21 @@
 <urn:epiform:core:v1:kind:GeneQuant> <urn:epiform:vocab:leanAssumes> <urn:epiform:core:v1:assumption:rna-molecules> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:GeneQuant> <urn:epiform:vocab:leanName> "W.geneTPM (G.geneOf {release})" <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:GeneQuant> <urn:epiform:vocab:valueRole> <urn:epiform:core:v1:kind:GeneQuant:role:value> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:Log1pGeneQuant:role:gene> <urn:epiform:vocab:position> "1"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:Log1pGeneQuant:role:gene> <urn:epiform:vocab:roleName> "gene" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:Log1pGeneQuant:role:sample> <urn:epiform:vocab:position> "0"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:Log1pGeneQuant:role:sample> <urn:epiform:vocab:roleName> "sample" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:Log1pGeneQuant:role:value> <urn:epiform:vocab:position> "0"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:Log1pGeneQuant:role:value> <urn:epiform:vocab:roleName> "value" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:Log1pGeneQuant> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:epiform:vocab:MeaningKind> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:Log1pGeneQuant> <urn:epiform:vocab:guarantee> "column {value} is log(1 + TPM) of gene {gene} in sample {sample}" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:Log1pGeneQuant> <urn:epiform:vocab:keyRole> <urn:epiform:core:v1:kind:Log1pGeneQuant:role:gene> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:Log1pGeneQuant> <urn:epiform:vocab:keyRole> <urn:epiform:core:v1:kind:Log1pGeneQuant:role:sample> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:Log1pGeneQuant> <urn:epiform:vocab:kindName> "Log1pGeneQuant" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:Log1pGeneQuant> <urn:epiform:vocab:leanAssumes> <urn:epiform:core:v1:assumption:gencode> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:Log1pGeneQuant> <urn:epiform:vocab:leanAssumes> <urn:epiform:core:v1:assumption:rna-molecules> <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:Log1pGeneQuant> <urn:epiform:vocab:leanName> "fun p => Real.log (1 + (W.geneTPM (G.geneOf {release}) p : ℝ))" <urn:epiform:core:v1> .
+<urn:epiform:core:v1:kind:Log1pGeneQuant> <urn:epiform:vocab:valueRole> <urn:epiform:core:v1:kind:Log1pGeneQuant:role:value> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:TxQuant:role:sample> <urn:epiform:vocab:position> "0"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:TxQuant:role:sample> <urn:epiform:vocab:roleName> "sample" <urn:epiform:core:v1> .
 <urn:epiform:core:v1:kind:TxQuant:role:transcript> <urn:epiform:vocab:drawsFrom> <urn:epiform:core:v1:idsystem:gencode-transcript> <urn:epiform:core:v1> .

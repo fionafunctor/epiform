@@ -1,4 +1,5 @@
-"""The covered steps on a table: join, group-by with an aggregation, claim.
+"""The covered steps on a table: join, group-by with an aggregation, a column
+rewrite, claim.
 
 Pure functions. Each takes tables as they stand and gives the new table with
 the nodes that record the step. A step outside the rules raises and records
@@ -175,8 +176,8 @@ def claim(
     return (nodes.Claim(run, table.table.iri, node.iri), node)
 
 
-def with_columns(table: Outcome, exprs: Sequence[pl.Expr]) -> Outcome:
-    """Refuse to rewrite columns: no rewriting step is covered yet.
+def with_columns(run: str, table: Outcome, exprs: Sequence[pl.Expr]) -> Outcome:
+    """Rewrite one value column in place by a covered function.
 
     An expression that reads an ID column and does more than pass it
     through is an undeclared operation on an ID column (spec P9); that is
@@ -184,21 +185,42 @@ def with_columns(table: Outcome, exprs: Sequence[pl.Expr]) -> Outcome:
 
     Parameters
     ----------
+    run : str
+        The run's identifier.
     table : Outcome
         The table.
     exprs : sequence of pl.Expr
-        The expressions, for example
-        ``[pl.col("tx_id").str.replace(r"\\.\\d+$", "")]``.
+        Exactly one expression: ``pl.col(c).log1p()`` for a value column
+        ``c``, for example ``[pl.col("tpm").log1p()]``.
+
+    Returns
+    -------
+    Outcome
+        The table with that column rewritten; keys, rows and the other
+        columns are as before. Its record is the operation and the table.
 
     Raises
     ------
     UndeclaredIdOperationError
         If an expression rewrites an ID column.
     UncoveredOperationError
-        Otherwise.
+        If there is not exactly one expression, it is not a covered
+        rewrite (see `reduce.rewrite`), or its column is not a value column.
     """
     for expr in exprs:
         for column in reduce.rewritten_columns(expr):
             if column in table.shape.ids:
                 raise UndeclaredIdOperationError(column)
-    raise UncoveredOperationError("with_columns is not covered")
+    if len(exprs) != 1:
+        raise UncoveredOperationError("with_columns with exactly one expression is covered")
+    reduced = reduce.rewrite(exprs[0])
+    if reduced.column not in shapes.leaves(table.shape.value):
+        raise UncoveredOperationError(f"{reduced.column} is not a value column")
+    params = ids.canonical({"exprs": [{
+        "output": reduced.output, "function": reduced.function, "column": reduced.column}]})
+    operation = nodes.Operation(
+        run, "with_columns", params, (("table", table.table.iri),),
+        polars_expr=ids.canonical([reduced.tree]))
+    data = table.data.with_columns(exprs[0])
+    result = nodes.Table(operation.hash, _columns(data))
+    return Outcome(data, result, table.shape, (operation, result))
