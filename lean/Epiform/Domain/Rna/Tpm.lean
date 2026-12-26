@@ -62,6 +62,18 @@ theorem KnownWrong.mean_txTPM_eq_geneTPM_iff {Sample Tx Gene : Type} [Fintype Tx
     ↔ (Set.ncard {t | g t = γ} = 1 ∨ W.geneTPM g (s, γ) = 0) :=
   KnownWrong.mean_abundance_eq_groupedAbundance_iff W P g s γ hP hne
 
+/-- **Adding up `log (1 + TPM)` over a gene's transcripts is not
+`log (1 + the gene's TPM)`**, except when at most one transcript of the gene
+has a nonzero TPM in the sample. -/
+@[known_wrong]
+theorem KnownWrong.sum_log1p_txTPM_eq_log1p_geneTPM_iff {Sample Tx Gene : Type} [Fintype Tx]
+    (W : RnaMolecules Sample Tx) (P : Sample × Tx → Prop) (g : Tx → Gene)
+    (s : Sample) (γ : Gene) (hP : ∀ t, g t = γ → P (s, t)) :
+    ∑ᶠ k ∈ {k : Sample × Tx | P k ∧ (k.1, g k.2) = (s, γ)}, Real.log (1 + (W.txTPM k : ℝ))
+      = Real.log (1 + (W.geneTPM g (s, γ) : ℝ))
+    ↔ Set.ncard {t | g t = γ ∧ W.txTPM (s, t) ≠ 0} ≤ 1 :=
+  KnownWrong.sum_log1p_abundance_eq_log1p_groupedAbundance_iff W P g s γ hP
+
 /-- **Load guarantee for a transcript-level quantification table.** It has a
 row for every (sample, transcript) pair, and its values stand for `txTPM`. -/
 abbrev TxQuant {Sample Tx : Type} (W : RnaMolecules Sample Tx) : Type :=
