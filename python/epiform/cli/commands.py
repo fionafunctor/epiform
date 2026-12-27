@@ -285,8 +285,8 @@ def verify(study_dir: Path, name: str, lean_dir: Path, proof_file: Path | None =
     proof_file : Path, optional
         The proof file to check, for example
         ``lean/a1-good/Study_tx2gene_demo_Proof.lean``; a relative path is
-        taken from the study directory. Default: the file
-        ``Study_<id>_Proof.lean`` beside the generated file, if there is one.
+        taken from the study directory. Default: no proof file. No file is
+        looked for: a proof is checked only when it is named here.
 
     Returns
     -------
@@ -308,8 +308,7 @@ def verify(study_dir: Path, name: str, lean_dir: Path, proof_file: Path | None =
         raise StageError(f"{folder} has no generated Lean file; run generate first")
     generated = generated_files[0].read_text(encoding="utf-8")
     if proof_file is None:
-        beside = folder / f"{generated_files[0].stem}_Proof.lean"
-        proof_path = beside if beside.exists() else None
+        proof_path = None
     else:
         proof_path = proof_file if proof_file.is_absolute() else study_dir / proof_file
         if not proof_path.is_file():

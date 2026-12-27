@@ -49,9 +49,9 @@ uv run epiform verify a1-good --proof lean/a1-good/Study_tx2gene_demo_Proof.lean
                                        # runs Lean on both files; writes certificates/a1-good/certificate.json
 ```
 
-No Epiform command writes a proof. `verify` only checks the proof file it is given (without `--proof` it looks for `Study_<id>_Proof.lean` beside the generated file). Run with no proof file, `verify` is a first check worth making before a proof is written: if Lean rejects the generated file the verdict is `failed` and no proof can help, and `generate` says to make this check. With no proof file and a generated file Lean accepts, the verdict is `undetermined`, and `verify` says that a proof file has to be written: nothing is certified.
+No Epiform command writes a proof. `verify` only checks the proof file it is given (it never looks for one: without `--proof`, no proof is checked). Run with no proof file, `verify` is a first check worth making before a proof is written: if Lean rejects the generated file the verdict is `failed` and no proof can help, and `generate` says to make this check. With no proof file and a generated file Lean accepts, the verdict is `undetermined`, and `verify` says that a proof file has to be written: nothing is certified.
 
-The last four commands also exist as one, for convenience: `uv run epiform run scripts/a1_good.py`. It uses the proof file beside the generated file, or the one given with `--proof`.
+The last four commands also exist as one, for convenience: `uv run epiform run scripts/a1_good.py --proof lean/a1-good/Study_tx2gene_demo_Proof.lean`. Without `--proof` it checks no proof.
 
 `verify` prints a report of the certificate (what Lean proved, what was checked on the data, what is assumed) ending in `verdict: certified`. `uv run epiform show a1-good` prints it again. All four scripts claim the same thing, `log1p` of gene-level TPM. The others go the same way:
 

@@ -64,8 +64,8 @@ def parser() -> argparse.ArgumentParser:
             help="the built Lean package (default: the nearest lean/ folder above the study)")
         stages.choices[name].add_argument(
             "--proof", type=Path, default=None,
-            help="the proof file to check, written beforehand (default: the file "
-                 "Study_<id>_Proof.lean beside the generated file, if there is one)")
+            help="the proof file to check, written beforehand (default: none; "
+                 "no proof file is looked for)")
     top.add_argument("--no-color", action="store_true",
                      help="plain text, also when writing to a terminal")
     return top
