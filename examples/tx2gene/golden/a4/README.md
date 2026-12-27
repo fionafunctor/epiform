@@ -6,9 +6,10 @@ proof file were, and the record, the generated Lean file and the certificate
 are what Epiform's code produced from them. `node_ids.py` re-derives the
 record's IDs independently of that code. Tied to Polars 2.2.0.
 
-The notebook is A1's with `quant.with_columns(pl.col("tpm").log1p())` before
-the join, and the claim is "log1p of gene-level TPM" (`Log1pGeneQuant`). The
-two loads have the same IDs as in A1; everything from the rewrite on differs.
+The notebook is A1's with the `log1p` step moved: A1 takes `log1p` of the
+summed values, A4 takes it of the transcript values before the join. The claim
+is the same, "log1p of gene-level TPM" (`Log1pGeneQuant`). The two loads have
+the same IDs as in A1; everything from the rewrite on differs.
 
 | File | What it is |
 | --- | --- |

@@ -1,9 +1,13 @@
 # Golden files for case A3 (annotation from GENCODE 19, quant from GENCODE 38)
 
-**Status: golden (reviewed and approved by Jane, 2026-12-19).** Written by
-hand; no Epiform code produced these files. Change them only with the
-maintainer's approval. Tied to Polars 2.2.0 and, for `lean_output.txt`, to the
-pinned Lean toolchain.
+**Status: changed on Dec 26, 2026 at the maintainer's request; awaiting her
+review.** The earlier version (approved Dec 18 and 19) had gene-level TPM as
+its goal. All four cases now share one goal, log1p of gene-level TPM, so this
+notebook gained a last step, `with_columns(pl.col("tpm").log1p())`, and claims
+`Log1pGeneQuant`. The notebook and the proof file were edited by hand; the
+record, the generated Lean file and the certificate are what Epiform's code
+produced from them. `node_ids.py` re-derives the record's IDs independently.
+Tied to Polars 2.2.0 and, for `lean_output.txt`, to the pinned Lean toolchain. Change them only with the maintainer's approval.
 
 The notebook is A1's with the release 19 GTF.
 

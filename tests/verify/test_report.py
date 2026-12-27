@@ -33,7 +33,7 @@ def test_a_contingent_run_shows_the_condition_as_lean_printed_it() -> None:
     text = render(certificate("a2"), width=400)
     assert "CONDITIONAL" in text and "PROVED " not in text
     assert "{t | G.geneOf 38 t = p.2}.ncard = 1 ∨ W.geneTPM (G.geneOf 38) p = 0" in text
-    assert "Epiform.KnownWrong.mean_txTPM_eq_geneTPM_iff" in text
+    assert "Epiform.KnownWrong.log1p_mean_txTPM_eq_log1p_geneTPM_iff" in text
 
 
 def test_a_failed_run_names_the_definition_both_types_and_the_failed_check() -> None:
@@ -56,7 +56,7 @@ def test_every_statement_of_the_certificate_is_in_the_report() -> None:
 
 def test_long_hashes_are_shortened_and_plain_text_has_no_escape_codes() -> None:
     text = render(certificate("a1"))
-    assert "d9745a07" in text and "d9745a07d1dca24c" not in text
+    assert "43bd4091" in text and "43bd40915f7ab86d" not in text
     assert "\x1b" not in text
 
 

@@ -40,7 +40,7 @@ def main() -> None:
         "complete": True,
     })
     m_genequant = iri("meaning", {
-        "kind": "GeneQuant", "release": 38,
+        "kind": "Log1pGeneQuant", "release": 38,
         "roles": {"sample": "sample", "gene": "gene_id", "value": "tpm"},
     })
 
@@ -74,10 +74,15 @@ def main() -> None:
         },
         "inputs": {"table": f"urn:epiform:table:{join}"},
     })
+    log1p = digest({
+        "op": "with_columns",
+        "params": {"exprs": [{"output": "tpm", "function": "log1p", "column": "tpm"}]},
+        "inputs": {"table": f"urn:epiform:table:{group}"},
+    })
 
     # A table takes the hash of the operation that made it.
     ids["LOAD-GTF"], ids["LOAD-PARQUET"] = load_gtf, load_parquet
-    ids["JOIN"], ids["GROUP"] = join, group
+    ids["JOIN"], ids["GROUP"], ids["LOG1P"] = join, group, log1p
     ids["TX2GENE"] = m_tx2gene.rsplit(":", 1)[1]
     ids["TXQUANT"] = m_txquant.rsplit(":", 1)[1]
     ids["GENEQUANT"] = m_genequant.rsplit(":", 1)[1]
@@ -92,7 +97,7 @@ def main() -> None:
     ids["P20-COMPLETE"] = check(load_parquet, "rows-complete", {"columns": ["sample", "tx_id"]})
     ids["P2-JOIN"] = check(join, "right-key-unique-and-non-null", {})
     ids["P3-JOIN"] = check(join, "left-keys-found-in-right", {})
-    ids["CLAIM"] = digest({"table": f"urn:epiform:table:{group}", "meaning": m_genequant})
+    ids["CLAIM"] = digest({"table": f"urn:epiform:table:{log1p}", "meaning": m_genequant})
 
     for name, value in ids.items():
         print(name, value)

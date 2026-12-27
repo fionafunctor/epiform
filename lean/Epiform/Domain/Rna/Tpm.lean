@@ -62,6 +62,19 @@ theorem KnownWrong.mean_txTPM_eq_geneTPM_iff {Sample Tx Gene : Type} [Fintype Tx
     ↔ (Set.ncard {t | g t = γ} = 1 ∨ W.geneTPM g (s, γ) = 0) :=
   KnownWrong.mean_abundance_eq_groupedAbundance_iff W P g s γ hP hne
 
+/-- **`log (1 + the mean of a gene's transcript TPMs)` is not
+`log (1 + the gene's TPM)`**, except when the gene has exactly one transcript
+or its TPM is zero. -/
+@[known_wrong]
+theorem KnownWrong.log1p_mean_txTPM_eq_log1p_geneTPM_iff {Sample Tx Gene : Type} [Fintype Tx]
+    (W : RnaMolecules Sample Tx) (P : Sample × Tx → Prop) (g : Tx → Gene)
+    (s : Sample) (γ : Gene) (hP : ∀ t, g t = γ → P (s, t)) (hne : ∃ t, g t = γ) :
+    Real.log (1 + (((∑ᶠ k ∈ {k : Sample × Tx | P k ∧ (k.1, g k.2) = (s, γ)}, W.txTPM k)
+        / (Set.ncard {k : Sample × Tx | P k ∧ (k.1, g k.2) = (s, γ)} : ℚ) : ℚ) : ℝ))
+      = Real.log (1 + (W.geneTPM g (s, γ) : ℝ))
+    ↔ (Set.ncard {t | g t = γ} = 1 ∨ W.geneTPM g (s, γ) = 0) :=
+  KnownWrong.log1p_mean_abundance_eq_log1p_groupedAbundance_iff W P g s γ hP hne
+
 /-- **Adding up `log (1 + TPM)` over a gene's transcripts is not
 `log (1 + the gene's TPM)`**, except when at most one transcript of the gene
 has a nonzero TPM in the sample. -/

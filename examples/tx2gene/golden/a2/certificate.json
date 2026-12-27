@@ -5,39 +5,17 @@
   "core": "urn:epiform:core:v1",
   "outputs": [
     {
-      "table": "urn:epiform:table:c69a901af3f2df4345c0e97a1b1dcdfc1fafb10b618de6b82f1f28dc5eba574a",
-      "claim": "urn:epiform:claim:9bbbf8ad550c0b8552190b0541825730bf8f89f0b1c285f308579a6d73c66ca1",
+      "table": "urn:epiform:table:feaee33ec6b23248639a318ff0e832290e34ec4bdc24de4a739474ffbf992a7f",
+      "claim": "urn:epiform:claim:0651a76cc90e8543b0f6a479eb9c099cb05a542f8c57a7933c20a262da5f8912",
       "verdict": "contingent",
       "meaning": {
-        "kind": "GeneQuant",
+        "kind": "Log1pGeneQuant",
         "release": 38,
         "roles": {
           "sample": "sample",
           "gene": "gene_id",
           "value": "tpm"
         }
-      },
-      "rows_covered": {
-        "of": "(Study.tx2gene_demo.t_group G W quant gtf).dom",
-        "lean": "fun (k' : Sample × G.GeneId 38) => ∃ (k : Sample × G.TxId 38), True ∧ (k.1, G.geneOf 38 k.2) = k'"
-      },
-      "characterization": {
-        "goal": "Study.tx2gene_demo.Goal_claim",
-        "statement": "The output agrees with the claimed meaning exactly at the rows where the condition holds.",
-        "condition": {
-          "lean": "fun p => {t | G.geneOf 38 t = p.2}.ncard = 1 ∨ W.geneTPM (G.geneOf 38) p = 0"
-        },
-        "proof": "Study.tx2gene_demo.claim_characterized",
-        "known_wrong_theorems": [
-          "Epiform.KnownWrong.mean_txTPM_eq_geneTPM_iff"
-        ],
-        "axioms": [
-          "propext",
-          "Classical.choice",
-          "Quot.sound"
-        ],
-        "generated_file_sha256": "ec21526a1d33df6a7e5a384b8d953b56773323bf493ccedd0b21330785b31bf2",
-        "proof_file_sha256": "d91e59df7d4459a707216d86d3d1fc6a0f1f81449c01a4493e6d01aa907b3fc8"
       },
       "proved": [],
       "checked_at_run_time": [
@@ -111,7 +89,29 @@
           "source": "inherent",
           "statement": "Recorded values are treated as the quantities they estimate. Lean reasons over exact numbers; floating-point rounding and estimation error are outside the proof."
         }
-      ]
+      ],
+      "rows_covered": {
+        "of": "(Study.tx2gene_demo.t_with_columns G W quant gtf).dom",
+        "lean": "fun (k' : Sample × G.GeneId 38) => ∃ (k : Sample × G.TxId 38), True ∧ (k.1, G.geneOf 38 k.2) = k'"
+      },
+      "characterization": {
+        "goal": "Study.tx2gene_demo.Goal_claim",
+        "statement": "The output agrees with the claimed meaning exactly at the rows where the condition holds.",
+        "condition": {
+          "lean": "fun p => {t | G.geneOf 38 t = p.2}.ncard = 1 ∨ W.geneTPM (G.geneOf 38) p = 0"
+        },
+        "known_wrong_theorems": [
+          "Epiform.KnownWrong.log1p_mean_txTPM_eq_log1p_geneTPM_iff"
+        ],
+        "proof": "Study.tx2gene_demo.claim_characterized",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "generated_file_sha256": "19d5a27a462ae40d2023deebab5507a988d61a0e13bb75a30042338860e67605",
+        "proof_file_sha256": "871f2f75bdfd56e8958fe81f7bca5755994ba9d87f41f063457218c4b9be0290"
+      }
     }
   ]
 }

@@ -12,7 +12,7 @@ STANDARD = ("Classical.choice", "Quot.sound", "propext")
 ROWS = (
     RowsCovered(
         goal="Study.tx2gene_demo.Goal_claim",
-        of="(Study.tx2gene_demo.t_group G W quant gtf).dom",
+        of="(Study.tx2gene_demo.t_with_columns G W quant gtf).dom",
         lean=(
             "fun (k' : Sample × G.GeneId 38) => ∃ (k : Sample × G.TxId 38),"
             " True ∧ (k.1, G.geneOf 38 k.2) = k'"
@@ -50,7 +50,7 @@ OUTCOMES = {
                     " ∨ W.geneTPM (G.geneOf 38) p = 0"
                 ),
                 meaning_theorems=(),
-                known_wrong_theorems=("Epiform.KnownWrong.mean_txTPM_eq_geneTPM_iff",),
+                known_wrong_theorems=("Epiform.KnownWrong.log1p_mean_txTPM_eq_log1p_geneTPM_iff",),
                 axioms=STANDARD,
             ),
         ),

@@ -91,6 +91,16 @@ theorem sum_log_one_add_eq_iff {ι : Type} (s : Finset ι) (x : ι → ℝ) (hx 
   exact ⟨fun h => Real.log_injOn_pos (Set.mem_Ioi.mpr hp) (Set.mem_Ioi.mpr hq) h,
     fun h => by rw [h]⟩
 
+/-- `log (1 + ·)` is one-to-one on non-negative numbers: applying it at the end
+of a computation neither hides a difference nor creates one. -/
+theorem log_one_add_eq_iff {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    Real.log (1 + x) = Real.log (1 + y) ↔ x = y :=
+  ⟨fun h => by
+      have := Real.log_injOn_pos (Set.mem_Ioi.mpr (by positivity : (0 : ℝ) < 1 + x))
+        (Set.mem_Ioi.mpr (by positivity : (0 : ℝ) < 1 + y)) h
+      linarith,
+    fun h => by rw [h]⟩
+
 variable {Sample Ref Group : Type} [Fintype Ref] (W : SampledEntities Sample Ref)
 
 open scoped Classical in
@@ -134,6 +144,25 @@ theorem mean_abundance_eq_groupedAbundance_iff (P : Sample × Ref → Prop) (g :
     Set.ext fun r => ⟨fun h => h.2, fun h => ⟨hP r h, h⟩⟩
   rw [W.groupSum_abundance_eq_groupedAbundance P g s c hP, ncard_pair_fiber, hset]
   exact div_eq_self_iff _ _ ((Set.ncard_pos (Set.toFinite _)).mpr hne)
+
+/-- **`log (1 + the mean of a group's abundances)` is not `log (1 + the group's
+abundance)`**, except when the group has exactly one reference or its
+abundance is zero: the condition of `mean_abundance_eq_groupedAbundance_iff`,
+unchanged by the logarithm. -/
+theorem log1p_mean_abundance_eq_log1p_groupedAbundance_iff (P : Sample × Ref → Prop)
+    (g : Ref → Group) (s : Sample) (c : Group) (hP : ∀ r, g r = c → P (s, r))
+    (hne : ∃ r, g r = c) :
+    Real.log (1 + (((∑ᶠ k ∈ {k : Sample × Ref | P k ∧ (k.1, g k.2) = (s, c)}, W.abundance k)
+        / (Set.ncard {k : Sample × Ref | P k ∧ (k.1, g k.2) = (s, c)} : ℚ) : ℚ) : ℝ))
+      = Real.log (1 + (W.groupedAbundance g (s, c) : ℝ))
+    ↔ (Set.ncard {r | g r = c} = 1 ∨ W.groupedAbundance g (s, c) = 0) := by
+  have hmean : (0 : ℚ) ≤ (∑ᶠ k ∈ {k : Sample × Ref | P k ∧ (k.1, g k.2) = (s, c)}, W.abundance k)
+      / (Set.ncard {k : Sample × Ref | P k ∧ (k.1, g k.2) = (s, c)} : ℚ) :=
+    div_nonneg (finsum_nonneg fun k => finsum_nonneg fun _ => W.abundance_nonneg k)
+      (Nat.cast_nonneg _)
+  have hgroup : (0 : ℚ) ≤ W.groupedAbundance g (s, c) := W.groupedAbundance_nonneg g (s, c)
+  rw [log_one_add_eq_iff (Rat.cast_nonneg.mpr hmean) (Rat.cast_nonneg.mpr hgroup), Rat.cast_inj]
+  exact mean_abundance_eq_groupedAbundance_iff W P g s c hP hne
 
 /-! ## The condition can fail: a two-entity world
 

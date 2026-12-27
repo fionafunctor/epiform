@@ -267,7 +267,7 @@ name) and optionally `complete`.
 | --- | --- | --- | --- | --- |
 | `TxQuant` | `sample`, `transcript`, `value` | `TxQuant W`, with `W : RnaMolecules Sample (G.TxId r)` | user, at `load_parquet` | Decided |
 | `GeneQuant` | `sample`, `gene`, `value` | goal `W.geneTPM (G.geneOf r)` | user, by `claim` | Decided |
-| `Log1pGeneQuant` | `sample`, `gene`, `value` | goal `fun p => Real.log (1 + (W.geneTPM (G.geneOf r) p : ℝ))` | user, by `claim` | Proposed Dec 26 (case A4) |
+| `Log1pGeneQuant` | `sample`, `gene`, `value` | goal `fun p => Real.log (1 + (W.geneTPM (G.geneOf r) p : ℝ))` | user, by `claim` | Proposed Dec 26; the goal of all four demo cases |
 | `GencodeTranscriptToGene` | `transcript`, `gene` | type of `gtf.transcripts` | knowledge base, at `load_gtf` | Golden (the kind's name is Proposed) |
 
 The release `r` becomes the number in `G.TxId r`, `G.Gtf r` and `G.geneOf r`.

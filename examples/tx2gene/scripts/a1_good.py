@@ -1,4 +1,5 @@
-"""Case A1: the good pipeline. Transcript-level TPM to gene-level TPM, by sum."""
+"""Case A1: the good pipeline. Transcript-level TPM summed to gene level, then
+log1p: the result is log1p of gene-level TPM."""
 
 import polars as pl
 
@@ -26,11 +27,12 @@ gene = (
     quant.join(tx2gene, left_on="tx_id", right_on="transcript_id", how="left")
     .group_by("sample", "gene_id")
     .agg(pl.col("tpm").sum())
+    .with_columns(pl.col("tpm").log1p())
 )
 
 gene.claim(
     ef.DfMeaning(
-        kind="GeneQuant",
+        kind="Log1pGeneQuant",
         release=38,
         roles={"sample": "sample", "gene": "gene_id", "value": "tpm"},
     )

@@ -8,12 +8,12 @@ A formal layer over scientific data analysis. Tables carry their meaning as type
 
 A column of floats says almost nothing. What a number means comes from the table as a whole: a transcript-level expression table is a function `(sample, transcript) -> TPM`, and a transcript-to-gene map is a function `transcript -> gene` that belongs to one annotation release. Epiform records such meanings as Lean types, has each recorded analysis step compute the meaning of its result, and then asks Lean one question: is the meaning that was computed equal to the meaning that was claimed?
 
-The prototype targets one demo, summing transcript-level TPM to gene level:
+The prototype targets one demo with one goal: from transcript-level TPM, compute `log1p` of gene-level TPM. One script does it correctly and three do not:
 
-- the correct pipeline is certified as gene-level TPM, by a theorem;
-- joining quantifications from one GENCODE release against a map from another fails at the join;
+- the correct pipeline (join to the transcript-to-gene map, sum by gene, then `log1p`) is certified, by a theorem;
 - taking the mean instead of the sum is reported as contingent, with a theorem that says exactly when the mean would have been right;
-- adding up `log1p` values and calling the result `log1p` of the total is reported as contingent too, by a theorem that rests on what Mathlib knows about logarithms;
+- joining quantifications from one GENCODE release against a map from another fails at the join;
+- taking `log1p` before the sum instead of after is reported as contingent too, by a theorem that rests on what Mathlib knows about logarithms: a sum of logarithms is the logarithm of a product;
 - the certificate separates what was proved, what was checked at run time, and what was assumed.
 
 Epiform does not prove anything about nature. A certified result is valid up to its stated assumptions, and the assumptions are listed.
@@ -53,14 +53,14 @@ No Epiform command writes a proof. `verify` only checks the proof file it is giv
 
 The last four commands also exist as one, for convenience: `uv run epiform run scripts/a1_good.py`. It uses the proof file beside the generated file, or the one given with `--proof`.
 
-`verify` prints a report of the certificate (what Lean proved, what was checked on the data, what is assumed) ending in `verdict: certified`. `uv run epiform show a1-good` prints it again. The other two cases go the same way:
+`verify` prints a report of the certificate (what Lean proved, what was checked on the data, what is assumed) ending in `verdict: certified`. `uv run epiform show a1-good` prints it again. All four scripts claim the same thing, `log1p` of gene-level TPM. The others go the same way:
 
 | Script | Run name | What differs | Verdict |
 | --- | --- | --- | --- |
-| `scripts/a1_good.py` | `a1-good` | | `certified` |
+| `scripts/a1_good.py` | `a1-good` | join, sum by gene, then `log1p` | `certified` |
 | `scripts/a2_mean.py` | `a2-mean` | mean in place of sum | `contingent`, with the condition under which the mean would be right |
 | `scripts/a3_release_19.py` | `a3-release-19` | the map comes from GENCODE 19 | `failed`: Lean rejects the join, naming both releases |
-| `scripts/a4_log1p.py` | `a4-log1p` | `log1p` of the TPMs before the sum, claimed to be `log1p` of gene TPM | `contingent`: a sum of logarithms is the logarithm of a product, so the claim holds only where at most one transcript of the gene has a nonzero TPM |
+| `scripts/a4_log1p.py` | `a4-log1p` | `log1p` before the sum, not after | `contingent`: a sum of logarithms is the logarithm of a product, so the claim holds only where at most one transcript of the gene has a nonzero TPM |
 
 A run name can be used once: to run a script again, delete its record in `staging/` first. The proof files (`lean/<run>/Study_tx2gene_demo_Proof.lean`) were written beforehand and are kept in git; `generate` never touches them.
 

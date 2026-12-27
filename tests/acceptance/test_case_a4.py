@@ -45,14 +45,19 @@ def test_node_ids_rederive() -> None:
     assert all(i in record for i in ids)
 
 
-def test_the_loads_are_shared_with_a1_and_the_rest_is_not() -> None:
+def test_a4_is_a1_with_the_log1p_step_moved_before_the_join() -> None:
     a1 = json.loads(golden_text("a1", "run.jsonld"))["@graph"]
     a4 = json.loads(golden_text("a4", "run.jsonld"))["@graph"]
     ops1 = {n["op"]: n["@id"] for n in a1 if n.get("@type") == "Operation"}
     ops4 = {n["op"]: n["@id"] for n in a4 if n.get("@type") == "Operation"}
     assert ops1["load_gtf"] == ops4["load_gtf"] and ops1["load_parquet"] == ops4["load_parquet"]
     assert ops1["join"] != ops4["join"] and ops1["group_by_agg"] != ops4["group_by_agg"]
-    assert "with_columns" in ops4 and "with_columns" not in ops1
+    assert ops1["with_columns"] != ops4["with_columns"]
+    used1 = {n["@id"]: n.get("used") for n in a1 if n.get("@type") == "Operation"}
+    used4 = {n["@id"]: n.get("used") for n in a4 if n.get("@type") == "Operation"}
+    loaded = ops1["load_parquet"].replace(":op:", ":table:")
+    assert used4[ops4["with_columns"]] == loaded      # A4: log1p of the loaded values
+    assert used1[ops1["with_columns"]] == ops1["group_by_agg"].replace(":op:", ":table:")  # A1: of the sums
 
 
 def test_generated_file_is_byte_identical_to_golden() -> None:
