@@ -38,17 +38,20 @@ cd examples/tx2gene
 uv run epiform fetch                   # GENCODE 19 and 38 into data/, checked against published checksums
 uv run python make_quant.py            # an invented quant table for release 38 transcripts
 
-uv run python scripts/a1_good.py     # the run: writes staging/a1-good.jsonld
+uv run python scripts/a1_good.py       # the run: writes staging/a1-good.jsonld
 uv run epiform integrate a1-good       # the record into the study's store
-uv run epiform generate a1-good        # writes lean/a1-good/Study_tx2gene_demo.lean
-uv run epiform verify a1-good          # runs Lean; writes certificates/a1-good/certificate.json
+uv run epiform generate a1-good        # writes lean/a1-good/Study_tx2gene_demo.lean: definitions and goals, no proofs
+
+# Here a person or a model writes a proof file against the generated file.
+# The demo's proof files were written beforehand and are kept in git.
+
+uv run epiform verify a1-good --proof lean/a1-good/Study_tx2gene_demo_Proof.lean
+                                       # runs Lean on both files; writes certificates/a1-good/certificate.json
 ```
 
-Or the last four lines as one command, which runs the script and then the three stages:
+No Epiform command writes a proof. `verify` only checks the proof file it is given (without `--proof` it looks for `Study_<id>_Proof.lean` beside the generated file). With no proof file the verdict is `undetermined`: nothing is certified.
 
-```
-uv run epiform run scripts/a1_good.py
-```
+The last four commands also exist as one, for convenience: `uv run epiform run scripts/a1_good.py`. It uses the proof file beside the generated file, or the one given with `--proof`.
 
 `verify` prints a report of the certificate (what Lean proved, what was checked on the data, what is assumed) ending in `verdict: certified`. `uv run epiform show a1-good` prints it again. The other two cases go the same way:
 
@@ -59,7 +62,7 @@ uv run epiform run scripts/a1_good.py
 | `scripts/a3_release_19.py` | `a3-release-19` | the map comes from GENCODE 19 | `failed`: Lean rejects the join, naming both releases |
 | `scripts/a4_log1p.py` | `a4-log1p` | `log1p` of the TPMs before the sum, claimed to be `log1p` of gene TPM | `contingent`: a sum of logarithms is the logarithm of a product, so the claim holds only where at most one transcript of the gene has a nonzero TPM |
 
-A run name can be used once: to run a script again, delete its record in `staging/` first. The proof files (`lean/<run>/Study_tx2gene_demo_Proof.lean`) were written by hand and are kept in git; `generate` never touches them.
+A run name can be used once: to run a script again, delete its record in `staging/` first. The proof files (`lean/<run>/Study_tx2gene_demo_Proof.lean`) were written beforehand and are kept in git; `generate` never touches them.
 
 ## Layout
 

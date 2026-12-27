@@ -6,7 +6,9 @@ Run inside a study directory (or pass ``--study-dir``)::
     python scripts/a1_good.py   # the run; writes staging/a1-good.jsonld
     epiform integrate a1-good     # the record into the study's store
     epiform generate a1-good      # lean/a1-good/Study_<id>.lean
-    epiform verify a1-good        # certificates/a1-good/certificate.json, and a report
+    #   here a person or a model writes the proof file against the generated file
+    epiform verify a1-good --proof lean/a1-good/Study_tx2gene_demo_Proof.lean
+                                  # certificates/a1-good/certificate.json, and a report
     epiform show a1-good          # the report again, from the saved certificate
 
 Or the run and its three stages in one go::
@@ -60,6 +62,10 @@ def parser() -> argparse.ArgumentParser:
         stages.choices[name].add_argument(
             "--lean-dir", type=Path, default=None,
             help="the built Lean package (default: the nearest lean/ folder above the study)")
+        stages.choices[name].add_argument(
+            "--proof", type=Path, default=None,
+            help="the proof file to check, written beforehand (default: the file "
+                 "Study_<id>_Proof.lean beside the generated file, if there is one)")
     top.add_argument("--no-color", action="store_true",
                      help="plain text, also when writing to a terminal")
     return top
@@ -102,11 +108,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
             name = commands.run_script(study, chosen.script)
             print(f"recorded: {name}")
             shared = ["--study-dir", str(study)] + (["--no-color"] if chosen.no_color else [])
-            lean = ["--lean-dir", str(chosen.lean_dir)] if chosen.lean_dir else []
+            lean = (["--lean-dir", str(chosen.lean_dir)] if chosen.lean_dir else []) + (
+                ["--proof", str(chosen.proof)] if chosen.proof else [])
             for number, text, words in (
                 (2, "integrate: load the run's record into the study's store", ["integrate", name]),
                 (3, "generate: write the Lean file from the record", ["generate", name]),
-                (4, "verify: check the Lean files and write the certificate",
+                (4, "verify: check the generated file and the proof file, write the certificate",
                  ["verify", name, *lean]),
             ):
                 print("\n" + _step(number, text, chosen.no_color), flush=True)
@@ -121,6 +128,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
             print(f"{state}: {done.run} ({done.statements} statements) into {done.study}")
         elif chosen.stage == "generate":
             print(f"wrote {commands.generate(study, chosen.run)}")
+            print("That file states the goals and holds no proofs. A proof file is written "
+                  "against it by a person or a model; no epiform command writes one.")
         elif chosen.stage == "show":
             path = study / "certificates" / chosen.run / "certificate.json"
             if not path.exists():
@@ -128,7 +137,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
             print(_report(path, chosen.no_color), end="")
         else:
             lean_dir = chosen.lean_dir or commands.find_lean_package(study)
-            verified = commands.verify(study, chosen.run, lean_dir)
+            verified = commands.verify(study, chosen.run, lean_dir, chosen.proof)
+            if verified.proof is None:
+                print("proof file: none, so nothing can be proved about the claim")
+            else:
+                print(f"proof file: {verified.proof} (written beforehand; checked here, "
+                      "not generated)")
             print(f"wrote {verified.certificate}")
             print(f"wrote {verified.lean_output}")
             print()
