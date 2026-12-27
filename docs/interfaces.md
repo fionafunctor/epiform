@@ -541,7 +541,7 @@ A study is a directory; commands run inside it (Decided, Dec 10).
 | run | `python scripts/<script>.py` | `data/` | `staging/<run>.jsonld` |
 | integrate | `epiform integrate <run>` | the record | `.epiform/store` |
 | generate | `epiform generate <run>` | the record | `lean/<run>/Study_<id>.lean` |
-| verify | `epiform verify <run> [--proof <file>]` | the generated file; the proof file given, or the one beside the generated file if present | `certificates/<run>/certificate.json`, `certificates/<run>/lean_output.txt` |
+| verify | `epiform verify <run> [--proof <file>]` | the generated file; the proof file given with `--proof`, if any (none is looked for) | `certificates/<run>/certificate.json`, `certificates/<run>/lean_output.txt` |
 | show | `epiform show <run>` | `certificates/<run>/certificate.json` | nothing; prints the report |
 | all of run to verify | `epiform run <script>` | the script, `data/` | everything the run, integrate, generate and verify stages write |
 
@@ -569,6 +569,14 @@ A study is a directory; commands run inside it (Decided, Dec 10).
   written beforehand, and prints `proof file: none` when there is none.
   `generate` says that the file it wrote holds no proofs and that no command
   writes one.
+* The output guides the order of work (Jane, Dec 26). `run.finish()` prints
+  `wrote staging/<run>.jsonld` and names the next command, `epiform generate
+  <run>`. `verify` checks a proof file only when `--proof` names it; it does
+  not look for one (Jane, Dec 26: every case should show the same two calls,
+  first without a proof and then with one). `generate` tells the user to run `verify`
+  before writing a proof file, since a generated file that Lean rejects
+  cannot be helped by a proof. When the verdict is `undetermined`, `verify`
+  ends by saying that a proof file has to be written to settle the claim.
 * A command exits 1 with a one-line reason when its input is missing.
 * `verify` writes no certificate when Lean could not run the check at all
   (Lean missing, or the Lean package not built so the generated file's

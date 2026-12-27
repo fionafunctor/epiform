@@ -52,7 +52,14 @@ def test_script_to_certificate(case: str, study: Path, capsys: pytest.CaptureFix
     generated = (study / "lean" / run / "Study_tx2gene_demo.lean").read_text(encoding="utf-8")
     assert generated == (GOLDEN / case / "lean" / "Study_tx2gene_demo.lean").read_text(encoding="utf-8")
 
-    assert epiform(study, "verify", run) == 0
+    proof = Path("lean") / run / "Study_tx2gene_demo_Proof.lean"
+    if (study / proof).exists():
+        # A proof is checked only when it is named: without one nothing is settled.
+        assert epiform(study, "verify", run) == 0
+        assert "verdict: undetermined" in capsys.readouterr().out
+        assert epiform(study, "verify", run, "--proof", str(proof)) == 0
+    else:
+        assert epiform(study, "verify", run) == 0
     report = capsys.readouterr().out
     assert f"verdict: {verdict}" in report
     assert epiform(study, "show", run) == 0
@@ -103,9 +110,10 @@ def test_verify_writes_no_certificate_when_lean_cannot_run_the_check(
 
 def test_one_command_runs_a_script_through_to_its_report(
         study: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert epiform(study, "run", "scripts/a2_mean.py") == 0
+    proof = "lean/a2-mean/Study_tx2gene_demo_Proof.lean"
+    assert epiform(study, "run", "scripts/a2_mean.py", "--proof", proof) == 0
     printed = capsys.readouterr().out
-    assert "recorded: a2-mean" in printed and "verdict: contingent" in printed
+    assert "verdict: contingent" in printed  # the script's own line goes to the terminal, not here
     steps = [line for line in printed.splitlines() if line.startswith("[")]
     assert [line[:5] for line in steps] == ["[1/4]", "[2/4]", "[3/4]", "[4/4]"]
     assert "\n\n[2/4] integrate" in printed and "\n\n[4/4] verify" in printed
@@ -119,7 +127,7 @@ def test_one_command_runs_a_script_through_to_its_report(
     # With the record deleted by hand the same script goes through again.
     (study / "staging" / "a2-mean.jsonld").unlink()
     assert epiform(study, "run", "scripts/a2_mean.py") == 0
-    assert "verdict: contingent" in capsys.readouterr().out
+    assert "verdict: undetermined" in capsys.readouterr().out  # no proof named, none checked
 
 
 def test_one_command_refuses_a_missing_script(study: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -129,24 +137,33 @@ def test_one_command_refuses_a_missing_script(study: Path, capsys: pytest.Captur
 
 def test_verify_checks_the_proof_file_it_is_given_and_says_it_was_not_generated(
         study: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    subprocess.run([sys.executable, "scripts/a1_good.py"], cwd=study, check=True)
+    script = subprocess.run([sys.executable, "scripts/a1_good.py"], cwd=study, check=True,
+                            capture_output=True, text=True)
+    assert script.stdout.splitlines()[-2:] == [
+        "wrote staging/a1-good.jsonld",
+        "Next: `epiform generate a1-good` writes a Lean file from this record."]
     assert epiform(study, "integrate", "a1-good") == 0
     assert epiform(study, "generate", "a1-good") == 0
-    assert "no epiform command writes one" in capsys.readouterr().out
+    printed = capsys.readouterr().out
+    assert "no epiform command writes one" in printed
+    assert "Before writing one, run `epiform verify a1-good`" in printed
 
-    # Keep the proof somewhere else, so only --proof can find it.
+    # The proof file beside the generated file is not picked up on its own.
+    assert (study / "lean" / "a1-good" / "Study_tx2gene_demo_Proof.lean").exists()
     kept = study / "proofs" / "a1.lean"
     kept.parent.mkdir()
-    (study / "lean" / "a1-good" / "Study_tx2gene_demo_Proof.lean").rename(kept)
+    shutil.copy(study / "lean" / "a1-good" / "Study_tx2gene_demo_Proof.lean", kept)
 
     assert epiform(study, "verify", "a1-good") == 0
     printed = capsys.readouterr().out
     assert "proof file: none" in printed and "verdict: undetermined" in printed
+    assert "A proof file has to be written to settle it" in printed.splitlines()[-1]
 
     assert epiform(study, "verify", "a1-good", "--proof", "proofs/a1.lean") == 0
     printed = capsys.readouterr().out
     assert f"proof file: {kept} (written beforehand; checked here, not generated)" in printed
     assert "verdict: certified" in printed
+    assert "A proof file has to be written" not in printed
     certificate = json.loads((study / "certificates" / "a1-good" / "certificate.json").read_text("utf-8"))
     assert certificate == json.loads((GOLDEN / "a1" / "certificate.json").read_text(encoding="utf-8"))
 

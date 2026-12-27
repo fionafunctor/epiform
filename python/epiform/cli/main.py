@@ -64,8 +64,8 @@ def parser() -> argparse.ArgumentParser:
             help="the built Lean package (default: the nearest lean/ folder above the study)")
         stages.choices[name].add_argument(
             "--proof", type=Path, default=None,
-            help="the proof file to check, written beforehand (default: the file "
-                 "Study_<id>_Proof.lean beside the generated file, if there is one)")
+            help="the proof file to check, written beforehand (default: none; "
+                 "no proof file is looked for)")
     top.add_argument("--no-color", action="store_true",
                      help="plain text, also when writing to a terminal")
     return top
@@ -106,7 +106,6 @@ def main(arguments: Sequence[str] | None = None) -> int:
         if chosen.stage == "run":
             print(_step(1, f"run the script {chosen.script}", chosen.no_color), flush=True)
             name = commands.run_script(study, chosen.script)
-            print(f"recorded: {name}")
             shared = ["--study-dir", str(study)] + (["--no-color"] if chosen.no_color else [])
             lean = (["--lean-dir", str(chosen.lean_dir)] if chosen.lean_dir else []) + (
                 ["--proof", str(chosen.proof)] if chosen.proof else [])
@@ -130,6 +129,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
             print(f"wrote {commands.generate(study, chosen.run)}")
             print("That file states the goals and holds no proofs. A proof file is written "
                   "against it by a person or a model; no epiform command writes one.")
+            print(f"Before writing one, run `epiform verify {chosen.run}`: it reports at once "
+                  "whether Lean rejects the generated file, in which case no proof file can help.")
         elif chosen.stage == "show":
             path = study / "certificates" / chosen.run / "certificate.json"
             if not path.exists():
@@ -147,6 +148,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
             print(f"wrote {verified.lean_output}")
             print()
             print(_report(verified.certificate, chosen.no_color), end="")
+            if verified.verdict == "undetermined":
+                print("\nLean accepts the generated file, and the claim is neither proved nor "
+                      "rejected. A proof file has to be written to settle it: write one against "
+                      f"the generated file, then run `epiform verify {chosen.run} --proof <file>`.")
     except (commands.StageError, store.IntegrationError, GenerationError, RecordError,
             LeanSetupError) as error:
         print(f"epiform {chosen.stage}: {error}", file=sys.stderr)

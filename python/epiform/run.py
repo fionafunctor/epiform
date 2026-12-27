@@ -59,12 +59,22 @@ class Run:
     def finish(self) -> None:
         """End the run: its record is marked finished and takes nothing more.
 
+        Prints one line naming the record file, for example
+        ``wrote staging/a1-good.jsonld``, with the path as it reads from the
+        folder the script was started in, and one line naming the next
+        command, ``epiform generate <run>``.
+
         Raises
         ------
         epiform.engine.errors.RunFinishedError
             If the run has already finished.
         """
         self._recorder.finish()
+        ended = self._recorder.session
+        path = session.record_path(ended.study_dir, ended.run.name)
+        here = Path.cwd()
+        print(f"wrote {path.relative_to(here) if path.is_relative_to(here) else path}")
+        print(f"Next: `epiform generate {ended.run.name}` writes a Lean file from this record.")
 
     def load_gtf(
         self,
