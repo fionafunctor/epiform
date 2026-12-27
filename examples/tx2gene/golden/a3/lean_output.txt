@@ -19,5 +19,6 @@ k✝ : Sample × G.TxId 38
 a✝ : True
 ⊢ ?m.14 k✝.2
 Study_tx2gene_demo.lean:57:3: error(lean.unknownIdentifier): Unknown identifier `t_join`
-Study_tx2gene_demo.lean:64:10: error(lean.unknownIdentifier): Unknown identifier `t_group`
-Study_tx2gene_demo.lean:64:38: error(lean.unknownIdentifier): Unknown identifier `t_group`
+Study_tx2gene_demo.lean:62:3: error(lean.unknownIdentifier): Unknown identifier `t_group`
+Study_tx2gene_demo.lean:69:10: error(lean.unknownIdentifier): Unknown identifier `t_with_columns`
+Study_tx2gene_demo.lean:69:45: error(lean.unknownIdentifier): Unknown identifier `t_with_columns`

@@ -60,6 +60,12 @@ theorem abundance_nonneg (k : Sample × Ref) : 0 ≤ W.abundance k := by
   unfold abundance partsPerMillion
   positivity
 
+/-- A grouped abundance is never negative. -/
+theorem groupedAbundance_nonneg (g : Ref → Group) (k : Sample × Group) :
+    0 ≤ W.groupedAbundance g k := by
+  unfold groupedAbundance partsPerMillion
+  positivity
+
 variable [Fintype Ref]
 
 /-- Counting a group's entities equals counting them reference by reference

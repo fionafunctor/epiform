@@ -46,11 +46,12 @@ def load_quant():
 
 def to_gene(quant, tx2gene):
     joined = quant.join(tx2gene, left_on="tx_id", right_on="transcript_id", how="left")
-    return joined.group_by("sample", "gene_id").agg(pl.col("tpm").sum())
+    summed = joined.group_by("sample", "gene_id").agg(pl.col("tpm").sum())
+    return summed.with_columns(pl.col("tpm").log1p())
 
 run = ef.start(study="tx2gene-demo", core="v1", name="a1-good")
 gene = to_gene(load_quant(), load_map())
-gene.claim(ef.DfMeaning(kind="GeneQuant", release=38,
+gene.claim(ef.DfMeaning(kind="Log1pGeneQuant", release=38,
                         roles={"sample": "sample", "gene": "gene_id", "value": "tpm"}))
 run.finish()
 '''

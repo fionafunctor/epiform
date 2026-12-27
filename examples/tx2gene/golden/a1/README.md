@@ -1,9 +1,13 @@
 # Golden files for case A1 (the good pipeline)
 
-**Status: golden (reviewed and approved by Jane, 2026-12-18).** These files are
-the target the wrappers, the generator and the certificate writer must
-reproduce. They were written by hand; no Epiform code produced them. They are
-tied to Polars 2.2.0. Change them only with the maintainer's approval.
+**Status: changed on Dec 26, 2026 at the maintainer's request; awaiting her
+review.** The earlier version (approved Dec 18 and 19) had gene-level TPM as
+its goal. All four cases now share one goal, log1p of gene-level TPM, so this
+notebook gained a last step, `with_columns(pl.col("tpm").log1p())`, and claims
+`Log1pGeneQuant`. The notebook and the proof file were edited by hand; the
+record, the generated Lean file and the certificate are what Epiform's code
+produced from them. `node_ids.py` re-derives the record's IDs independently.
+Tied to Polars 2.2.0. Change them only with the maintainer's approval.
 
 | File | What it is |
 | --- | --- |

@@ -1,5 +1,4 @@
-"""Case A4: log1p of the transcript TPMs before the sum, claimed to be log1p of
-gene-level TPM. Everything else is as in A1."""
+"""Case A4: log1p taken before the sum, not after it. Everything else is as in A1."""
 
 import polars as pl
 

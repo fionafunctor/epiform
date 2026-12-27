@@ -56,13 +56,18 @@ def t_join (quant : TxQuant W) (gtf : G.Gtf 38) :=
 def t_group (quant : TxQuant W) (gtf : G.Gtf 38) :=
   (t_join G W quant gtf).groupSum (fun k v => (k.1, v.2)) (fun v => v.1)
 
+/-- `urn:epiform:table:43bd40915f7ab86d6e207f579d4fe586ad1c855ce254bf90f55f57c57f273952`
+`with_columns(log1p("tpm"))`. -/
+def t_with_columns (quant : TxQuant W) (gtf : G.Gtf 38) :=
+  (t_group G W quant gtf).mapValues (fun v => Real.log (1 + (v : ℝ)))
+
 /-! ## Goals -/
 
-/-- `urn:epiform:claim:1ec980e6dea143b5c40e74a821a3efcef94ed61500519ae2cf94881b87682f12`
-The user claims `urn:epiform:table:d9745a07d1dca24cce02eebf49da7a99256c7dc9f24b9eb009274c59574899ad` is `GeneQuant`, release 38. -/
+/-- `urn:epiform:claim:cd50cc626e41e144066d404d10be8264d0d9a1544f738f1ff4861eb48519a232`
+The user claims `urn:epiform:table:43bd40915f7ab86d6e207f579d4fe586ad1c855ce254bf90f55f57c57f273952` is `Log1pGeneQuant`, release 38. -/
 def Goal_claim (quant : TxQuant W) (gtf : G.Gtf 38) : Prop :=
-  Agrees (t_group G W quant gtf).dom (t_group G W quant gtf).den
-    (W.geneTPM (G.geneOf 38))
+  Agrees (t_with_columns G W quant gtf).dom (t_with_columns G W quant gtf).den
+    (fun p => Real.log (1 + (W.geneTPM (G.geneOf 38) p : ℝ)))
 
 end
 

@@ -5,26 +5,32 @@
   "core": "urn:epiform:core:v1",
   "outputs": [
     {
-      "table": "urn:epiform:table:d9745a07d1dca24cce02eebf49da7a99256c7dc9f24b9eb009274c59574899ad",
-      "claim": "urn:epiform:claim:1ec980e6dea143b5c40e74a821a3efcef94ed61500519ae2cf94881b87682f12",
+      "table": "urn:epiform:table:43bd40915f7ab86d6e207f579d4fe586ad1c855ce254bf90f55f57c57f273952",
+      "claim": "urn:epiform:claim:cd50cc626e41e144066d404d10be8264d0d9a1544f738f1ff4861eb48519a232",
       "verdict": "certified",
       "meaning": {
-        "kind": "GeneQuant",
+        "kind": "Log1pGeneQuant",
         "release": 38,
-        "roles": {"sample": "sample", "gene": "gene_id", "value": "tpm"}
-      },
-      "rows_covered": {
-        "of": "(Study.tx2gene_demo.t_group G W quant gtf).dom",
-        "lean": "fun (k' : Sample × G.GeneId 38) => ∃ (k : Sample × G.TxId 38), True ∧ (k.1, G.geneOf 38 k.2) = k'"
+        "roles": {
+          "sample": "sample",
+          "gene": "gene_id",
+          "value": "tpm"
+        }
       },
       "proved": [
         {
           "goal": "Study.tx2gene_demo.Goal_claim",
+          "meaning_theorems": [
+            "Epiform.RnaMolecules.groupSum_txTPM_eq_geneTPM"
+          ],
           "proof": "Study.tx2gene_demo.goal_claim",
-          "meaning_theorems": ["Epiform.RnaMolecules.groupSum_txTPM_eq_geneTPM"],
-          "axioms": ["propext", "Classical.choice", "Quot.sound"],
-          "generated_file_sha256": "718655bff01967363fe5ed86c43aea5b13eaffd42f30472455db59e0438617fe",
-          "proof_file_sha256": "1f48c950e8b5386044c5b7f1ce9e0b4708eacbb5916ab3548ed85ce1b4d76846"
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "generated_file_sha256": "0197efdd6f396eb922b300443bb1694dffb53903f864dcfea57bbf3d68b4010f",
+          "proof_file_sha256": "bce7072e767dd11e0cfa8f8d8ea9032af9881b074a1c56fbeacda9d99548037c"
         }
       ],
       "checked_at_run_time": [
@@ -98,7 +104,11 @@
           "source": "inherent",
           "statement": "Recorded values are treated as the quantities they estimate. Lean reasons over exact numbers; floating-point rounding and estimation error are outside the proof."
         }
-      ]
+      ],
+      "rows_covered": {
+        "of": "(Study.tx2gene_demo.t_with_columns G W quant gtf).dom",
+        "lean": "fun (k' : Sample × G.GeneId 38) => ∃ (k : Sample × G.TxId 38), True ∧ (k.1, G.geneOf 38 k.2) = k'"
+      }
     }
   ]
 }

@@ -3,8 +3,9 @@ import Study_tx2gene_demo
 /-!
 # Study `tx2gene-demo`: proof file
 
-Written by: hand. In the prototype this file is written by an LLM and kept
-while it still compiles against the generated file.
+Written by: Claude (an LLM), in conversation with the maintainer, who reviewed
+it. It was written beforehand, against the generated file; no Epiform command
+writes or changes it. It is kept while it still compiles against that file.
 
 The goal the generated file names is not provable: the pipeline adds up
 `log (1 + TPM)` over a gene's transcripts, and the claimed meaning is

@@ -5,35 +5,17 @@
   "core": "urn:epiform:core:v1",
   "outputs": [
     {
-      "table": "urn:epiform:table:0d0532ef2e3db9de245943ca0b3661102ed37795537dd332f1cb699215cc412f",
-      "claim": "urn:epiform:claim:1bd1f53034744fe76587e8858213571bc56c68203fc45955994532238780f970",
+      "table": "urn:epiform:table:60f628a21d426c56c1efa0a15b995ec432caaca0ee71833c6f9d8781ed3ee7b3",
+      "claim": "urn:epiform:claim:7ee2542377d088333acfdb016e84ef33ec5fb7101f1dfc63a529502775b357c9",
       "verdict": "failed",
       "meaning": {
-        "kind": "GeneQuant",
+        "kind": "Log1pGeneQuant",
         "release": 38,
         "roles": {
           "sample": "sample",
           "gene": "gene_id",
           "value": "tpm"
         }
-      },
-      "failure": {
-        "stage": "lean-type-check",
-        "at_table": "urn:epiform:table:efc9a33008b3a0f3de413285dfe93fb15fe2964c4c0eb9e7dba0bfca1374c199",
-        "at_definition": "Study.tx2gene_demo.t_join",
-        "reason": "release-mismatch",
-        "left": {
-          "column": "tx_id",
-          "lean_type": "G.TxId 38",
-          "release": 38
-        },
-        "right": {
-          "column": "transcript_id",
-          "lean_type": "G.TxId 19",
-          "release": 19
-        },
-        "lean_output": "lean_output.txt",
-        "generated_file_sha256": "30b2a70423f38373d9b8ae775cd36ee3d1c93af2c474e069e5d41640848bdc7f"
       },
       "proved": [],
       "checked_at_run_time": [
@@ -107,7 +89,25 @@
           "source": "inherent",
           "statement": "Recorded values are treated as the quantities they estimate. Lean reasons over exact numbers; floating-point rounding and estimation error are outside the proof."
         }
-      ]
+      ],
+      "failure": {
+        "stage": "lean-type-check",
+        "reason": "release-mismatch",
+        "lean_output": "lean_output.txt",
+        "generated_file_sha256": "d8e4eb0c90b77dc259e916ab278d03cbcb90271792502be380383af0dcd9ddcb",
+        "at_table": "urn:epiform:table:efc9a33008b3a0f3de413285dfe93fb15fe2964c4c0eb9e7dba0bfca1374c199",
+        "at_definition": "Study.tx2gene_demo.t_join",
+        "left": {
+          "column": "tx_id",
+          "release": 38,
+          "lean_type": "G.TxId 38"
+        },
+        "right": {
+          "column": "transcript_id",
+          "release": 19,
+          "lean_type": "G.TxId 19"
+        }
+      }
     }
   ]
 }

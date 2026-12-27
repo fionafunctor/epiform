@@ -25,7 +25,7 @@ def test_a2_is_characterized_by_the_known_wrong_theorem() -> None:
     assert outcome.ok
     (statement,) = outcome.statements
     assert statement.shape == "characterizes"
-    assert statement.known_wrong_theorems == ("Epiform.KnownWrong.mean_txTPM_eq_geneTPM_iff",)
+    assert statement.known_wrong_theorems == ("Epiform.KnownWrong.log1p_mean_txTPM_eq_log1p_geneTPM_iff",)
     assert statement.condition is not None and "ncard = 1" in statement.condition
     assert set(statement.axioms) <= STANDARD_AXIOMS
 
