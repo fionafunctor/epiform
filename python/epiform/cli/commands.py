@@ -72,11 +72,14 @@ class Verified:
         The certificate file.
     lean_output : Path
         What Lean printed.
+    proof : Path or None
+        The proof file that was checked; ``None`` when there was none.
     """
 
     verdict: str
     certificate: Path
     lean_output: Path
+    proof: Path | None
 
 
 def _sha256(path: Path) -> str:
@@ -265,8 +268,11 @@ def find_lean_package(start: Path) -> Path:
     raise StageError("no Lean package found above the study directory; pass --lean-dir")
 
 
-def verify(study_dir: Path, name: str, lean_dir: Path) -> Verified:
+def verify(study_dir: Path, name: str, lean_dir: Path, proof_file: Path | None = None) -> Verified:
     """Check a run's Lean files and write its certificate.
+
+    The proof file is never written here. It is written beforehand, by a
+    person or a model, against the generated file; this step only checks it.
 
     Parameters
     ----------
@@ -276,17 +282,23 @@ def verify(study_dir: Path, name: str, lean_dir: Path) -> Verified:
         The run's name.
     lean_dir : Path
         The Lean package to check against, already built.
+    proof_file : Path, optional
+        The proof file to check, for example
+        ``lean/a1-good/Study_tx2gene_demo_Proof.lean``; a relative path is
+        taken from the study directory. Default: the file
+        ``Study_<id>_Proof.lean`` beside the generated file, if there is one.
 
     Returns
     -------
     Verified
-        The verdict, and the files written under ``certificates/<name>/``:
-        ``certificate.json`` and ``lean_output.txt``.
+        The verdict, the proof file checked, and the files written under
+        ``certificates/<name>/``: ``certificate.json`` and ``lean_output.txt``.
 
     Raises
     ------
     StageError
-        If the run has no finished record or no generated file.
+        If the run has no finished record or no generated file, or
+        ``proof_file`` is given and does not exist.
     """
     record = _record_text(study_dir, name)
     folder = lean_folder(study_dir, name)
@@ -295,8 +307,14 @@ def verify(study_dir: Path, name: str, lean_dir: Path) -> Verified:
     if len(generated_files) != 1:
         raise StageError(f"{folder} has no generated Lean file; run generate first")
     generated = generated_files[0].read_text(encoding="utf-8")
-    proof_path = folder / f"{generated_files[0].stem}_Proof.lean"
-    proof = proof_path.read_text(encoding="utf-8") if proof_path.exists() else None
+    if proof_file is None:
+        beside = folder / f"{generated_files[0].stem}_Proof.lean"
+        proof_path = beside if beside.exists() else None
+    else:
+        proof_path = proof_file if proof_file.is_absolute() else study_dir / proof_file
+        if not proof_path.is_file():
+            raise StageError(f"no proof file at {proof_path}")
+    proof = None if proof_path is None else proof_path.read_text(encoding="utf-8")
 
     outcome = check_lean(generated, proof, lean_dir)
     certificate = build_certificate(record, generated, proof, outcome)
@@ -307,4 +325,5 @@ def verify(study_dir: Path, name: str, lean_dir: Path) -> Verified:
         json.dumps(certificate, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     outputs = certificate["outputs"]
     assert isinstance(outputs, list)
-    return Verified(str(outputs[0]["verdict"]), out / "certificate.json", out / "lean_output.txt")
+    return Verified(
+        str(outputs[0]["verdict"]), out / "certificate.json", out / "lean_output.txt", proof_path)

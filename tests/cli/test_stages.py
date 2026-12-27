@@ -125,3 +125,30 @@ def test_one_command_runs_a_script_through_to_its_report(
 def test_one_command_refuses_a_missing_script(study: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert epiform(study, "run", "scripts/nothing.py") == 1
     assert "no script at" in capsys.readouterr().err
+
+
+def test_verify_checks_the_proof_file_it_is_given_and_says_it_was_not_generated(
+        study: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    subprocess.run([sys.executable, "scripts/a1_good.py"], cwd=study, check=True)
+    assert epiform(study, "integrate", "a1-good") == 0
+    assert epiform(study, "generate", "a1-good") == 0
+    assert "no epiform command writes one" in capsys.readouterr().out
+
+    # Keep the proof somewhere else, so only --proof can find it.
+    kept = study / "proofs" / "a1.lean"
+    kept.parent.mkdir()
+    (study / "lean" / "a1-good" / "Study_tx2gene_demo_Proof.lean").rename(kept)
+
+    assert epiform(study, "verify", "a1-good") == 0
+    printed = capsys.readouterr().out
+    assert "proof file: none" in printed and "verdict: undetermined" in printed
+
+    assert epiform(study, "verify", "a1-good", "--proof", "proofs/a1.lean") == 0
+    printed = capsys.readouterr().out
+    assert f"proof file: {kept} (written beforehand; checked here, not generated)" in printed
+    assert "verdict: certified" in printed
+    certificate = json.loads((study / "certificates" / "a1-good" / "certificate.json").read_text("utf-8"))
+    assert certificate == json.loads((GOLDEN / "a1" / "certificate.json").read_text(encoding="utf-8"))
+
+    assert epiform(study, "verify", "a1-good", "--proof", "proofs/missing.lean") == 1
+    assert "no proof file at" in capsys.readouterr().err

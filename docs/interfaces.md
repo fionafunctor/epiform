@@ -541,7 +541,7 @@ A study is a directory; commands run inside it (Decided, Dec 10).
 | run | `python scripts/<script>.py` | `data/` | `staging/<run>.jsonld` |
 | integrate | `epiform integrate <run>` | the record | `.epiform/store` |
 | generate | `epiform generate <run>` | the record | `lean/<run>/Study_<id>.lean` |
-| verify | `epiform verify <run>` | the generated file, the proof file if present | `certificates/<run>/certificate.json`, `certificates/<run>/lean_output.txt` |
+| verify | `epiform verify <run> [--proof <file>]` | the generated file; the proof file given, or the one beside the generated file if present | `certificates/<run>/certificate.json`, `certificates/<run>/lean_output.txt` |
 | show | `epiform show <run>` | `certificates/<run>/certificate.json` | nothing; prints the report |
 | all of run to verify | `epiform run <script>` | the script, `data/` | everything the run, integrate, generate and verify stages write |
 
@@ -563,6 +563,12 @@ A study is a directory; commands run inside it (Decided, Dec 10).
   a line saying what it is doing (`[2/4] integrate: ...`), with a blank line
   between steps; the report comes last. It does not fetch data and does not
   delete an earlier record: a run name can still be used once.
+* The proof file is made visible (Jane, Dec 26: the demo must not give the
+  impression that "the proof was generated just now"). `verify` takes
+  `--proof <file>`, prints which proof file it checked and that it was
+  written beforehand, and prints `proof file: none` when there is none.
+  `generate` says that the file it wrote holds no proofs and that no command
+  writes one.
 * A command exits 1 with a one-line reason when its input is missing.
 * `verify` writes no certificate when Lean could not run the check at all
   (Lean missing, or the Lean package not built so the generated file's
