@@ -569,6 +569,11 @@ A study is a directory; commands run inside it (Decided, Dec 10).
   written beforehand, and prints `proof file: none` when there is none.
   `generate` says that the file it wrote holds no proofs and that no command
   writes one.
+* The output guides the order of work (Jane, Dec 26). `run.finish()` prints
+  `wrote staging/<run>.jsonld`. `generate` tells the user to run `verify`
+  before writing a proof file, since a generated file that Lean rejects
+  cannot be helped by a proof. When the verdict is `undetermined`, `verify`
+  ends by saying that a proof file has to be written to settle the claim.
 * A command exits 1 with a one-line reason when its input is missing.
 * `verify` writes no certificate when Lean could not run the check at all
   (Lean missing, or the Lean package not built so the generated file's
