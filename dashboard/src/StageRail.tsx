@@ -15,7 +15,7 @@ function Box({ file, run, open }: { file: StageFile; run: Run; open: boolean }) 
       disabled={!file.exists}
       aria-pressed={open}
       onClick={() => dispatch(fileOpened(file.key))}
-      title={file.exists ? "Show this file" : file.note}
+      title={file.exists ? "Show this file" : undefined}
     >
       <span className="stage-title">{file.title}</span>
       <span className="stage-writer">written by {file.written_by}</span>

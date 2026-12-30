@@ -10,8 +10,11 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from epiform.cli.commands import lean_folder
+from epiform.cli.commands import kept_path, lean_folder
 from epiform.engine.session import record_path
+
+
+AS_VERIFIED = "The copy kept when the run was verified."
 
 
 @dataclass(frozen=True)
@@ -115,19 +118,28 @@ def verdict(study_dir: Path, name: str) -> str | None:
     return str(outputs[0]["verdict"])
 
 
-def _generated(study_dir: Path, name: str) -> Path | None:
-    """The run's generated Lean file, if there is exactly one."""
+def _generated(study_dir: Path, name: str) -> tuple[Path | None, str]:
+    """The run's generated Lean file, and a note on it.
+
+    Once the run is verified this is the copy kept at that moment, so the
+    page shows what Lean was given even if the file has been written again.
+    """
+    certificate = _certificate(study_dir, name)
+    wanted = None if certificate is None else _find(certificate, "generated_file_sha256")
+    if wanted is not None and kept_path(study_dir, wanted).is_file():
+        return kept_path(study_dir, wanted), AS_VERIFIED
     files = sorted(path for path in lean_folder(study_dir, name).glob("Study_*.lean")
                    if not path.name.endswith("_Proof.lean"))
-    return files[0] if len(files) == 1 else None
+    return (files[0] if len(files) == 1 else None), ""
 
 
 def _proof(study_dir: Path, name: str) -> tuple[Path | None, str]:
     """The proof file the certificate was made from, and a note on it.
 
-    The certificate records the proof file's checksum and not its path, so
-    the file is looked for by checksum: in the run's Lean folder first, then
-    in the rest of the study directory.
+    The certificate records the proof file's checksum and not its path. The
+    copy kept when the run was verified is used. For a run verified before
+    copies were kept, a file with that checksum is looked for: in the run's
+    Lean folder first, then in the rest of the study directory.
     """
     certificate = _certificate(study_dir, name)
     if certificate is None:
@@ -135,6 +147,8 @@ def _proof(study_dir: Path, name: str) -> tuple[Path | None, str]:
     wanted = _find(certificate, "proof_file_sha256")
     if wanted is None:
         return None, "The certificate was made without a proof file."
+    if kept_path(study_dir, wanted).is_file():
+        return kept_path(study_dir, wanted), AS_VERIFIED
     own = sorted(lean_folder(study_dir, name).glob("*.lean"))
     others = sorted(path for path in study_dir.rglob("*.lean") if path not in own)
     for path in (*own, *others):
@@ -167,7 +181,7 @@ def stage_files(study_dir: Path, name: str) -> tuple[StageFile, ...]:
                          None if path is None else path.relative_to(study_dir),
                          exists, note if note or exists else "This file has not been written yet.")
 
-    generated = _generated(study_dir, name)
+    generated, generated_note = _generated(study_dir, name)
     proof, proof_note = _proof(study_dir, name)
     certificates = study_dir / "certificates" / name
     return (
@@ -176,7 +190,7 @@ def stage_files(study_dir: Path, name: str) -> tuple[StageFile, ...]:
         entry("record", "Run record", "Epiform, while the script runs",
               record_path(study_dir, name), ""),
         entry("generated", "Generated Lean file", "epiform generate",
-              generated or lean_folder(study_dir, name) / "Study_<id>.lean", ""),
+              generated or lean_folder(study_dir, name) / "Study_<id>.lean", generated_note),
         entry("proof", "Proof file", "a person or a model", proof, proof_note),
         entry("lean_output", "Lean's output", "Lean, run by epiform verify",
               certificates / "lean_output.txt", ""),

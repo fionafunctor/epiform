@@ -5,6 +5,7 @@ through the ``epiform`` command. Nothing is taken from the golden files
 except what the results are compared with (spec done-condition).
 """
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -164,6 +165,10 @@ def test_verify_checks_the_proof_file_it_is_given_and_says_it_was_not_generated(
     assert f"proof file: {kept} (written beforehand; checked here, not generated)" in printed
     assert "verdict: certified" in printed
     assert "A proof file has to be written" not in printed
+    # A copy of each file Lean was given is kept, named by its checksum.
+    for checked in (kept, study / "lean" / "a1-good" / "Study_tx2gene_demo.lean"):
+        digest = hashlib.sha256(checked.read_bytes()).hexdigest()
+        assert (study / ".epiform" / "kept" / digest).read_bytes() == checked.read_bytes()
     certificate = json.loads((study / "certificates" / "a1-good" / "certificate.json").read_text("utf-8"))
     assert certificate == json.loads((GOLDEN / "a1" / "certificate.json").read_text(encoding="utf-8"))
 

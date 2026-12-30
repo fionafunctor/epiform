@@ -243,6 +243,39 @@ def generate(study_dir: Path, name: str) -> Path:
     return path
 
 
+def kept_path(study_dir: Path, sha256: str) -> Path:
+    """Say where the kept copy of a file with a given checksum is.
+
+    Parameters
+    ----------
+    study_dir : Path
+        The study directory.
+    sha256 : str
+        The checksum of the file's text, as 64 hexadecimal digits; a
+        certificate records one for the generated file and one for the proof
+        file.
+
+    Returns
+    -------
+    Path
+        ``<study_dir>/.epiform/kept/<sha256>``. ``.epiform/`` holds files that
+        are not meant to be read by the user directly.
+    """
+    return study_dir / ".epiform" / "kept" / sha256
+
+
+def _keep(study_dir: Path, text: str) -> None:
+    """Keep a copy of a checked file's text, named by its checksum.
+
+    A later edit of the file then cannot change what a certificate's
+    checksum points at. A copy already there is the same text and is left.
+    """
+    path = kept_path(study_dir, hashlib.sha256(text.encode("utf-8")).hexdigest())
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+
 def find_lean_package(start: Path) -> Path:
     """Find the Lean package to check against, looking upward from a folder.
 
@@ -293,6 +326,8 @@ def verify(study_dir: Path, name: str, lean_dir: Path, proof_file: Path | None =
     Verified
         The verdict, the proof file checked, and the files written under
         ``certificates/<name>/``: ``certificate.json`` and ``lean_output.txt``.
+        A copy of each Lean file checked is also kept under
+        ``.epiform/kept/``, named by the checksum the certificate records.
 
     Raises
     ------
@@ -316,6 +351,9 @@ def verify(study_dir: Path, name: str, lean_dir: Path, proof_file: Path | None =
     proof = None if proof_path is None else proof_path.read_text(encoding="utf-8")
 
     outcome = check_lean(generated, proof, lean_dir)
+    for checked in (generated, proof):
+        if checked is not None:
+            _keep(study_dir, checked)
     certificate = build_certificate(record, generated, proof, outcome)
     out = study_dir / "certificates" / name
     out.mkdir(parents=True, exist_ok=True)

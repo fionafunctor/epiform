@@ -607,9 +607,14 @@ directory on `127.0.0.1`, read-only (`GET` only). Spec:
   `generated`, `proof`, `lean_output`, `certificate`. Each has `title`,
   `written_by`, `path` (from the study directory, or `null`), `exists` and
   `note`.
-* The certificate records the proof file's checksum and not its path. The
-  server finds the proof file by that checksum, in `lean/<run>/` first and
-  then in the rest of the study directory. A proof file edited since the
-  certificate was made is therefore reported as not found.
+* **Kept copies** (Jane, Dec 30: the page should show files as they were at
+  the time of the run). `verify` keeps a copy of the generated file and of
+  the proof file it checked at `.epiform/kept/<sha256 of the text>`. The
+  certificate already records both checksums, so it does not change. The
+  server shows the kept copies for a verified run. `.epiform/` is the home
+  for files not meant to be read by the user directly; it is not in git.
+* For a run verified before copies were kept, the server looks for a proof
+  file with the recorded checksum, in `lean/<run>/` first and then in the
+  rest of the study directory, and says so when none has it.
 * `script` has no file yet: the script is not kept with the run until the
   work on source positions (spec, decision 5).

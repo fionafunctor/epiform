@@ -4,6 +4,7 @@ The study here is built from the golden files of two demo cases, laid out as
 the stages lay them out, so no script and no Lean run is needed.
 """
 
+import hashlib
 import json
 import shutil
 import threading
@@ -14,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from epiform.cli.commands import kept_path
 from epiform.dashboard import read_stage_file, run_names, serve, stage_files, study_summary, verdict
 
 GOLDEN = Path(__file__).resolve().parents[2] / "examples" / "tx2gene" / "golden"
@@ -71,6 +73,23 @@ def test_the_proof_file_is_the_one_the_certificate_records(study: Path) -> None:
     kept.write_text(kept.read_text(encoding="utf-8") + "\n-- edited\n", encoding="utf-8")
     proof = {file.key: file for file in stage_files(study, "a1-good")}["proof"]
     assert proof.path is None and not proof.exists and "no file in the study" in proof.note
+
+
+def test_copies_kept_at_verification_are_shown_whatever_happens_to_the_files(study: Path) -> None:
+    lean = study / "lean" / "a1-good"
+    for name in ("Study_tx2gene_demo.lean", "Study_tx2gene_demo_Proof.lean"):
+        text = (lean / name).read_text(encoding="utf-8")
+        kept = kept_path(study, hashlib.sha256(text.encode("utf-8")).hexdigest())
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_text(text, encoding="utf-8")  # what `epiform verify` does
+        (lean / name).write_text(text + "\n-- edited after verification\n", encoding="utf-8")
+
+    by_key = {file.key: file for file in stage_files(study, "a1-good")}
+    for key, case_file in (("generated", "Study_tx2gene_demo.lean"),
+                           ("proof", "Study_tx2gene_demo_Proof.lean")):
+        assert by_key[key].exists and by_key[key].note == "The copy kept when the run was verified."
+        assert read_stage_file(study, "a1-good", key) == (
+            GOLDEN / "a1" / "lean" / case_file).read_text(encoding="utf-8")
 
 
 def test_a_failed_run_has_no_proof_file_and_says_so(study: Path) -> None:
