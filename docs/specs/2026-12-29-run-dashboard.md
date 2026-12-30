@@ -34,7 +34,7 @@ Jane, Dec 30: "The done condition is a working dashboard supporting at least vie
 - [ ] *View 2, source of trust.*
 - [ ] *View 4, what stands behind a theorem.*
 
-*The detailed lines under "Required" are Claude's reading of "supporting views 1 and 5", for Jane to correct.*
+*The detailed lines under "Required" are Claude's reading of "supporting views 1 and 5"; Jane, Dec 30: "'Required' section looks good."*
 
 ## Non-goals
 
@@ -69,7 +69,7 @@ Decisions are Jane's unless marked. Dates are December 2026.
 4. **Meanings in words** (Dec 29). A Lean formula alone does not serve the ten-second viewer. Jane: "A viewer who is not used to reading lean would have a hard time picking anything out of that."
    - A switch chooses words or formula, and it starts on words. Jane prefers a switch to hovering: "Hover can be a bit annoying for longer text that you want to read carefully."
    - The words carry a disclaimer, shown with them (Jane, Dec 30): "Plain English translations are for illustrative purposes only. Lean code is the actual source of truth." Lean checks the formula; nothing checks the words.
-   - *Claimed side:* first proposed as one wording per kind in core. Claude now suggests wording it by the same labels and drawing rules as the derived side; see "Building blocks".
+   - *Claimed side:* worded by the same labels and drawing rules as the derived side (Jane, Dec 30).
    - *Derived side:* short labels on the named pieces of a formula (for example `W.txTPM`), with the structure around them (sum over a set, division, count, logarithm) drawn as mathematics by one general renderer. *(Claude's proposal; not objected to. It depends on Lean's output being tidied into a regular form first.)*
    - **Where labels are written.** A label is a fact about a definition, not part of it, so the knowledge base is where consumers read it; it is written beside the Lean definition, where a Lean reader sees it, and harvested from there. Jane: "I think writing them next to the Lean code is the way to go." This follows the Dec 17 decision on outside terms (for people in comments, for machines in the graph) and keeps one written copy.
 
@@ -85,7 +85,7 @@ Decisions are Jane's unless marked. Dates are December 2026.
 
 Adopted by Jane on Dec 30 ("I agree with all of the properties you listed in the spec"). Wording by Claude.
 
-- **D-P1 (traceable).** For any run, everything the page shows comes from a named file written by a stage. The page computes no fact of its own, so it cannot disagree with the certificate.
+- **D-P1 (ownership).** The page uses the run's files as they are. It does not compute or recompute anything that has a home in those files, and if a run has not gone through every stage it does not work out what is missing. It may compute what exists only to make the page understandable (layout, highlighting, the wording of a formula from its labels). Jane, Dec 30: "if it makes sense for the app to 'own' something, it can compute it. If it makes sense for something else (like a pipeline step) to own it, it should not be computed by the app."
 - **D-P2 (verdict is read).** For any run, the verdict on the page is the certificate's verdict, read and not recomputed.
 - **D-P3 (nothing existing changes).** Adding source positions and meanings changes no node ID, no generated Lean file and no certificate of an existing run.
 - **D-P4 (words are assembled, not invented).** For any formula, the words shown are assembled only from labels written beside Lean definitions, by fixed drawing rules. The page adds none.
@@ -151,7 +151,7 @@ Where a mistake would make the page say something false. Read closely here.
 **Labels (open question 9)**
 - A label is attached to a Lean definition with a tag that carries text. Lean supports tags with a parameter (`ParametricAttribute`), read back with `getParam?`. Declaring the tag is a change under `Core/`.
 - For the first version, the program that reads derived meanings out of Lean also reads the labels of the names in them, and writes both to the meanings file. Copying labels into core can follow.
-- **One mechanism for both sides.** The claimed meaning is a formula too (for `Log1pGeneQuant`, `Real.log (1 + W.geneTPM (G.geneOf 38) p)`). The same labels and drawing rules can word it, so a separate wording per kind may not be needed. This replaces the earlier proposal of one wording per kind.
+- **One mechanism for both sides (decided, Jane, Dec 30: "I like the idea of claimed meaning using the same labels and drawing rules").** The claimed meaning is a formula too (for `Log1pGeneQuant`, `Real.log (1 + W.geneTPM (G.geneOf 38) p)`). The same labels and drawing rules word it. There is no separate wording per kind.
 
 ## What I could not verify
 
