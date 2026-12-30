@@ -17,14 +17,24 @@ After seeing it, a viewer should be able to say "that they have a better underst
 
 ## Done-condition
 
-**Not yet stated by Jane.** The list below is Claude's proposal, drawn from the brainstorm, for her to edit. A yes/no answer must be possible for each line.
+Jane, Dec 30: "The done condition is a working dashboard supporting at least views 1 and 5. View 3 is also targetted, but may be dropped if it proves to be too time consuming. 2 and 4 are nice-to-haves but not must haves." Build order: "5 -> 1 -> 3 -> 2 -> 4."
 
+**Required**
 - [ ] One command starts the page for a study directory, from a clean checkout after the demo's four runs.
-- [ ] For each of the four demo runs the page opens with the claim selected and shows the Python claim statement, the derived meaning and the claimed meaning, in words by default.
-- [ ] Selecting any operation shows its Python fragment, the meaning before it and the meaning after it.
+- [ ] *View 5, stage rail.* The files of the selected run are shown in the order they are made, each with who writes it, and each opens the raw file.
+- [ ] *View 1, meaning per operation.* Selecting an operation shows its Python fragment, the meaning before it and the meaning after it.
+- [ ] The page opens with the claim selected and shows the Python claim statement, the derived meaning and the claimed meaning, in words by default, with a switch to the formula.
 - [ ] For `a3-release-19` the page shows the join as the place of failure and says that no meaning was derived for the claim.
-- [ ] Nothing the page shows is computed by the page from data files: every fact comes from a file a stage wrote. *(Proposed; see Properties.)*
-- [ ] *(Which of the five views below must exist for "done", and which are later, is open.)*
+- [ ] The properties below hold.
+
+**Targeted; may be dropped if it takes too long**
+- [ ] *View 3, comparing two runs.*
+
+**Nice-to-have**
+- [ ] *View 2, source of trust.*
+- [ ] *View 4, what stands behind a theorem.*
+
+*The detailed lines under "Required" are Claude's reading of "supporting views 1 and 5", for Jane to correct.*
 
 ## Non-goals
 
@@ -58,8 +68,8 @@ Decisions are Jane's unless marked. Dates are December 2026.
 
 4. **Meanings in words** (Dec 29). A Lean formula alone does not serve the ten-second viewer. Jane: "A viewer who is not used to reading lean would have a hard time picking anything out of that."
    - A switch chooses words or formula, and it starts on words. Jane prefers a switch to hovering: "Hover can be a bit annoying for longer text that you want to read carefully."
-   - The words carry a disclaimer, shown with them, that they are "for illustrative purposes only and are not guaranteed to capture the full picture of what the lean code actually represents" (Jane). Lean checks the formula; nothing checks the words.
-   - *Claimed side:* one wording per kind, written with the kind's entry in core, with slots for its parameters. *(Claude's proposal; not objected to.)*
+   - The words carry a disclaimer, shown with them (Jane, Dec 30): "Plain English translations are for illustrative purposes only. Lean code is the actual source of truth." Lean checks the formula; nothing checks the words.
+   - *Claimed side:* first proposed as one wording per kind in core. Claude now suggests wording it by the same labels and drawing rules as the derived side; see "Building blocks".
    - *Derived side:* short labels on the named pieces of a formula (for example `W.txTPM`), with the structure around them (sum over a set, division, count, logarithm) drawn as mathematics by one general renderer. *(Claude's proposal; not objected to. It depends on Lean's output being tidied into a regular form first.)*
    - **Where labels are written.** A label is a fact about a definition, not part of it, so the knowledge base is where consumers read it; it is written beside the Lean definition, where a Lean reader sees it, and harvested from there. Jane: "I think writing them next to the Lean code is the way to go." This follows the Dec 17 decision on outside terms (for people in comments, for machines in the graph) and keeps one written copy.
 
@@ -73,13 +83,13 @@ Decisions are Jane's unless marked. Dates are December 2026.
 
 ## Properties
 
-*None has been stated by Jane yet. Each line below is a question from Claude, not a property.*
+Adopted by Jane on Dec 30 ("I agree with all of the properties you listed in the spec"). Wording by Claude.
 
-- Should it hold that, for any run, everything the page shows can be traced to a named file written by a stage, so the page can never disagree with the certificate?
-- Should it hold that, for any run, the verdict on the page is the certificate's verdict, read and not recomputed?
-- Should it hold that adding source positions and meanings changes no node ID, no generated Lean file and no certificate of an existing run?
-- Should it hold that, for any formula, the words shown were assembled only from labels written beside Lean definitions and the kind's wording in core, with nothing invented by the page?
-- Should it hold that the page shows something sensible for a run at any stage: record only, generated but unverified, verified without a proof?
+- **D-P1 (traceable).** For any run, everything the page shows comes from a named file written by a stage. The page computes no fact of its own, so it cannot disagree with the certificate.
+- **D-P2 (verdict is read).** For any run, the verdict on the page is the certificate's verdict, read and not recomputed.
+- **D-P3 (nothing existing changes).** Adding source positions and meanings changes no node ID, no generated Lean file and no certificate of an existing run.
+- **D-P4 (words are assembled, not invented).** For any formula, the words shown are assembled only from labels written beside Lean definitions, by fixed drawing rules. The page adds none.
+- **D-P5 (any stage).** The page shows something sensible for a run at any stage: record only, generated but not verified, verified without a proof.
 
 ## Example cases
 
@@ -108,22 +118,47 @@ Where a mistake would make the page say something false. Read closely here.
 
 ## Open questions
 
-1. The done-condition, and which of the five views it requires.
-2. Which view is built first. The ten-second shot is the claim panel (view 1 with words).
-3. Where derived meanings are written: a new file beside the certificate, or a section of the certificate.
-4. Where the kept copy of the script and the source positions go, given "tucked away".
-5. What the page is built with (Jane mentioned cytoscape.js or similar) and how it is started. A new dependency needs Jane's word.
-6. How labels are harvested from Lean into core, and whether core's release file changes when a label does.
-7. What the disclaimer says exactly, and whether it also appears in a video frame.
-8. How view 4 gets its information: the certificate lists only labelled theorems today.
-9. Whether `integrate` and the store have a part in this, since nothing reads the store yet.
-10. Prior art. If this becomes multi-week work, a two-hour check comes before approval (viewers for provenance graphs, proof-state viewers, pipeline lineage tools).
+**Answered by Jane, Dec 30**
+
+1. *Done-condition and order:* see above.
+2. *Where derived meanings are written:* "Separate file for now, but we can revisit later if we think this would be a useful addition to the certificate."
+3. *Where the kept script and source positions go:* "a .epiform directory inside the study directory and we could make this the home for any epiform files that are not specifically meant to be read by the user." (The store already lives at `.epiform/store`.)
+4. *Disclaimer text:* "Plain English translations are for illustrative purposes only. Lean code is the actual source of truth."
+5. *View 4's information:* "revisit this later since 4 is a nice-to-have."
+6. *The store:* "Leave the store out of it for now."
+7. *Prior art:* read as a check for libraries and components to build on, not for novelty. Done Dec 30; see "Building blocks".
+
+**Still open**
+
+8. *What the page is built with.* Jane is "open on this", has "some familiarity with using react+redux", and will validate "by interacting with the dashboard itself moreso than through code review". Claude's suggestion is under "Building blocks"; it adds dependencies, which need Jane's word.
+9. *How labels get from Lean to the page.* Claude's suggestion is under "Building blocks".
+10. *Whether Node is needed to run the page or only to build it.*
+
+## Building blocks
+
+*Claude's suggestions, Dec 30, after a short check of current libraries. Nothing here is decided.*
+
+**Front end**
+- **React with TypeScript, built with Vite; Redux Toolkit for state.** Jane knows React and Redux. The state that matters is small and shared (selected run, selected operation or claim, words or formula, second run for comparison), which is what one store is good at.
+- **React Flow with dagre for the operation row and the two-run comparison.** Its nodes are ordinary React components, so an operation can be a card with text in it. Its documentation recommends dagre for tree-like layouts.
+- **Cytoscape.js, used directly, for the full record graph.** It is built for arbitrary graphs. The React wrappers found are thin and their upkeep is unclear, so the suggestion is to mount it by hand.
+- **Shiki for showing Python and Lean with marked ranges.** Its `decorations` option marks a range given by start and end line and character, which is the shape source positions will have.
+- **KaTeX for drawing formulas**, if the renderer emits mathematics and not plain text.
+
+**Serving**
+- A command, `epiform dashboard`, that serves the built page and the study's files as JSON with Python's standard library. No new Python dependency. The page only reads.
+
+**Labels (open question 9)**
+- A label is attached to a Lean definition with a tag that carries text. Lean supports tags with a parameter (`ParametricAttribute`), read back with `getParam?`. Declaring the tag is a change under `Core/`.
+- For the first version, the program that reads derived meanings out of Lean also reads the labels of the names in them, and writes both to the meanings file. Copying labels into core can follow.
+- **One mechanism for both sides.** The claimed meaning is a formula too (for `Log1pGeneQuant`, `Real.log (1 + W.geneTPM (G.geneOf 38) p)`). The same labels and drawing rules can word it, so a separate wording per kind may not be needed. This replaces the earlier proposal of one wording per kind.
 
 ## What I could not verify
 
 - Whether tidied formulas are short enough to fit a panel. Only the untidied output of one run (`a2-mean`) has been seen.
 - Whether a label attached to a Lean definition as a tag can hold free text and be read back as the existing marker tags are.
 - What positions Python reports for chained calls split over several lines, and whether reading the calling frame behaves the same under `epiform run`.
+- Whether Shiki ships a Lean 4 grammar, and anything about KaTeX; neither was checked on Dec 30.
 - That shared operations have identical IDs across two runs, which view 3 relies on. It follows from how IDs are computed and was not compared directly.
 - How much dependency information Lean can report cheaply for view 4.
 - No estimate of effort has been made for the whole; pieces were estimated in conversation only (extraction one to two hours, tidying two to four, for Jane and Claude together).
