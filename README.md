@@ -64,10 +64,23 @@ The last four commands also exist as one, for convenience: `uv run epiform run s
 
 A run name can be used once: to run a script again, delete its record in `staging/` first. The proof files (`lean/<run>/Study_tx2gene_demo_Proof.lean`) were written beforehand and are kept in git; `generate` never touches them.
 
+## The dashboard
+
+A read-only page that shows a study's runs: for each run, its files in the order the stages make them, who writes each, and the raw file on a click. It is being built view by view (`docs/specs/2026-12-29-run-dashboard.md`).
+
+```
+cd dashboard && npm ci && npm run build     # once, and after the page's source changes; needs Node 22
+cd ../examples/tx2gene
+uv run epiform dashboard                    # then open http://127.0.0.1:8765
+```
+
+The page listens on this machine only and writes nothing. Press "Read again" after running a stage.
+
 ## Layout
 
 ```
-docs/specs/        the approved prototype specification (the contract)
+docs/specs/        the approved prototype specification (the contract) and the dashboard's
+dashboard/         the dashboard's page (React, TypeScript); built into the Python package
 docs/interfaces.md the formats that pass between the parts
 docs/postponed.md  problems put off until after the demo
 docs/decisions.md  dated decision log

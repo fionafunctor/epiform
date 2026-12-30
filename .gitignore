@@ -27,3 +27,7 @@ data/
 # MemPalace per-project files (issue #185)
 mempalace.yaml
 entities.json
+
+# Dashboard front end: installed packages and the built page
+node_modules/
+python/epiform/dashboard/static/

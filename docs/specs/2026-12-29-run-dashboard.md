@@ -1,7 +1,7 @@
 # Run dashboard
-Status: draft
+Status: approved (2026-12-30, by Jane)
 
-*Started December 29, 2026 from a brainstorm between Jane and Claude. This is a skeleton: it records what has been decided and lists what has not. Wording is Claude's except where quoted. Only Jane sets `Status: approved`, and nothing is built from a draft.*
+*Started December 29, 2026 from a brainstorm between Jane and Claude. Wording is Claude's except where quoted. Approved by Jane on December 30 together with the libraries under "Building blocks" (her choice on a decision card: "Approve spec and libraries"). Parts still marked open are settled as each view is built.*
 
 *The contract for the prototype is still `2026-12-10-toy-prototype.md`. This spec adds to it and changes none of its requirements. Work on it happens on branches off `dev`; `main` stays as demonstrated.*
 
@@ -136,7 +136,7 @@ Where a mistake would make the page say something false. Read closely here.
 
 ## Building blocks
 
-*Claude's suggestions, Dec 30, after a short check of current libraries. Nothing here is decided.*
+*Claude's suggestions, Dec 30, after a short check of current libraries. The libraries were approved by Jane on Dec 30. Each is added when the view that needs it is built, not before.*
 
 **Front end**
 - **React with TypeScript, built with Vite; Redux Toolkit for state.** Jane knows React and Redux. The state that matters is small and shared (selected run, selected operation or claim, words or formula, second run for comparison), which is what one store is good at.
