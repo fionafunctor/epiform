@@ -59,7 +59,7 @@ Decisions are Jane's unless marked. Dates are December 2026.
    4. *What stands behind a theorem.* From the theorem named in the certificate down through the library's layers to Mathlib.
    5. *Stage rail.* Script, record, generated file, proof file, certificate, in order, with who writes each; each opens the raw file.
 
-3. **Layout** (outline accepted Dec 29). Stage rail across the top. Below it the operations as a pipeline. Below that a panel for the selected thing with three columns, and tabs for the same thing in the other files (Lean definition, record node, checks on the data, entries assumed from core).
+3. **Layout** (outline accepted Dec 29). Stage rail across the top. Below it the operations as a pipeline. Below that a panel for the selected thing with three columns, and tabs for the same thing in the other files (Lean definition, record node, checks on the data, entries assumed from core). *Amended Dec 31 (Jane): the run buttons, the study directory, "Read again" and "Compare with" move to a side panel that folds away; the file boxes across the top are drawn compactly; graph views, when built, get a page of their own reached from the side panel, not a place in the operations row. Wording of this amendment is Claude's.*
    - For an operation the columns are: Python fragment, meaning before, meaning after.
    - For a claim (Jane): "the python statement of the claim (ie gene.claim(...)), the derived meaning, the claimed meaning."
    - On opening, the claim is selected (Jane: "CLAIM selected by default (or the first claim if later examples have multiple)").

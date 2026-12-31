@@ -51,9 +51,11 @@ interface PageState {
   inWords: boolean;
   // The certificate as a readable page (true) or as the file is written (false).
   certificateReadable: boolean;
+  // The side panel (runs, study directory, comparison) open (true) or folded away (false).
+  sideOpen: boolean;
 }
 
-const initialState: PageState = { study: null, problem: null, run: null, other: null, picked: { first: null, second: null }, openFile: null, marked: null, texts: {}, operations: {}, selected: {}, inWords: true, certificateReadable: true };
+const initialState: PageState = { study: null, problem: null, run: null, other: null, picked: { first: null, second: null }, openFile: null, marked: null, texts: {}, operations: {}, selected: {}, inWords: true, certificateReadable: true, sideOpen: true };
 
 const page = createSlice({
   name: "page",
@@ -87,6 +89,9 @@ const page = createSlice({
     },
     certificateShownReadable(state, action: PayloadAction<boolean>) {
       state.certificateReadable = action.payload;
+    },
+    sideShown(state, action: PayloadAction<boolean>) {
+      state.sideOpen = action.payload;
     },
     wordsChosen(state, action: PayloadAction<boolean>) {
       state.inWords = action.payload;
@@ -132,7 +137,7 @@ const page = createSlice({
   },
 });
 
-export const { certificateShownReadable, compared, picked, runChosen, fileOpened, fileClosed, scriptShown, selected, wordsChosen } = page.actions;
+export const { certificateShownReadable, compared, picked, runChosen, fileOpened, fileClosed, scriptShown, selected, sideShown, wordsChosen } = page.actions;
 
 export const store = configureStore({ reducer: { page: page.reducer } });
 

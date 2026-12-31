@@ -18,31 +18,36 @@
 html, body { height: 100%; }
 body { margin: 0; }
 /* The page fills the window and never scrolls; only the file's text does. */
-#root { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+#root { height: 100%; display: flex; flex-direction: row; overflow: hidden; }
+.page { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 code, pre, .stage-path { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: default; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.top {
-  flex: none; display: flex; align-items: baseline; gap: 16px;
-  padding: 12px 24px; background: var(--paper); border-bottom: 1px solid var(--line);
-}
-.top h1 { margin: 0; font-size: 18px; letter-spacing: 0.02em; }
-.top .study { flex: 1; color: var(--quiet); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.top button, .drawer header button {
+/* The side panel: the study, its runs and the comparison. It folds away to a narrow strip. */
+.side { flex: none; width: 232px; overflow-y: auto; background: var(--paper); border-right: 1px solid var(--line); padding: 12px 14px; display: flex; flex-direction: column; gap: 16px; }
+.side.folded { width: 40px; padding: 12px 6px; align-items: center; }
+.side-head { display: flex; align-items: center; justify-content: space-between; }
+.side h1 { margin: 0; font-size: 18px; letter-spacing: 0.02em; }
+.side h2 { margin: 0 0 6px; font-size: 11px; color: var(--quiet); text-transform: uppercase; letter-spacing: 0.05em; }
+.side .study { margin: 0 0 8px; color: var(--quiet); font-size: 12px; overflow-wrap: anywhere; }
+.side button, .drawer header button {
   border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: 4px 10px; font-size: 13px;
 }
+.side .fold { padding: 2px 8px; font-size: 14px; }
+.shown-run { flex: none; margin: 0; padding: 10px 24px 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--quiet); }
+.shown-run strong { color: var(--ink); }
 
 .message { padding: 24px; color: var(--quiet); }
 .quiet { color: var(--quiet); padding: 16px; margin: 0; }
 
-.runs { flex: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 24px 0; }
-.runs button {
-  display: flex; align-items: center; gap: 8px;
-  border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 6px 12px; font-size: 14px;
+.runs { display: flex; flex-direction: column; gap: 6px; }
+.side .runs button {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left;
+  border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 6px 10px; font-size: 13px;
 }
-.runs button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+.side .runs button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
 
 .verdict {
   font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
@@ -53,25 +58,25 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .verdict-failed, .verdict-falsified { background: var(--failed); }
 .verdict-none { background: transparent; color: var(--quiet); border: 1px solid var(--line); }
 
-main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px 24px 16px; }
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 24px 16px; }
 
 .rail { flex: none; list-style: none; margin: 0; padding: 0; display: flex; align-items: stretch; gap: 0; overflow-x: auto; }
-.rail li { display: flex; align-items: center; flex: 1 1 0; min-width: 170px; }
-.arrow { flex: none; color: var(--quiet); padding: 0 6px; font-size: 18px; }
+.rail li { display: flex; align-items: stretch; flex: 1 1 0; min-width: 0; }
+.arrow { flex: none; align-self: center; color: var(--quiet); padding: 0 4px; font-size: 15px; }
 
 .stage {
-  flex: 1; height: 100%; min-height: 118px; text-align: left;
-  display: flex; flex-direction: column; gap: 4px;
-  background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+  flex: 1; min-width: 0; text-align: left;
+  display: flex; flex-direction: column; gap: 1px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
 }
 .stage.present:hover { border-color: var(--accent); }
 .stage.open { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .stage.absent { background: transparent; border-style: dashed; color: var(--quiet); }
-.stage-title { font-weight: 600; font-size: 14px; }
-.stage-writer { font-size: 12px; color: var(--quiet); }
+.stage-title { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; }
+.stage-writer { font-size: 11px; line-height: 1.3; color: var(--quiet); }
 .stage-path { font-size: 11px; color: var(--quiet); overflow-wrap: anywhere; margin-top: auto; }
 .stage-note { font-size: 12px; margin-top: auto; }
-.stage .verdict { align-self: flex-start; }
+.stage .verdict { flex: none; font-size: 10px; letter-spacing: 0.03em; padding: 1px 5px; }
 
 .drawer { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .drawer header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
@@ -161,8 +166,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 1
 .sigma .range .named { background: none; padding: 0; }
 
 /* Comparing two runs */
-.compare-with { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--quiet); }
-.compare-with select { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); }
+select.compare-with { width: 100%; font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); }
 .operations.comparing { height: 210px; }
 .operations.comparing .react-flow__node { cursor: pointer; }
 .op.kind-verdict { cursor: default; }

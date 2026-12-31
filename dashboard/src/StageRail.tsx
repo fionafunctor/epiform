@@ -15,20 +15,17 @@ function Box({ file, run, open }: { file: StageFile; run: Run; open: boolean }) 
       disabled={!file.exists}
       aria-pressed={open}
       onClick={() => dispatch(fileOpened(file.key))}
-      title={file.exists ? "Show this file" : undefined}
+      title={file.exists && file.path !== null ? `Show this file: ${file.path}` : file.note}
     >
-      <span className="stage-title">{file.title}</span>
-      <span className="stage-writer">written by {file.written_by}</span>
-      {file.exists && file.path !== null ? (
-        <span className="stage-path" title={file.path}>
-          {file.path.split("/").pop()}
-        </span>
-      ) : (
-        <span className="stage-note">{file.note}</span>
-      )}
-      {isCertificate && run.verdict !== null && (
-        <span className={`verdict verdict-${run.verdict}`}>{run.verdict}</span>
-      )}
+      <span className="stage-title">
+        {file.title}
+        {isCertificate && run.verdict !== null && (
+          <span className={`verdict verdict-${run.verdict}`}>{run.verdict}</span>
+        )}
+      </span>
+      <span className="stage-writer">
+        {file.exists ? <>written by {file.written_by}</> : file.note}
+      </span>
     </button>
   );
 }
