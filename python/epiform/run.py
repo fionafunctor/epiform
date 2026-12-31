@@ -4,6 +4,7 @@ A thin facade. `start` gives a `Run`; its loading methods give frames that
 remember their run, so every later step is recorded in the same place.
 """
 
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -21,6 +22,9 @@ class Run:
     ----------
     recorder : Recorder
         The holder of the run's session.
+    script : str, optional
+        The text of the script that started the run, to be kept with the
+        run when it finishes. Default: none is kept.
 
     Examples
     --------
@@ -31,15 +35,20 @@ class Run:
         ...
         run.finish()
 
-    The record is the file ``staging/a1-good.jsonld`` in the study folder.
+    The record is the file ``runs/a1-good/record.jsonld`` in the study folder.
     Until ``run.finish()`` it is named with the start time, for example
-    ``a1-good.20261222T065526123456Z.jsonld.unfinished``; a run that stops
+    ``record.20261222T065526123456Z.jsonld.unfinished``; a run that stops
     early leaves that file, and it is kept until deleted by hand. A finished
     record is never overwritten by a later run.
+
+    When the run was started from a script file, ``run.finish()`` also keeps
+    a copy of that script, as it was when the run started, beside the record
+    as ``runs/a1-good/script.py``.
     """
 
-    def __init__(self, recorder: Recorder) -> None:
+    def __init__(self, recorder: Recorder, script: str | None = None) -> None:
         self._recorder = recorder
+        self._script = script
 
     @property
     def study(self) -> str:
@@ -60,9 +69,12 @@ class Run:
         """End the run: its record is marked finished and takes nothing more.
 
         Prints one line naming the record file, for example
-        ``wrote staging/a1-good.jsonld``, with the path as it reads from the
+        ``wrote runs/a1-good/record.jsonld``, with the path as it reads from the
         folder the script was started in, and one line naming the next
-        command, ``epiform generate <run>``.
+        command, ``epiform generate <run>``. Before them, when the run was
+        started from a script file, it keeps a copy of the script in the run
+        folder and prints ``kept a copy of the script as
+        runs/a1-good/script.py``.
 
         Raises
         ------
@@ -71,9 +83,16 @@ class Run:
         """
         self._recorder.finish()
         ended = self._recorder.session
-        path = session.record_path(ended.study_dir, ended.run.name)
         here = Path.cwd()
-        print(f"wrote {path.relative_to(here) if path.is_relative_to(here) else path}")
+
+        def shown(path: Path) -> Path:
+            return path.relative_to(here) if path.is_relative_to(here) else path
+
+        if self._script is not None:
+            copy = session.run_folder(ended.study_dir, ended.run.name) / "script.py"
+            copy.write_text(self._script, encoding="utf-8")
+            print(f"kept a copy of the script as {shown(copy)}")
+        print(f"wrote {shown(session.record_path(ended.study_dir, ended.run.name))}")
         print(f"Next: `epiform generate {ended.run.name}` writes a Lean file from this record.")
 
     def load_gtf(
@@ -166,7 +185,9 @@ def start(study: str, core: str, name: str | None = None) -> Run:
     Returns
     -------
     Run
-        The run. Files are loaded through it.
+        The run. Files are loaded through it. If the call was made from a
+        file (a script, and not a notebook cell or a prompt), the file's text
+        is read now and kept with the run when it finishes.
 
     Raises
     ------
@@ -176,4 +197,6 @@ def start(study: str, core: str, name: str | None = None) -> Run:
         not stop a new run, and are kept.
     """
     started = session.timestamp(datetime.now(UTC))
-    return Run(Recorder(session.begin(study, core, name, Path.cwd(), started)))
+    caller = Path(sys._getframe(1).f_code.co_filename)
+    script = caller.read_text(encoding="utf-8") if caller.is_file() else None
+    return Run(Recorder(session.begin(study, core, name, Path.cwd(), started)), script)

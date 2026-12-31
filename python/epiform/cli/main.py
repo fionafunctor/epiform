@@ -3,17 +3,17 @@
 Run inside a study directory (or pass ``--study-dir``)::
 
     epiform fetch                 # trusted input files into data/
-    python scripts/a1_good.py   # the run; writes staging/a1-good.jsonld
+    python scripts/a1_good.py   # the run; writes runs/a1-good/record.jsonld
     epiform integrate a1-good     # the record into the study's store
-    epiform generate a1-good      # lean/a1-good/Study_<id>.lean
+    epiform generate a1-good      # runs/a1-good/Study_<id>.lean
     #   here a person or a model writes the proof file against the generated file
-    epiform verify a1-good --proof lean/a1-good/Study_tx2gene_demo_Proof.lean
-                                  # certificates/a1-good/certificate.json, and a report
+    epiform verify a1-good --proof proofs/a1-good.lean
+                                  # runs/a1-good/certificate.json, and a report
     epiform show a1-good          # the report again, from the saved certificate
 
 Or the run and its three stages in one go::
 
-    epiform run scripts/a1_good.py
+    epiform run scripts/a1_good.py --proof proofs/a1-good.lean
 """
 
 import argparse
@@ -25,6 +25,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from epiform.cli import commands
+from epiform.engine import session
 from epiform.engine.record import RecordError
 from epiform.generate import GenerationError
 from epiform.kb import store
@@ -132,7 +133,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
             print(f"Before writing one, run `epiform verify {chosen.run}`: it reports at once "
                   "whether Lean rejects the generated file, in which case no proof file can help.")
         elif chosen.stage == "show":
-            path = study / "certificates" / chosen.run / "certificate.json"
+            path = session.run_folder(study, chosen.run) / "certificate.json"
             if not path.exists():
                 raise commands.StageError(f"run {chosen.run!r} has no certificate; run verify first")
             print(_report(path, chosen.no_color), end="")
