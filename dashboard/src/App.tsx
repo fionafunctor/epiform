@@ -28,7 +28,7 @@ export function App() {
       </header>
       {study.runs.length === 0 ? (
         <p className="message">
-          This study has no finished run yet. Run a script; its record appears in <code>staging/</code>.
+          This study has no finished run yet. Run a script; it appears here as a folder under <code>runs/</code>.
         </p>
       ) : (
         <>
