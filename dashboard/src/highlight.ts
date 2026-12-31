@@ -8,7 +8,7 @@ let highlighter: Promise<HighlighterCore> | null = null;
 
 function ready(): Promise<HighlighterCore> {
   highlighter ??= createHighlighterCore({
-    themes: [import("shiki/themes/github-light.mjs")],
+    themes: [import("shiki/themes/github-dark-default.mjs")],
     langs: [import("shiki/langs/lean4.mjs"), import("shiki/langs/json.mjs"), import("shiki/langs/python.mjs")],
     engine: createJavaScriptRegexEngine(),
   });
@@ -39,7 +39,7 @@ export async function colour(key: string, text: string, marked: Stretch | null =
     marked !== null && marked.line >= 1 && marked.end_line <= lines.length
       ? [{ start: within(marked.line, marked.column), end: within(marked.end_line, marked.end_column), properties: { class: "called" } }]
       : [];
-  return (await ready()).codeToHtml(text, { lang, theme: "github-light", decorations });
+  return (await ready()).codeToHtml(text, { lang, theme: "github-dark-default", decorations });
 }
 
 /** Lines of a Python script as coloured HTML, with one stretch marked. Lines and
@@ -54,7 +54,7 @@ export async function colourFragment(
   const shown = lines.slice(first - 1, last).join("\n");
   return (await ready()).codeToHtml(shown, {
     lang: "python",
-    theme: "github-light",
+    theme: "github-dark-default",
     decorations: [
       {
         start: { line: 0, character: Math.min(place.column, lines[first - 1]?.length ?? 0) },
@@ -67,5 +67,5 @@ export async function colourFragment(
 
 /** A Lean formula as coloured HTML. */
 export async function colourLean(text: string): Promise<string> {
-  return (await ready()).codeToHtml(text, { lang: "lean4", theme: "github-light" });
+  return (await ready()).codeToHtml(text, { lang: "lean4", theme: "github-dark-default" });
 }
