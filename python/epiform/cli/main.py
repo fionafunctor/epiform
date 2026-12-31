@@ -24,6 +24,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from epiform import dashboard
 from epiform.cli import commands
 from epiform.engine import session
 from epiform.engine.record import RecordError
@@ -40,7 +41,7 @@ def parser() -> argparse.ArgumentParser:
     -------
     argparse.ArgumentParser
         A parser with the sub-commands ``fetch``, ``integrate``,
-        ``generate``, ``verify``, ``show`` and ``run``.
+        ``generate``, ``verify``, ``show``, ``run`` and ``dashboard``.
     """
     top = argparse.ArgumentParser(prog="epiform", description="Stages of an Epiform study.")
     top.add_argument("--study-dir", type=Path, default=Path.cwd(),
@@ -67,6 +68,11 @@ def parser() -> argparse.ArgumentParser:
             "--proof", type=Path, default=None,
             help="the proof file to check, written beforehand (default: none; "
                  "no proof file is looked for)")
+    board = stages.add_parser(
+        "dashboard", help="serve a read-only page showing the study's runs, on this machine only")
+    board.add_argument("--port", type=int, default=8765, help="the port (default: 8765)")
+    board.add_argument("--assets", type=Path, default=None,
+                       help="the folder with the built page (default: the one inside the package)")
     top.add_argument("--no-color", action="store_true",
                      help="plain text, also when writing to a terminal")
     return top
@@ -132,6 +138,17 @@ def main(arguments: Sequence[str] | None = None) -> int:
                   "against it by a person or a model; no epiform command writes one.")
             print(f"Before writing one, run `epiform verify {chosen.run}`: it reports at once "
                   "whether Lean rejects the generated file, in which case no proof file can help.")
+        elif chosen.stage == "dashboard":
+            assets = chosen.assets or Path(dashboard.__file__).parent / "static"
+            server = dashboard.serve(study, assets, chosen.port)
+            print(f"showing {study.resolve()} at http://127.0.0.1:{server.server_address[1]}")
+            print("Read-only. Press Ctrl-C to stop.", flush=True)
+            try:
+                server.serve_forever()
+            except KeyboardInterrupt:
+                print()
+            finally:
+                server.server_close()
         elif chosen.stage == "show":
             path = session.run_folder(study, chosen.run) / "certificate.json"
             if not path.exists():

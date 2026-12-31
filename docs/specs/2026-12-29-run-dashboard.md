@@ -1,7 +1,7 @@
 # Run dashboard
-Status: draft
+Status: approved (2026-12-30, by Jane)
 
-*Started December 29, 2026 from a brainstorm between Jane and Claude. This is a skeleton: it records what has been decided and lists what has not. Wording is Claude's except where quoted. Only Jane sets `Status: approved`, and nothing is built from a draft.*
+*Started December 29, 2026 from a brainstorm between Jane and Claude. Wording is Claude's except where quoted. Approved by Jane on December 30 together with the libraries under "Building blocks" (her choice on a decision card: "Approve spec and libraries"). Parts still marked open are settled as each view is built.*
 
 *The contract for the prototype is still `2026-12-10-toy-prototype.md`. This spec adds to it and changes none of its requirements. Work on it happens on branches off `dev`; `main` stays as demonstrated.*
 
@@ -122,7 +122,7 @@ Where a mistake would make the page say something false. Read closely here.
 
 1. *Done-condition and order:* see above.
 2. *Where derived meanings are written:* "Separate file for now, but we can revisit later if we think this would be a useful addition to the certificate."
-3. *Where the kept script and source positions go:* "a .epiform directory inside the study directory and we could make this the home for any epiform files that are not specifically meant to be read by the user." (The store already lives at `.epiform/store`.)
+3. *Where the kept script and source positions go:* "a .epiform directory inside the study directory and we could make this the home for any epiform files that are not specifically meant to be read by the user." (The store already lives at `.epiform/store`.) *Replaced for the script and the proof (Jane, Dec 30):* "anything which is written by a human or LLM has a home that lives outside of the run directories. When an epiform command uses such a file, it persists a copy of it to the run directory. The dashboard uses the run directory version as the source of truth." Where source positions go is open again *(Claude: the run folder is the likely place; not decided)*.
 4. *Disclaimer text:* "Plain English translations are for illustrative purposes only. Lean code is the actual source of truth."
 5. *View 4's information:* "revisit this later since 4 is a nice-to-have."
 6. *The store:* "Leave the store out of it for now."
@@ -136,7 +136,7 @@ Where a mistake would make the page say something false. Read closely here.
 
 ## Building blocks
 
-*Claude's suggestions, Dec 30, after a short check of current libraries. Nothing here is decided.*
+*Claude's suggestions, Dec 30, after a short check of current libraries. The libraries were approved by Jane on Dec 30. Each is added when the view that needs it is built, not before.*
 
 **Front end**
 - **React with TypeScript, built with Vite; Redux Toolkit for state.** Jane knows React and Redux. The state that matters is small and shared (selected run, selected operation or claim, words or formula, second run for comparison), which is what one store is good at.

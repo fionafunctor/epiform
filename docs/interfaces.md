@@ -596,3 +596,25 @@ A study is a directory; commands run inside it (Decided, Dec 10).
 **Open.** A single command for all stages. What `generate` does with a proof
 file that no longer matches. Whether `verify` should refuse a record that was
 not integrated.
+
+## 10. The dashboard's server (Proposed Dec 30; Claude's choices)
+
+`epiform dashboard [--port 8765] [--assets <folder>]` serves one study
+directory on `127.0.0.1`, read-only (`GET` only). Spec:
+`docs/specs/2026-12-29-run-dashboard.md`.
+
+| Address | Answer |
+| --- | --- |
+| `/api/study` | JSON: `{"study_dir", "runs": [{"name", "verdict", "files": [...]}]}` |
+| `/api/runs/<run>/files/<key>` | the file's text as it is on disk; 404 when it is not there |
+| anything else | the built page (`python/epiform/dashboard/static/`, not in git) |
+
+* A run is a folder under `runs/` with a finished record. `verdict` is read from the
+  certificate's first output, or is `null` when there is no certificate.
+* `files` has six entries in stage order, with keys `script`, `record`,
+  `generated`, `proof`, `lean_output`, `certificate`. Each has `title`,
+  `written_by`, `path` (from the study directory, or `null`), `exists` and
+  `note`. `path` is `null` when the file is not there.
+* The run folder is the source of truth. The server reads every file from
+  `runs/<run>/` and nowhere else, so the script and the proof it shows are
+  the copies kept when the run started and when it was last verified.
