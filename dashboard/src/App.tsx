@@ -86,7 +86,14 @@ export function App() {
                 <CompareRow first={run} second={otherRun} one={described} two={describedOther} />
               )}
               {openFile !== null ? (
-                <FileDrawer run={run} />
+                otherRun === undefined ? (
+                  <FileDrawer run={run} />
+                ) : (
+                  <div className="drawers" aria-label="The same file in the two runs">
+                    <FileDrawer run={run} named />
+                    <FileDrawer run={otherRun} named beside />
+                  </div>
+                )
               ) : described === undefined ? null : otherRun === undefined ? (
                 <Panel run={run.name} described={described} />
               ) : describedOther === undefined ? (

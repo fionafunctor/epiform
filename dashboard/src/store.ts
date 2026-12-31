@@ -38,6 +38,8 @@ interface PageState {
   run: string | null;
   // A second run to compare the shown one with, or none.
   other: string | null;
+  // In a comparison: the step or claim chosen for each run, or none (then the page shows where the runs first differ).
+  picked: { first: string | null; second: string | null };
   openFile: string | null;
   // The stretch of the open script to mark and bring into view, when it was opened from a step.
   marked: Place | null;
@@ -49,7 +51,7 @@ interface PageState {
   inWords: boolean;
 }
 
-const initialState: PageState = { study: null, problem: null, run: null, other: null, openFile: null, marked: null, texts: {}, operations: {}, selected: {}, inWords: true };
+const initialState: PageState = { study: null, problem: null, run: null, other: null, picked: { first: null, second: null }, openFile: null, marked: null, texts: {}, operations: {}, selected: {}, inWords: true };
 
 const page = createSlice({
   name: "page",
@@ -58,6 +60,7 @@ const page = createSlice({
     runChosen(state, action: PayloadAction<string>) {
       state.run = action.payload;
       if (state.other === action.payload) state.other = null;
+      state.picked = { first: null, second: null };
       state.openFile = null;
       state.marked = null;
     },
@@ -71,6 +74,12 @@ const page = createSlice({
     },
     compared(state, action: PayloadAction<string | null>) {
       state.other = action.payload === state.run ? null : action.payload;
+      state.picked = { first: null, second: null };
+      state.openFile = null;
+      state.marked = null;
+    },
+    picked(state, action: PayloadAction<{ first?: string | null; second?: string | null }>) {
+      state.picked = { ...state.picked, ...action.payload };
       state.openFile = null;
       state.marked = null;
     },
@@ -92,6 +101,7 @@ const page = createSlice({
       .addCase(loadStudy.fulfilled, (state, action) => {
         state.study = action.payload;
         state.operations = {};
+        state.picked = { first: null, second: null };
         state.texts = {};
         state.problem = null;
         const names = action.payload.runs.map((run) => run.name);
@@ -117,7 +127,7 @@ const page = createSlice({
   },
 });
 
-export const { compared, runChosen, fileOpened, fileClosed, scriptShown, selected, wordsChosen } = page.actions;
+export const { compared, picked, runChosen, fileOpened, fileClosed, scriptShown, selected, wordsChosen } = page.actions;
 
 export const store = configureStore({ reducer: { page: page.reducer } });
 
