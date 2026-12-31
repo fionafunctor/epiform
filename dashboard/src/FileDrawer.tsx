@@ -1,6 +1,6 @@
 // The raw text of the file chosen on the rail, exactly as it is on disk.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { colour } from "./highlight";
 import { fileClosed, loadFile, textId, useAppDispatch, useAppSelector } from "./store";
 import type { Run } from "./types";
@@ -9,7 +9,9 @@ export function FileDrawer({ run }: { run: Run }) {
   const dispatch = useAppDispatch();
   const key = useAppSelector((state) => state.page.openFile);
   const text = useAppSelector((state) => (key === null ? undefined : state.page.texts[textId(run.name, key)]));
+  const marked = useAppSelector((state) => (key === "script" ? state.page.marked : null));
   const [html, setHtml] = useState<string | null>(null);
+  const shown = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (key !== null && text === undefined) void dispatch(loadFile({ run: run.name, key }));
@@ -19,14 +21,21 @@ export function FileDrawer({ run }: { run: Run }) {
     let current = true;
     setHtml(null);
     if (key !== null && text !== undefined) {
-      void colour(key, text).then((result) => {
+      void colour(key, text, marked).then((result) => {
         if (current) setHtml(result);
       });
     }
     return () => {
       current = false;
     };
-  }, [key, text]);
+  }, [key, text, marked]);
+
+  // A file opened from a step: bring the marked stretch into view.
+  useEffect(() => {
+    if (html !== null && marked !== null) {
+      shown.current?.querySelector(".called")?.scrollIntoView({ block: "center" });
+    }
+  }, [html, marked]);
 
   if (key === null) return null;
   const file = run.files.find((candidate) => candidate.key === key);
@@ -49,9 +58,13 @@ export function FileDrawer({ run }: { run: Run }) {
       {text === undefined ? (
         <p className="quiet">Reading the file…</p>
       ) : text === "" ? (
-        <p className="quiet">The file is empty.</p>
+        <p className="quiet">
+          {key === "lean_output"
+            ? "Lean printed nothing. That is the good case: every file it was given compiled, with no errors and no warnings."
+            : "The file is empty."}
+        </p>
       ) : html !== null ? (
-        <div className="code" dangerouslySetInnerHTML={{ __html: html }} />
+        <div className="code" ref={shown} dangerouslySetInnerHTML={{ __html: html }} />
       ) : (
         <pre className="code plain">{text}</pre>
       )}

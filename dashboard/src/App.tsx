@@ -1,15 +1,22 @@
 import { useEffect } from "react";
 import { FileDrawer } from "./FileDrawer";
+import { OperationRow } from "./OperationRow";
+import { Panel } from "./Panel";
 import { StageRail } from "./StageRail";
-import { loadStudy, runChosen, useAppDispatch, useAppSelector } from "./store";
+import { loadOperations, loadStudy, runChosen, useAppDispatch, useAppSelector } from "./store";
 
 export function App() {
   const dispatch = useAppDispatch();
-  const { study, problem, run: chosen } = useAppSelector((state) => state.page);
+  const { study, problem, run: chosen, openFile } = useAppSelector((state) => state.page);
+  const described = useAppSelector((state) => (chosen === null ? undefined : state.page.operations[chosen]));
 
   useEffect(() => {
     void dispatch(loadStudy());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (chosen !== null && study !== null && described === undefined) void dispatch(loadOperations(chosen));
+  }, [dispatch, chosen, study, described]);
 
   if (problem !== null) {
     return <p className="message">The study could not be read: {problem}.</p>;
@@ -50,7 +57,12 @@ export function App() {
           {run !== undefined && (
             <main>
               <StageRail run={run} />
-              <FileDrawer run={run} />
+              {described !== undefined && <OperationRow run={run.name} described={described} />}
+              {openFile !== null ? (
+                <FileDrawer run={run} />
+              ) : (
+                described !== undefined && <Panel run={run.name} described={described} />
+              )}
             </main>
           )}
         </>

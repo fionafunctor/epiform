@@ -164,6 +164,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
                       "not generated)")
             print(f"wrote {verified.certificate}")
             print(f"wrote {verified.lean_output}")
+            print(f"wrote {verified.meanings}")
             print()
             print(_report(verified.certificate, chosen.no_color), end="")
             if verified.verdict == "undetermined":

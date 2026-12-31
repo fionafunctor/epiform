@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from epiform.engine import session
+from epiform.engine.places import caller_place, places_json
 from epiform.engine.recorder import Recorder
 from epiform.kinds.frame import loaders
 from epiform.kinds.frame.facade import Frame
@@ -25,6 +26,10 @@ class Run:
     script : str, optional
         The text of the script that started the run, to be kept with the
         run when it finishes. Default: none is kept.
+    script_file : str, optional
+        That script's path as Python knows it, for example
+        ``"/home/jane/study/scripts/a1_good.py"``. Calls made from it are
+        the ones whose places are kept in ``positions.json``.
 
     Examples
     --------
@@ -46,9 +51,11 @@ class Run:
     as ``runs/a1-good/script.py``.
     """
 
-    def __init__(self, recorder: Recorder, script: str | None = None) -> None:
+    def __init__(self, recorder: Recorder, script: str | None = None,
+                 script_file: str | None = None) -> None:
         self._recorder = recorder
         self._script = script
+        self._script_file = script_file
 
     @property
     def study(self) -> str:
@@ -74,7 +81,8 @@ class Run:
         command, ``epiform generate <run>``. Before them, when the run was
         started from a script file, it keeps a copy of the script in the run
         folder and prints ``kept a copy of the script as
-        runs/a1-good/script.py``.
+        runs/a1-good/script.py``, and writes beside it ``positions.json``:
+        where in that script each recorded step was called from.
 
         Raises
         ------
@@ -92,6 +100,10 @@ class Run:
             copy = session.run_folder(ended.study_dir, ended.run.name) / "script.py"
             copy.write_text(self._script, encoding="utf-8")
             print(f"kept a copy of the script as {shown(copy)}")
+            if self._script_file is not None:
+                (copy.parent / "positions.json").write_text(
+                    places_json(self._recorder.places, self._script_file, self._script) + "\n",
+                    encoding="utf-8")
         print(f"wrote {shown(session.record_path(ended.study_dir, ended.run.name))}")
         print(f"Next: `epiform generate {ended.run.name}` writes a Lean file from this record.")
 
@@ -130,7 +142,8 @@ class Run:
             If core gives no meaning for this combination of arguments.
         """
         return Frame.recorded(
-            loaders.load_gtf(self._recorder.session, path, features, keep_cols), self._recorder)
+            loaders.load_gtf(self._recorder.session, path, features, keep_cols), self._recorder,
+            caller_place())
 
     def load_parquet(self, path: str | Path, meaning: DfMeaning) -> Frame:
         """Load a parquet file into the run and attach a declared meaning.
@@ -166,7 +179,8 @@ class Run:
             If a trusted file needed to read an ID set is absent or changed.
         """
         return Frame.recorded(
-            loaders.load_parquet(self._recorder.session, path, meaning), self._recorder)
+            loaders.load_parquet(self._recorder.session, path, meaning), self._recorder,
+            caller_place())
 
 
 def start(study: str, core: str, name: str | None = None) -> Run:
@@ -199,4 +213,5 @@ def start(study: str, core: str, name: str | None = None) -> Run:
     started = session.timestamp(datetime.now(UTC))
     caller = Path(sys._getframe(1).f_code.co_filename)
     script = caller.read_text(encoding="utf-8") if caller.is_file() else None
-    return Run(Recorder(session.begin(study, core, name, Path.cwd(), started)), script)
+    return Run(Recorder(session.begin(study, core, name, Path.cwd(), started)), script,
+               str(caller) if script is not None else None)

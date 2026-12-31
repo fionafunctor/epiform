@@ -7,6 +7,7 @@ recorder, so a step on a frame is recorded in the run the frame came from.
 
 from epiform.engine import nodes, record
 from epiform.engine.errors import RunFinishedError
+from epiform.engine.places import Place
 from epiform.engine.session import Session, finished, record_nodes
 
 
@@ -28,11 +29,28 @@ class Recorder:
     ----------
     session : Session
         The session as it stands now.
+    places : tuple of (str, Place)
+        Where in the source each recorded step was called from, by the
+        step's node IRI. Kept beside the record, never in it.
     """
 
     def __init__(self, session: Session) -> None:
         self.session = session
+        self.places: tuple[tuple[str, Place], ...] = ()
         record.write(session)
+
+    def note_place(self, iri: str, place: Place | None) -> None:
+        """Remember where a recorded step was called from.
+
+        Parameters
+        ----------
+        iri : str
+            The step's node, for example ``"urn:epiform:op:4d63..."``.
+        place : Place or None
+            The call's place; ``None`` is ignored.
+        """
+        if place is not None:
+            self.places = (*self.places, (iri, place))
 
     def record(self, *new: nodes.Node) -> None:
         """Record nodes in the run and in its file.

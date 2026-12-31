@@ -4,7 +4,7 @@
 
 import { configureStore, createAsyncThunk, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { useDispatch, useSelector } from "react-redux";
-import type { Study } from "./types";
+import type { Place, RunOperations, Study } from "./types";
 
 export const loadStudy = createAsyncThunk("page/loadStudy", async (): Promise<Study> => {
   const answer = await fetch("/api/study");
@@ -21,6 +21,15 @@ export const loadFile = createAsyncThunk(
   },
 );
 
+export const loadOperations = createAsyncThunk(
+  "page/loadOperations",
+  async (run: string): Promise<RunOperations> => {
+    const answer = await fetch(`/api/runs/${encodeURIComponent(run)}/operations`);
+    if (!answer.ok) throw new Error(`the server answered ${answer.status}`);
+    return (await answer.json()) as RunOperations;
+  },
+);
+
 export const textId = (run: string, key: string): string => `${run}/${key}`;
 
 interface PageState {
@@ -28,10 +37,15 @@ interface PageState {
   problem: string | null;
   run: string | null;
   openFile: string | null;
+  // The stretch of the open script to mark and bring into view, when it was opened from a step.
+  marked: Place | null;
   texts: Record<string, string>;
+  operations: Record<string, RunOperations>;
+  // The operation or claim shown in the panel, per run, by its identifier.
+  selected: Record<string, string>;
 }
 
-const initialState: PageState = { study: null, problem: null, run: null, openFile: null, texts: {} };
+const initialState: PageState = { study: null, problem: null, run: null, openFile: null, marked: null, texts: {}, operations: {}, selected: {} };
 
 const page = createSlice({
   name: "page",
@@ -40,18 +54,32 @@ const page = createSlice({
     runChosen(state, action: PayloadAction<string>) {
       state.run = action.payload;
       state.openFile = null;
+      state.marked = null;
     },
     fileOpened(state, action: PayloadAction<string>) {
       state.openFile = state.openFile === action.payload ? null : action.payload;
+      state.marked = null;
     },
     fileClosed(state) {
       state.openFile = null;
+      state.marked = null;
+    },
+    scriptShown(state, action: PayloadAction<Place>) {
+      state.openFile = "script";
+      state.marked = action.payload;
+    },
+    selected(state, action: PayloadAction<{ run: string; id: string }>) {
+      state.selected[action.payload.run] = action.payload.id;
+      state.openFile = null;
+      state.marked = null;
     },
   },
   extraReducers: (builder) => {
     builder
       .addCase(loadStudy.fulfilled, (state, action) => {
         state.study = action.payload;
+        state.operations = {};
+        state.texts = {};
         state.problem = null;
         const names = action.payload.runs.map((run) => run.name);
         if (state.run === null || !names.includes(state.run)) state.run = names[0] ?? null;
@@ -59,13 +87,23 @@ const page = createSlice({
       .addCase(loadStudy.rejected, (state, action) => {
         state.problem = action.error.message ?? "the study could not be read";
       })
+      .addCase(loadOperations.fulfilled, (state, action) => {
+        const run = action.meta.arg;
+        state.operations[run] = action.payload;
+        const ids = [...action.payload.operations.map((o) => o.id), action.payload.claim?.id];
+        // The page opens on the claim; with no claim, on the last operation.
+        if (!ids.includes(state.selected[run])) {
+          const first = action.payload.claim?.id ?? action.payload.operations.at(-1)?.id;
+          if (first !== undefined) state.selected[run] = first;
+        }
+      })
       .addCase(loadFile.fulfilled, (state, action) => {
         state.texts[textId(action.meta.arg.run, action.meta.arg.key)] = action.payload;
       });
   },
 });
 
-export const { runChosen, fileOpened, fileClosed } = page.actions;
+export const { runChosen, fileOpened, fileClosed, scriptShown, selected } = page.actions;
 
 export const store = configureStore({ reducer: { page: page.reducer } });
 

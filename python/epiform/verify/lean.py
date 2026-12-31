@@ -3,7 +3,8 @@
 Lean is run in a scratch folder against the repository's Lean package. Three
 steps: compile the generated file; compile the proof file against it; run a
 small inspection program (``Inspect.lean.template``, beside this module) that
-asks Lean what each theorem states and uses. Nothing is read from comments,
+asks Lean what each theorem states and uses, and what it derived for each
+table. Nothing is read from comments,
 and nothing is written inside the Lean package.
 """
 
@@ -16,7 +17,13 @@ import tempfile
 from importlib import resources
 from pathlib import Path
 
-from epiform.verify.outcome import LeanOutcome, ProvedStatement, RowsCovered
+from epiform.verify.outcome import (
+    ClaimedMeaning,
+    LeanOutcome,
+    ProvedStatement,
+    RowsCovered,
+    TableMeaning,
+)
 
 TIMEOUT_SECONDS = 900
 FORBIDDEN_AXIOM = "sorryAx"
@@ -99,6 +106,91 @@ def failed_definition(generated: str, output: str, file_name: str) -> str | None
     before = generated.splitlines()[: int(found.group(1))]
     names = [m.group(1) for line in before if (m := re.match(r"def (\S+)", line))]
     return names[-1] if names else None
+
+
+def before_definition(generated: str, name: str) -> str | None:
+    """The part of a generated file that comes before one definition.
+
+    Used when that definition does not compile: the tables before it still
+    have meanings Lean can report.
+
+    Parameters
+    ----------
+    generated : str
+        The text of the generated Lean file.
+    name : str
+        The definition, for example ``"t_join"``.
+
+    Returns
+    -------
+    str or None
+        The file's text up to the comment that opens the definition, then
+        the file's own closing lines (``end`` and ``end Study.<id>``), so
+        that it compiles as a file; ``None`` when the definition or the
+        closing lines are not found.
+
+    Examples
+    --------
+    >>> text = chr(10).join(["namespace Study.s", "", "/-- a -/", "def t_a := 1", "",
+    ...                      "/-- b -/", "def t_b := x", "", "end Study.s", ""])
+    >>> print(before_definition(text, "t_b"))
+    namespace Study.s
+    <BLANKLINE>
+    /-- a -/
+    def t_a := 1
+    <BLANKLINE>
+    end Study.s
+    <BLANKLINE>
+    """
+    lines = generated.splitlines()
+    at = next((i for i, line in enumerate(lines) if re.match(rf"def {re.escape(name)}\b", line)),
+              None)
+    if at is None:
+        return None
+    start = at
+    while start > 0 and not lines[start].startswith("/--"):
+        start -= 1
+    if not lines[start].startswith("/--"):
+        return None
+    closing = next((i for i in range(len(lines) - 1, at, -1) if lines[i] == "end"), None)
+    if closing is None:
+        closing = next((i for i in range(len(lines) - 1, at, -1)
+                        if lines[i].startswith("end ")), None)
+    if closing is None:
+        return None
+    return "\n".join([*lines[:start], *lines[closing:]]) + "\n"
+
+
+def read_meanings(output: str) -> tuple[tuple[TableMeaning, ...], tuple[ClaimedMeaning, ...]]:
+    """Read the meanings the inspection program printed.
+
+    Parameters
+    ----------
+    output : str
+        Lean's output for the inspection file: lines that start with
+        ``EPIFORM-MEANING`` or ``EPIFORM-CLAIMED``, each followed by JSON.
+
+    Returns
+    -------
+    tuple
+        The tables' meanings and the goals' claimed meanings, in the order
+        printed.
+    """
+    def lines(marker: str) -> list[dict[str, object]]:
+        return [json.loads(line[len(marker):]) for line in output.splitlines()
+                if line.startswith(marker)]
+
+    def derived(found: object) -> tuple[tuple[str, str], ...]:
+        assert isinstance(found, dict)
+        return tuple(sorted((str(k), str(v)) for k, v in found.items()))
+
+    tables = tuple(
+        TableMeaning(str(m["definition"]), str(m["keys"]), str(m["values"]), str(m["rows"]),
+                     str(m["meaning"]), derived(m["as_derived"]))
+        for m in lines("EPIFORM-MEANING "))
+    claimed = tuple(ClaimedMeaning(str(c["goal"]), str(c["claimed"]), str(c["as_written"]))
+                    for c in lines("EPIFORM-CLAIMED "))
+    return tables, claimed
 
 
 def import_failed(text: str, output: str, file_name: str) -> bool:
@@ -228,25 +320,39 @@ def check_lean(generated: str, proof: str | None, lean_dir: Path) -> LeanOutcome
             raise LeanSetupError(
                 f"Lean could not import the library, so nothing was checked. Build it first: "
                 f"run `lake exe cache get` and `lake build` in {lean_dir}.\n{output}")
+        template = resources.files("epiform.verify").joinpath(
+            "Inspect.lean.template").read_text(encoding="utf-8")
+
+        def inspect(imported: str, studied: str, proved: str | None) -> tuple[bool, str]:
+            return run("EpiformInspect", template
+                       .replace("{IMPORT}", imported).replace("{GENERATED}", studied)
+                       .replace("{PROOF}", "none" if proved is None else f"(some `{proved})"),
+                       keep=False)
+
         if not compiled:
-            return LeanOutcome(False, output, (),
-                               failed_definition(generated, output, f"{module}.lean"), ())
+            failed = failed_definition(generated, output, f"{module}.lean")
+            # The tables before the failure still have meanings: ask about that part alone.
+            part = None if failed is None else before_definition(generated, failed)
+            meanings: tuple[TableMeaning, ...] = ()
+            if part is not None:
+                part_ok, _ = run("EpiformPart", part, keep=True)
+                if part_ok:
+                    asked, report = inspect("EpiformPart", "EpiformPart", None)
+                    if asked:
+                        meanings, _ = read_meanings(report)
+            return LeanOutcome(False, output, (), failed, (), meanings)
         proof_module = f"{module}_Proof"
         if proof is not None:
             compiled, more = run(proof_module, proof, keep=True)
             output += more
             if not compiled:
                 return LeanOutcome(False, output, (), None, ())
-        template = resources.files("epiform.verify").joinpath(
-            "Inspect.lean.template").read_text(encoding="utf-8")
-        inspection = (template
-                      .replace("{IMPORT}", proof_module if proof is not None else module)
-                      .replace("{GENERATED}", module)
-                      .replace("{PROOF}", f"(some `{proof_module})" if proof is not None else "none"))
-        inspected, report = run("EpiformInspect", inspection, keep=False)
+        inspected, report = inspect(proof_module if proof is not None else module, module,
+                                    proof_module if proof is not None else None)
         if not inspected:
             raise LeanSetupError(f"the inspection program failed:\n{report}")
 
     statements, rows, declared = read_inspection(report)
     cheating = bool(declared) or any(FORBIDDEN_AXIOM in s.axioms for s in statements)
-    return LeanOutcome(not cheating, output, statements, None, rows)
+    meanings, claimed = read_meanings(report)
+    return LeanOutcome(not cheating, output, statements, None, rows, meanings, claimed)

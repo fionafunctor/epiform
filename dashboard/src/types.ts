@@ -19,3 +19,58 @@ export interface Study {
   study_dir: string;
   runs: Run[];
 }
+
+// The shapes below mirror `epiform.dashboard.run_operations`.
+
+export interface Place {
+  line: number;
+  column: number;
+  end_line: number;
+  end_column: number;
+}
+
+export interface Meaning {
+  definition: string;
+  keys: string;
+  values: string;
+  rows: string;
+  meaning: string;
+  as_derived: Record<string, string>;
+}
+
+export interface Check {
+  check: string;
+  property: string;
+  result: string;
+  count: number;
+}
+
+export interface Operation {
+  id: string;
+  op: string;
+  params: unknown;
+  table: string | null;
+  inputs: string[];
+  places: Place[];
+  checks: Check[];
+  meaning: Meaning | null;
+  failed: boolean;
+}
+
+export interface Claim {
+  id: string;
+  table: string | null;
+  places: Place[];
+  declared: { kind: string | null; release: number | null; roles: Record<string, string> | null };
+  claimed: string | null;
+  as_written: string | null;
+  condition: string | null;
+}
+
+export interface RunOperations {
+  operations: Operation[];
+  claim: Claim | null;
+  has_positions: boolean;
+  has_meanings: boolean;
+  failed_definition: string | null;
+}

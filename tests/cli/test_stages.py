@@ -66,6 +66,38 @@ def test_script_to_certificate(case: str, study: Path, capsys: pytest.CaptureFix
         assert epiform(study, "verify", run) == 0
     report = capsys.readouterr().out
     assert f"verdict: {verdict}" in report
+
+    # Beside the record: where each step was written in the script (dashboard spec, view 1).
+    record = json.loads((folder / "record.jsonld").read_text(encoding="utf-8"))["@graph"]
+    steps = {n["@id"] for n in record if n["@type"] in ("Operation", "Claim")}
+    positions = json.loads((folder / "positions.json").read_text(encoding="utf-8"))
+    assert set(positions["places"]) == steps
+    lines = (folder / "script.py").read_text().splitlines()
+    for node in record:
+        if node["@type"] == "Operation" and node["op"] == "join":
+            (place,) = positions["places"][node["@id"]]
+            assert place["line"] == place["end_line"]  # the join alone, not the whole chain
+            assert lines[place["line"] - 1][place["column"]:place["end_column"]].endswith(
+                'join(tx2gene, left_on="tx_id", right_on="transcript_id", how="left")')
+
+    # Beside the certificate: what Lean derived for each table, tidied by Lean.
+    meanings = json.loads((folder / "meanings.json").read_text(encoding="utf-8"))
+    by_name = {t["definition"]: t for t in meanings["tables"]}
+    assert by_name["t_load_parquet"]["meaning"] == "W.txTPM"
+    assert all("True ∧" not in t[part] and ").1" not in t[part]
+               for t in meanings["tables"] for part in ("rows", "meaning"))
+    if verdict == "failed":
+        # The join is rejected: the two loads still show the releases that clash.
+        assert meanings["failed_definition"] == "t_join" and meanings["claims"] == []
+        assert list(by_name) == ["t_load_gtf", "t_load_parquet"]
+        assert by_name["t_load_gtf"]["keys"] == "G.TxId 19"
+        assert by_name["t_load_parquet"]["keys"] == "Sample × G.TxId 38"
+    else:
+        assert meanings["failed_definition"] is None
+        assert len(meanings["tables"]) == 5
+        (claimed,) = meanings["claims"]
+        assert claimed["claimed"] == "fun p => Real.log (1 + ↑(W.geneTPM (G.geneOf 38) p))"
+        assert by_name["t_join"]["as_derived"]["keys"] == by_name["t_join"]["keys"]
     assert epiform(study, "show", run) == 0
     assert capsys.readouterr().out in report  # show prints the same report verify printed
     certificate = json.loads((folder / "certificate.json").read_text(encoding="utf-8"))

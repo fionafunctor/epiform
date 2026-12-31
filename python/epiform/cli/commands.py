@@ -36,6 +36,7 @@ from epiform.generate import generate_lean
 from epiform.kb import core as kb_core
 from epiform.verify import build_certificate, check_lean
 from epiform.verify.lean import module_name
+from epiform.verify.meanings import build_meanings
 
 ATTEMPTS = 8
 WAIT_SECONDS = 20
@@ -77,12 +78,15 @@ class Verified:
         What Lean printed.
     proof : Path or None
         The proof file that was checked; ``None`` when there was none.
+    meanings : Path
+        What Lean derived for each table.
     """
 
     verdict: str
     certificate: Path
     lean_output: Path
     proof: Path | None
+    meanings: Path
 
 
 def _sha256(path: Path) -> str:
@@ -273,7 +277,8 @@ def verify(study_dir: Path, name: str, lean_dir: Path, proof_file: Path | None =
     -------
     Verified
         The verdict, the proof file checked, and the files written under
-        the run folder: ``certificate.json`` and ``lean_output.txt``. A copy
+        the run folder: ``certificate.json`` and ``lean_output.txt``. Beside
+        them it writes ``meanings.json``, what Lean derived for each table. A copy
         of the proof file checked is kept there too, as
         ``Study_<id>_Proof.lean``; with no proof file, an earlier copy is
         removed, so the folder shows the latest verification.
@@ -308,9 +313,13 @@ def verify(study_dir: Path, name: str, lean_dir: Path, proof_file: Path | None =
     else:
         kept_proof.write_text(proof, encoding="utf-8")
     (out / "lean_output.txt").write_text(outcome.output, encoding="utf-8")
+    (out / "meanings.json").write_text(
+        json.dumps(build_meanings(record, outcome), indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8")
     (out / "certificate.json").write_text(
         json.dumps(certificate, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     outputs = certificate["outputs"]
     assert isinstance(outputs, list)
     return Verified(
-        str(outputs[0]["verdict"]), out / "certificate.json", out / "lean_output.txt", proof_path)
+        str(outputs[0]["verdict"]), out / "certificate.json", out / "lean_output.txt", proof_path,
+        out / "meanings.json")

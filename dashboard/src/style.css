@@ -80,3 +80,56 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 1
 .code { flex: 1; min-height: 0; overflow: auto; font-size: 13px; line-height: 1.5; }
 .code pre, pre.code { margin: 0; padding: 14px 16px; }
 .code pre { background: transparent !important; }
+
+/* Operations row */
+.operations { flex: none; height: 150px; margin-top: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+.operations .react-flow__node { cursor: pointer; }
+.operations .react-flow__handle { opacity: 0; }
+.op {
+  width: 170px; height: 58px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
+}
+.op-title { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 13px; font-weight: 600; }
+.op-note { font-size: 11px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.op.chosen { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.op-failed { border-color: var(--failed); background: #fff5f5; }
+.op-failed .op-note { color: var(--failed); font-weight: 600; }
+.op-none { border-style: dashed; }
+.op-claim { border-radius: 999px; padding-left: 18px; }
+
+/* Panel: three columns that share the remaining height; each scrolls by itself. */
+.panel { flex: 1; min-height: 0; margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.column { min-height: 0; display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.column h3 { flex: none; margin: 0; padding: 10px 14px; font-size: 14px; border-bottom: 1px solid var(--line); }
+.column-body { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; }
+.column-body .quiet { padding: 0; font-size: 14px; line-height: 1.5; }
+.column h4 { margin: 0 0 6px; font-size: 12px; color: var(--quiet); text-transform: uppercase; letter-spacing: 0.04em; }
+.input + .input { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.failed-text { color: var(--failed); }
+
+.meaning { margin: 0; }
+.meaning dt { font-size: 12px; color: var(--quiet); margin-top: 10px; }
+.meaning dt:first-child { margin-top: 0; }
+.meaning dd { margin: 3px 0 0; }
+.formula, .formula pre { margin: 0; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.formula pre { background: transparent !important; }
+.formula code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+
+.fragment + .fragment { margin-top: 12px; }
+.lines { font-size: 11px; color: var(--quiet); }
+.fragment-code pre { margin: 4px 0 0; font-size: 13px; line-height: 1.5; background: transparent !important; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fragment-code .called { background: #fff3c4; border-radius: 2px; }
+
+.checks { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.checks ul { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.checks li { padding: 2px 0; }
+.check-result { display: inline-block; min-width: 34px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--certified); }
+.check-fail .check-result { color: var(--failed); }
+.jump { margin-left: 10px; border: 0; background: none; padding: 0; font-size: 11px; color: var(--accent); text-decoration: underline; }
+.code .called { background: #fff3c4; border-radius: 2px; }
+
+/* The condition of a contingent run, across the bottom of the claim panel. */
+.panel.with-strip { grid-template-rows: minmax(0, 1fr) auto; }
+.strip { grid-column: 1 / -1; background: #fff8e6; border: 1px solid var(--contingent); border-radius: 8px; padding: 10px 14px; max-height: 40vh; overflow: auto; }
+.strip h3 { margin: 0 0 4px; font-size: 14px; color: var(--contingent); }
+.strip p { margin: 0 0 8px; font-size: 13px; line-height: 1.5; max-width: 110ch; }
