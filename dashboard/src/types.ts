@@ -64,6 +64,7 @@ export interface Claim {
   declared: { kind: string | null; release: number | null; roles: Record<string, string> | null };
   claimed: string | null;
   as_written: string | null;
+  condition: string | null;
 }
 
 export interface RunOperations {

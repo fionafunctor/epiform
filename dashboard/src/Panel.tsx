@@ -150,7 +150,7 @@ export function Panel({ run, described }: { run: string; described: RunOperation
   if (claim !== null && claim.id === id) {
     const made = makerOf(claim.table);
     return (
-      <div className="panel" aria-label="The claim">
+      <div className={claim.condition !== null ? "panel with-strip" : "panel"} aria-label="The claim">
         <Column title="The claim, in the script">
           <Python run={run} places={claim.places} described={described} />
         </Column>
@@ -177,6 +177,17 @@ export function Panel({ run, described }: { run: string; described: RunOperation
             </p>
           )}
         </Column>
+        {claim.condition !== null && (
+          <section className="strip" aria-label="The condition">
+            <h3>Why the verdict is contingent</h3>
+            <p>
+              Lean proved neither that the claim holds nor that it is false. What it proved is that the table is what
+              the script claims exactly at the rows where the condition below holds. Whether it holds depends on the
+              data, which Lean never sees, so nothing has checked it.
+            </p>
+            <Lean text={claim.condition} />
+          </section>
+        )}
       </div>
     );
   }

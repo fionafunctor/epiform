@@ -1,7 +1,8 @@
 """A run's operations, each with what the run's files say about it.
 
 Everything here is read: the operations and checks from the record, the
-places from ``positions.json``, the meanings from ``meanings.json``. The only
+places from ``positions.json``, the meanings from ``meanings.json``, a
+contingent run's condition from the certificate. The only
 work done is putting side by side what those files say about one operation,
 matched by the identifiers they share. A file that is missing leaves its
 part empty (dashboard spec, properties D-P1 and D-P5).
@@ -52,7 +53,9 @@ def run_operations(study_dir: Path, name: str) -> dict[str, object] | None:
         * ``claim``: ``id``, ``table``, ``places``, ``declared`` (the
           meaning as declared in the script: kind, release, roles),
           ``claimed`` and ``as_written`` (the claimed meaning as Lean
-          prints it, or ``None``); ``None`` when the record has no claim;
+          prints it, or ``None``) and ``condition`` (for a contingent
+          run, the condition as the certificate holds it, in Lean; else
+          ``None``); ``None`` when the record has no claim;
         * ``has_positions`` and ``has_meanings``: whether those files
           exist, so the page can say why a part is empty;
         * ``failed_definition``: the Lean definition rejected, or ``None``.
@@ -65,6 +68,12 @@ def run_operations(study_dir: Path, name: str) -> dict[str, object] | None:
     folder = run_folder(study_dir, name)
     positions = _read(folder / "positions.json")
     meanings = _read(folder / "meanings.json")
+    certificate = _read(folder / "certificate.json")
+    conditions = {
+        str(output.get("claim")): characterization.get("condition")
+        for output in _entries(certificate, "outputs")
+        if isinstance(characterization := output.get("characterization"), dict)
+    }
     nodes = _entries(record, "@graph")
 
     noted = None if positions is None else positions.get("places")
@@ -105,6 +114,8 @@ def run_operations(study_dir: Path, name: str) -> dict[str, object] | None:
             "declared": {"kind": meaning.get("kind"), "release": meaning.get("release"),
                          "roles": meaning.get("roles")},
             "claimed": found.get("claimed"), "as_written": found.get("as_written"),
+            "condition": lean if isinstance(condition := conditions.get(iri), dict)
+            and isinstance(lean := condition.get("lean"), str) else None,
         }
         break
 

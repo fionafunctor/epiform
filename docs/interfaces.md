@@ -672,9 +672,10 @@ certificate:
   that part of the file alone), and `claims` is empty.
 
 **`/api/runs/<run>/operations`** puts side by side what the record, the
-positions file and the meanings file say about each operation, matched by
+positions file, the meanings file and the certificate say about each operation, matched by
 IRI: `operations` (each with `id`, `op`, `params`, `table`, `inputs`,
 `places`, `checks`, `meaning`, `failed`), `claim` (`id`, `table`, `places`,
-`declared`, `claimed`, `as_written`), `has_positions`, `has_meanings`,
+`declared`, `claimed`, `as_written`, and `condition`: a contingent run's
+condition as the certificate holds it), `has_positions`, `has_meanings`,
 `failed_definition`. A missing file leaves its part empty; nothing is
 worked out in its place.

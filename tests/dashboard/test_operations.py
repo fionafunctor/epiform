@@ -85,3 +85,18 @@ def test_an_unknown_run_is_refused(tmp_path: Path) -> None:
     lay_out(tmp_path)
     assert run_operations(tmp_path, "no-such-run") is None
     assert run_operations(tmp_path, "../a1-good") is None
+
+
+def test_a_contingent_runs_condition_is_read_from_the_certificate(tmp_path: Path) -> None:
+    folder = tmp_path / "runs" / "a2-mean"
+    folder.mkdir(parents=True)
+    shutil.copy(GOLDEN / "a2" / "run.jsonld", folder / "record.jsonld")
+    assert run_operations(tmp_path, "a2-mean")["claim"]["condition"] is None  # no certificate yet
+    shutil.copy(GOLDEN / "a2" / "certificate.json", folder)
+    certificate = json.loads((folder / "certificate.json").read_text(encoding="utf-8"))
+    expected = certificate["outputs"][0]["characterization"]["condition"]["lean"]
+    assert run_operations(tmp_path, "a2-mean")["claim"]["condition"] == expected
+
+    lay_out(tmp_path)  # a certified run has no condition
+    shutil.copy(GOLDEN / "a1" / "certificate.json", tmp_path / "runs" / "a1-good")
+    assert run_operations(tmp_path, "a1-good")["claim"]["condition"] is None
