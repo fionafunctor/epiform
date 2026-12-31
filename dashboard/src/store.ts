@@ -36,6 +36,8 @@ interface PageState {
   study: Study | null;
   problem: string | null;
   run: string | null;
+  // A second run to compare the shown one with, or none.
+  other: string | null;
   openFile: string | null;
   // The stretch of the open script to mark and bring into view, when it was opened from a step.
   marked: Place | null;
@@ -47,7 +49,7 @@ interface PageState {
   inWords: boolean;
 }
 
-const initialState: PageState = { study: null, problem: null, run: null, openFile: null, marked: null, texts: {}, operations: {}, selected: {}, inWords: true };
+const initialState: PageState = { study: null, problem: null, run: null, other: null, openFile: null, marked: null, texts: {}, operations: {}, selected: {}, inWords: true };
 
 const page = createSlice({
   name: "page",
@@ -55,6 +57,7 @@ const page = createSlice({
   reducers: {
     runChosen(state, action: PayloadAction<string>) {
       state.run = action.payload;
+      if (state.other === action.payload) state.other = null;
       state.openFile = null;
       state.marked = null;
     },
@@ -63,6 +66,11 @@ const page = createSlice({
       state.marked = null;
     },
     fileClosed(state) {
+      state.openFile = null;
+      state.marked = null;
+    },
+    compared(state, action: PayloadAction<string | null>) {
+      state.other = action.payload === state.run ? null : action.payload;
       state.openFile = null;
       state.marked = null;
     },
@@ -88,6 +96,7 @@ const page = createSlice({
         state.problem = null;
         const names = action.payload.runs.map((run) => run.name);
         if (state.run === null || !names.includes(state.run)) state.run = names[0] ?? null;
+        if (state.other !== null && !names.includes(state.other)) state.other = null;
       })
       .addCase(loadStudy.rejected, (state, action) => {
         state.problem = action.error.message ?? "the study could not be read";
@@ -108,7 +117,7 @@ const page = createSlice({
   },
 });
 
-export const { runChosen, fileOpened, fileClosed, scriptShown, selected, wordsChosen } = page.actions;
+export const { compared, runChosen, fileOpened, fileClosed, scriptShown, selected, wordsChosen } = page.actions;
 
 export const store = configureStore({ reducer: { page: page.reducer } });
 

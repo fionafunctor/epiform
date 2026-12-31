@@ -1,22 +1,29 @@
 import { useEffect } from "react";
+import { CompareNote, ComparePanel, CompareRow } from "./Compare";
 import { FileDrawer } from "./FileDrawer";
 import { OperationRow } from "./OperationRow";
 import { Panel } from "./Panel";
 import { StageRail } from "./StageRail";
-import { loadOperations, loadStudy, runChosen, useAppDispatch, useAppSelector } from "./store";
+import { compared, loadOperations, loadStudy, runChosen, useAppDispatch, useAppSelector } from "./store";
 
 export function App() {
   const dispatch = useAppDispatch();
-  const { study, problem, run: chosen, openFile } = useAppSelector((state) => state.page);
+  const { study, problem, run: chosen, other, openFile } = useAppSelector((state) => state.page);
   const described = useAppSelector((state) => (chosen === null ? undefined : state.page.operations[chosen]));
 
   useEffect(() => {
     void dispatch(loadStudy());
   }, [dispatch]);
 
+  const describedOther = useAppSelector((state) => (other === null ? undefined : state.page.operations[other]));
+
   useEffect(() => {
     if (chosen !== null && study !== null && described === undefined) void dispatch(loadOperations(chosen));
   }, [dispatch, chosen, study, described]);
+
+  useEffect(() => {
+    if (other !== null && study !== null && describedOther === undefined) void dispatch(loadOperations(other));
+  }, [dispatch, other, study, describedOther]);
 
   if (problem !== null) {
     return <p className="message">The study could not be read: {problem}.</p>;
@@ -24,6 +31,7 @@ export function App() {
   if (study === null) return <p className="message">Reading the study…</p>;
 
   const run = study.runs.find((candidate) => candidate.name === chosen);
+  const otherRun = study.runs.find((candidate) => candidate.name === other);
   return (
     <>
       <header className="top">
@@ -53,15 +61,38 @@ export function App() {
                 </span>
               </button>
             ))}
+            {study.runs.length > 1 && (
+              <label className="compare-with">
+                Compare with
+                <select value={other ?? ""} onChange={(event) => dispatch(compared(event.target.value || null))}>
+                  <option value="">no other run</option>
+                  {study.runs
+                    .filter((candidate) => candidate.name !== chosen)
+                    .map((candidate) => (
+                      <option key={candidate.name} value={candidate.name}>
+                        {candidate.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
           </nav>
           {run !== undefined && (
             <main>
               <StageRail run={run} />
-              {described !== undefined && <OperationRow run={run.name} described={described} />}
+              {described === undefined ? null : otherRun === undefined || describedOther === undefined ? (
+                <OperationRow run={run.name} described={described} />
+              ) : (
+                <CompareRow first={run} second={otherRun} one={described} two={describedOther} />
+              )}
               {openFile !== null ? (
                 <FileDrawer run={run} />
+              ) : described === undefined ? null : otherRun === undefined ? (
+                <Panel run={run.name} described={described} />
+              ) : describedOther === undefined ? (
+                <CompareNote text="Reading the other run…" />
               ) : (
-                described !== undefined && <Panel run={run.name} described={described} />
+                <ComparePanel first={run} second={otherRun} one={described} two={describedOther} />
               )}
             </main>
           )}

@@ -159,3 +159,24 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 1
 .sigma .sign { font-size: 26px; line-height: 1; }
 .sigma .range { font-size: 11px; line-height: 1.35; color: var(--quiet); }
 .sigma .range .named { background: none; padding: 0; }
+
+/* Comparing two runs */
+.compare-with { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--quiet); }
+.compare-with select { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); }
+.operations.comparing { height: 210px; }
+.operations.comparing .react-flow__node { cursor: default; }
+.side-first.op { border-color: #2f6fb5; background: #f1f6fc; }
+.side-second.op { border-color: #8a5a00; background: #fdf6e7; }
+.op.parting { box-shadow: inset 0 0 0 2px currentColor; }
+.side-first.op.parting { color: #2f6fb5; }
+.side-second.op.parting { color: #8a5a00; }
+.op.parting .op-title { color: var(--ink); }
+.op.parting .op-note { color: inherit; font-weight: 600; }
+.op.kind-verdict { border-style: dashed; align-items: flex-start; }
+.op.kind-claim { border-radius: 999px; padding-left: 18px; }
+.compare-summary { flex: none; margin: 8px 0 0; font-size: 13px; line-height: 1.5; max-width: 130ch; }
+.panel.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.side-mark { margin-bottom: 10px; padding-left: 8px; border-left: 4px solid; }
+.side-mark.side-first { border-color: #2f6fb5; }
+.side-mark.side-second { border-color: #8a5a00; }
+.column h4.after { margin-top: 12px; }
