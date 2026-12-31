@@ -37,7 +37,6 @@ See "Running the demo" in the repository's README. The folders:
 | --- | --- | --- |
 | `scripts/` | the four scripts (the same text as the golden ones) | yes |
 | `data/` | input files | no |
-| `staging/` | run records, written by the scripts | no |
-| `lean/<run>/` | the generated Lean file (not in git) and the proof file (in git) | partly |
-| `certificates/<run>/` | `certificate.json` and `lean_output.txt` | no |
+| `proofs/` | the proof files, `<run>.lean`, written beforehand by a person or a model | yes |
+| `runs/<run>/` | everything a run produces: `record.jsonld`, `Study_<id>.lean`, `lean_output.txt`, `certificate.json`, and copies of the script (`script.py`) and the proof (`Study_<id>_Proof.lean`) as they were when used | no |
 | `.epiform/` | the study's store | no |

@@ -15,9 +15,9 @@ A1 = "urn:epiform:run:tx2gene-demo:a1-good"
 
 def study_with(tmp_path: Path, *cases: tuple[str, str]) -> Path:
     """Make a study directory holding golden records as finished records."""
-    (tmp_path / "staging").mkdir()
     for case, name in cases:
-        shutil.copy(GOLDEN / case / "run.jsonld", tmp_path / "staging" / f"{name}.jsonld")
+        (tmp_path / "runs" / name).mkdir(parents=True)
+        shutil.copy(GOLDEN / case / "run.jsonld", tmp_path / "runs" / name / "record.jsonld")
     return tmp_path
 
 
@@ -62,8 +62,9 @@ def test_integrating_twice_changes_nothing(tmp_path: Path) -> None:
 
 def test_an_unfinished_run_is_never_integrated(tmp_path: Path) -> None:
     study = study_with(tmp_path)
+    (study / "runs" / "a1-good").mkdir(parents=True)
     shutil.copy(GOLDEN / "a1" / "run.jsonld",
-                study / "staging" / "a1-good.20261222T065526123456Z.jsonld.unfinished")
+                study / "runs" / "a1-good" / "record.20261222T065526123456Z.jsonld.unfinished")
     with pytest.raises(IntegrationError, match="1 unfinished"):
         integrate(study, "a1-good")
     assert accepted_runs(study, "tx2gene-demo") == ()
@@ -71,7 +72,7 @@ def test_an_unfinished_run_is_never_integrated(tmp_path: Path) -> None:
 
 def test_an_altered_record_is_refused(tmp_path: Path) -> None:
     study = study_with(tmp_path, ("a1", "a1-good"))
-    path = study / "staging" / "a1-good.jsonld"
+    path = study / "runs" / "a1-good" / "record.jsonld"
     text = path.read_text(encoding="utf-8")
     assert '"how": "left"' in text
     path.write_text(text.replace('"how": "left"', '"how": "inner"'), encoding="utf-8")
@@ -82,7 +83,7 @@ def test_an_altered_record_is_refused(tmp_path: Path) -> None:
 def test_a_different_record_under_an_accepted_name_is_refused(tmp_path: Path) -> None:
     study = study_with(tmp_path, ("a1", "a1-good"))
     integrate(study, "a1-good")
-    path = study / "staging" / "a1-good.jsonld"
+    path = study / "runs" / "a1-good" / "record.jsonld"
     path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     with pytest.raises(IntegrationError, match="different record"):
         integrate(study, "a1-good")

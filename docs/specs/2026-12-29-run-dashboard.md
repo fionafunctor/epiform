@@ -122,7 +122,7 @@ Where a mistake would make the page say something false. Read closely here.
 
 1. *Done-condition and order:* see above.
 2. *Where derived meanings are written:* "Separate file for now, but we can revisit later if we think this would be a useful addition to the certificate."
-3. *Where the kept script and source positions go:* "a .epiform directory inside the study directory and we could make this the home for any epiform files that are not specifically meant to be read by the user." (The store already lives at `.epiform/store`.)
+3. *Where the kept script and source positions go:* "a .epiform directory inside the study directory and we could make this the home for any epiform files that are not specifically meant to be read by the user." (The store already lives at `.epiform/store`.) *Replaced for the script and the proof (Jane, Dec 30):* "anything which is written by a human or LLM has a home that lives outside of the run directories. When an epiform command uses such a file, it persists a copy of it to the run directory. The dashboard uses the run directory version as the source of truth." Where source positions go is open again *(Claude: the run folder is the likely place; not decided)*.
 4. *Disclaimer text:* "Plain English translations are for illustrative purposes only. Lean code is the actual source of truth."
 5. *View 4's information:* "revisit this later since 4 is a nice-to-have."
 6. *The store:* "Leave the store out of it for now."

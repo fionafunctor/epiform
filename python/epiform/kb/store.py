@@ -6,7 +6,7 @@ integrated run (the graph's name is the run's identifier) and one for the
 study, which says which runs were accepted and the checksum of each record
 file.
 
-The record files in ``staging/`` and the core release files stay the source:
+The record files in ``runs/`` and the core release files stay the source:
 the store can be deleted and built again from them. Nothing on the path from
 a record to its Lean file reads the store (prototype; see
 ``docs/postponed.md``).

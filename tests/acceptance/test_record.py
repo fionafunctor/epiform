@@ -15,7 +15,7 @@ def run_notebook(text: str, study_dir: Path) -> None:
 
 
 def record_of(study_dir: Path, run_name: str) -> str:
-    return (study_dir / "staging" / f"{run_name}.jsonld").read_text(encoding="utf-8")
+    return (study_dir / "runs" / run_name / "record.jsonld").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("case", sorted(CASES))

@@ -2,20 +2,23 @@
 
 Each function does one stage and leaves a file a person can open:
 
-==========  =====================================  ==============================
-stage       reads                                  writes
-==========  =====================================  ==============================
-fetch       core's list of trusted files           ``data/<file>``
-(script)    ``data/``                              ``staging/<run>.jsonld``
-integrate   ``staging/<run>.jsonld``               ``.epiform/store``
-generate    ``staging/<run>.jsonld``               ``lean/<run>/Study_<id>.lean``
-verify      the generated file and the proof file  ``certificates/<run>/``
-show        ``certificates/<run>/``                (prints the report)
-run         a script, then the stages above        everything above for that run
-==========  =====================================  ==============================
+==========  ======================================  ===================================
+stage       reads                                   writes, all under ``runs/<run>/``
+==========  ======================================  ===================================
+fetch       core's list of trusted files            ``data/<file>`` (not under a run)
+(script)    ``data/``                               ``record.jsonld``, ``script.py``
+integrate   ``record.jsonld``                       ``.epiform/store`` (not under a run)
+generate    ``record.jsonld``                       ``Study_<id>.lean``
+verify      the generated file; the proof file      ``Study_<id>_Proof.lean`` (a copy),
+            named with ``--proof``                  ``lean_output.txt``, ``certificate.json``
+show        ``certificate.json``                    (prints the report)
+run         a script, then the stages above         everything above for that run
+==========  ======================================  ===================================
 
-The proof file, ``lean/<run>/Study_<id>_Proof.lean``, is written by a person
-or a model and is never touched here. Running a script is plain Python and
+Files written by a person or a model, the script and the proof file, have
+their homes outside the run folders (``scripts/``, ``proofs/``). A stage that
+uses one keeps a copy of it in the run folder, so the run folder shows what
+was used. No stage writes or changes a proof. Running a script is plain Python and
 has no function of its own.
 """
 
@@ -172,43 +175,23 @@ def run_script(study_dir: Path, script: Path) -> str:
     StageError
         If the script is missing, if it fails (for example because its run
         name already has a record), or if it did not leave exactly one new
-        finished record in ``staging/``.
+        finished record under ``runs/``.
     """
     script = script if script.is_absolute() else study_dir / script
     if not script.is_file():
         raise StageError(f"no script at {script}")
-    staging = study_dir / "staging"
-    before = set(staging.glob("*.jsonld"))
+    before = set((study_dir / "runs").glob("*/record.jsonld"))
     done = subprocess.run([sys.executable, str(script.resolve())], cwd=study_dir, check=False)
     if done.returncode != 0:
         raise StageError(
             f"{script} stopped with an error (shown above), so nothing was checked. "
-            "If its run name already has a record, delete that record in staging/ first.")
-    written = sorted(set(staging.glob("*.jsonld")) - before)
+            "If its run name already has a record, delete that run's folder in runs/ first.")
+    written = sorted(set((study_dir / "runs").glob("*/record.jsonld")) - before)
     if len(written) != 1:
         raise StageError(
-            f"{script} left {len(written)} new finished records in staging/; expected one "
+            f"{script} left {len(written)} new finished records in runs/; expected one "
             "(does it call run.finish()?)")
-    return written[0].stem
-
-
-def lean_folder(study_dir: Path, name: str) -> Path:
-    """Say where a run's Lean files are kept.
-
-    Parameters
-    ----------
-    study_dir : Path
-        The study directory.
-    name : str
-        The run's name, for example ``"a1-good"``.
-
-    Returns
-    -------
-    Path
-        ``<study_dir>/lean/<name>``: one folder per run, so two runs of one
-        study do not overwrite each other's files.
-    """
-    return study_dir / "lean" / name
+    return written[0].parent.name
 
 
 def generate(study_dir: Path, name: str) -> Path:
@@ -224,9 +207,8 @@ def generate(study_dir: Path, name: str) -> Path:
     Returns
     -------
     Path
-        The file written, ``lean/<name>/Study_<id>.lean``. An earlier
-        generated file is overwritten; the proof file beside it is not
-        touched.
+        The file written, ``runs/<name>/Study_<id>.lean``. An earlier
+        generated file is overwritten.
 
     Raises
     ------
@@ -236,44 +218,10 @@ def generate(study_dir: Path, name: str) -> Path:
         If the record is one the generator refuses.
     """
     text = generate_lean(_record_text(study_dir, name))
-    folder = lean_folder(study_dir, name)
-    folder.mkdir(parents=True, exist_ok=True)
+    folder = session.run_folder(study_dir, name)
     path = folder / f"{module_name(text)}.lean"
     path.write_text(text, encoding="utf-8")
     return path
-
-
-def kept_path(study_dir: Path, sha256: str) -> Path:
-    """Say where the kept copy of a file with a given checksum is.
-
-    Parameters
-    ----------
-    study_dir : Path
-        The study directory.
-    sha256 : str
-        The checksum of the file's text, as 64 hexadecimal digits; a
-        certificate records one for the generated file and one for the proof
-        file.
-
-    Returns
-    -------
-    Path
-        ``<study_dir>/.epiform/kept/<sha256>``. ``.epiform/`` holds files that
-        are not meant to be read by the user directly.
-    """
-    return study_dir / ".epiform" / "kept" / sha256
-
-
-def _keep(study_dir: Path, text: str) -> None:
-    """Keep a copy of a checked file's text, named by its checksum.
-
-    A later edit of the file then cannot change what a certificate's
-    checksum points at. A copy already there is the same text and is left.
-    """
-    path = kept_path(study_dir, hashlib.sha256(text.encode("utf-8")).hexdigest())
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
 
 
 def find_lean_package(start: Path) -> Path:
@@ -317,7 +265,7 @@ def verify(study_dir: Path, name: str, lean_dir: Path, proof_file: Path | None =
         The Lean package to check against, already built.
     proof_file : Path, optional
         The proof file to check, for example
-        ``lean/a1-good/Study_tx2gene_demo_Proof.lean``; a relative path is
+        ``proofs/a1-good.lean``; a relative path is
         taken from the study directory. Default: no proof file. No file is
         looked for: a proof is checked only when it is named here.
 
@@ -325,9 +273,10 @@ def verify(study_dir: Path, name: str, lean_dir: Path, proof_file: Path | None =
     -------
     Verified
         The verdict, the proof file checked, and the files written under
-        ``certificates/<name>/``: ``certificate.json`` and ``lean_output.txt``.
-        A copy of each Lean file checked is also kept under
-        ``.epiform/kept/``, named by the checksum the certificate records.
+        the run folder: ``certificate.json`` and ``lean_output.txt``. A copy
+        of the proof file checked is kept there too, as
+        ``Study_<id>_Proof.lean``; with no proof file, an earlier copy is
+        removed, so the folder shows the latest verification.
 
     Raises
     ------
@@ -336,7 +285,7 @@ def verify(study_dir: Path, name: str, lean_dir: Path, proof_file: Path | None =
         ``proof_file`` is given and does not exist.
     """
     record = _record_text(study_dir, name)
-    folder = lean_folder(study_dir, name)
+    folder = session.run_folder(study_dir, name)
     generated_files = sorted(p for p in folder.glob("Study_*.lean")
                              if not p.name.endswith("_Proof.lean"))
     if len(generated_files) != 1:
@@ -351,12 +300,13 @@ def verify(study_dir: Path, name: str, lean_dir: Path, proof_file: Path | None =
     proof = None if proof_path is None else proof_path.read_text(encoding="utf-8")
 
     outcome = check_lean(generated, proof, lean_dir)
-    for checked in (generated, proof):
-        if checked is not None:
-            _keep(study_dir, checked)
     certificate = build_certificate(record, generated, proof, outcome)
-    out = study_dir / "certificates" / name
-    out.mkdir(parents=True, exist_ok=True)
+    out = folder
+    kept_proof = folder / f"{generated_files[0].stem}_Proof.lean"
+    if proof is None:
+        kept_proof.unlink(missing_ok=True)  # the folder shows the latest verification only
+    else:
+        kept_proof.write_text(proof, encoding="utf-8")
     (out / "lean_output.txt").write_text(outcome.output, encoding="utf-8")
     (out / "certificate.json").write_text(
         json.dumps(certificate, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

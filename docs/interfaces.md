@@ -116,10 +116,10 @@ replaced by a rename of a completely written file, so at every moment it is
 a whole record.
 
 *Unfinished records are marked and kept.* While a run has not finished, its
-record is `staging/<name>.<start time>.jsonld.unfinished` (start time in UTC,
+record is `runs/<name>/record.<start time>.jsonld.unfinished` (start time in UTC,
 for example `20261222T065526123456Z`), with `status: "started"`.
 `run.finish()` sets `status: "finished"` and the record becomes
-`staging/<name>.jsonld`. A run that stops on an error (cases I4, I6) leaves
+`runs/<name>/record.jsonld`. A run that stops on an error (cases I4, I6) leaves
 its `.unfinished` file, holding what was recorded before the error. A later
 run of the same name does not replace it; it stays until someone deletes it,
 so that the steps it tried can later be counted (multiple testing). A
@@ -538,16 +538,24 @@ A study is a directory; commands run inside it (Decided, Dec 10).
 | Stage | Command | Reads | Writes |
 | --- | --- | --- | --- |
 | fetch | `epiform fetch` | core's trusted files | `data/<file>`, kept only with the published checksum |
-| run | `python scripts/<script>.py` | `data/` | `staging/<run>.jsonld` |
+| run | `python scripts/<script>.py` | `data/` | `runs/<run>/record.jsonld`, `runs/<run>/script.py` (a copy) |
 | integrate | `epiform integrate <run>` | the record | `.epiform/store` |
-| generate | `epiform generate <run>` | the record | `lean/<run>/Study_<id>.lean` |
-| verify | `epiform verify <run> [--proof <file>]` | the generated file; the proof file given with `--proof`, if any (none is looked for) | `certificates/<run>/certificate.json`, `certificates/<run>/lean_output.txt` |
-| show | `epiform show <run>` | `certificates/<run>/certificate.json` | nothing; prints the report |
+| generate | `epiform generate <run>` | the record | `runs/<run>/Study_<id>.lean` |
+| verify | `epiform verify <run> [--proof <file>]` | the generated file; the proof file given with `--proof`, if any (none is looked for) | `runs/<run>/certificate.json`, `runs/<run>/lean_output.txt`, `runs/<run>/Study_<id>_Proof.lean` (a copy of the proof checked) |
+| show | `epiform show <run>` | `runs/<run>/certificate.json` | nothing; prints the report |
 | all of run to verify | `epiform run <script>` | the script, `data/` | everything the run, integrate, generate and verify stages write |
 
-* Lean files sit in one folder per run, so two runs of one study do not
-  collide. The proof file is `lean/<run>/Study_<id>_Proof.lean`; no command
-  writes or changes it.
+* **One folder per run** (Jane, Dec 30). Everything a run produces is in
+  `runs/<run>/`, so two runs of one study do not collide. Files written by a
+  person or a model have homes outside the run folders: scripts in
+  `scripts/`, proof files wherever the user keeps them (the demo: `proofs/<run>.lean`).
+  A stage that uses such a file keeps a copy in the run folder: the run
+  itself keeps `script.py` (the text of the file that called `ef.start`, read
+  at that moment; nothing is kept when the call comes from a notebook cell or
+  a prompt), and `verify` keeps the proof it checked as
+  `Study_<id>_Proof.lean`. The copy shows the latest verification: a `verify`
+  with no proof removes an earlier copy. No command writes or changes a
+  proof file in its home.
 * `verify` checks against the nearest `lean/` package above the study
   directory, or `--lean-dir`. It exits 0 whatever the verdict and prints it.
 * `verify` and `show` print a report of the certificate (Jane, Dec 26:
@@ -558,7 +566,7 @@ A study is a directory; commands run inside it (Decided, Dec 10).
   `NO_COLOR` set. Its last line states the verdict.
 * `epiform run <script>` runs the script as its own Python process in the
   study directory, takes the run's name from the one new finished record in
-  `staging/`, then does integrate, generate and verify for it. It stops at
+  `runs/`, then does integrate, generate and verify for it. It stops at
   the first stage that cannot run. Before each of its four steps it prints
   a line saying what it is doing (`[2/4] integrate: ...`), with a blank line
   between steps; the report comes last. It does not fetch data and does not
@@ -570,7 +578,7 @@ A study is a directory; commands run inside it (Decided, Dec 10).
   `generate` says that the file it wrote holds no proofs and that no command
   writes one.
 * The output guides the order of work (Jane, Dec 26). `run.finish()` prints
-  `wrote staging/<run>.jsonld` and names the next command, `epiform generate
+  `wrote runs/<run>/record.jsonld` and names the next command, `epiform generate
   <run>`. `verify` checks a proof file only when `--proof` names it; it does
   not look for one (Jane, Dec 26: every case should show the same two calls,
   first without a proof and then with one). `generate` tells the user to run `verify`
@@ -601,20 +609,12 @@ directory on `127.0.0.1`, read-only (`GET` only). Spec:
 | `/api/runs/<run>/files/<key>` | the file's text as it is on disk; 404 when it is not there |
 | anything else | the built page (`python/epiform/dashboard/static/`, not in git) |
 
-* A run is a finished record in `staging/`. `verdict` is read from the
+* A run is a folder under `runs/` with a finished record. `verdict` is read from the
   certificate's first output, or is `null` when there is no certificate.
 * `files` has six entries in stage order, with keys `script`, `record`,
   `generated`, `proof`, `lean_output`, `certificate`. Each has `title`,
   `written_by`, `path` (from the study directory, or `null`), `exists` and
-  `note`.
-* **Kept copies** (Jane, Dec 30: the page should show files as they were at
-  the time of the run). `verify` keeps a copy of the generated file and of
-  the proof file it checked at `.epiform/kept/<sha256 of the text>`. The
-  certificate already records both checksums, so it does not change. The
-  server shows the kept copies for a verified run. `.epiform/` is the home
-  for files not meant to be read by the user directly; it is not in git.
-* For a run verified before copies were kept, the server looks for a proof
-  file with the recorded checksum, in `lean/<run>/` first and then in the
-  rest of the study directory, and says so when none has it.
-* `script` has no file yet: the script is not kept with the run until the
-  work on source positions (spec, decision 5).
+  `note`. `path` is `null` when the file is not there.
+* The run folder is the source of truth. The server reads every file from
+  `runs/<run>/` and nowhere else, so the script and the proof it shows are
+  the copies kept when the run started and when it was last verified.

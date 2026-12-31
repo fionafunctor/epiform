@@ -20,7 +20,9 @@ function Box({ file, run, open }: { file: StageFile; run: Run; open: boolean }) 
       <span className="stage-title">{file.title}</span>
       <span className="stage-writer">written by {file.written_by}</span>
       {file.exists && file.path !== null ? (
-        <span className="stage-path">{file.path}</span>
+        <span className="stage-path" title={file.path}>
+          {file.path.split("/").pop()}
+        </span>
       ) : (
         <span className="stage-note">{file.note}</span>
       )}
