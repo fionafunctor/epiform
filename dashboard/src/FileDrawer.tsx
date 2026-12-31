@@ -5,17 +5,19 @@ import { colour } from "./highlight";
 import { fileClosed, loadFile, textId, useAppDispatch, useAppSelector } from "./store";
 import type { Run } from "./types";
 
-export function FileDrawer({ run }: { run: Run }) {
+// `beside` is set for the second run of a comparison: its copy of the same file, with the run named.
+export function FileDrawer({ run, beside = false, named = false }: { run: Run; beside?: boolean; named?: boolean }) {
   const dispatch = useAppDispatch();
   const key = useAppSelector((state) => state.page.openFile);
   const text = useAppSelector((state) => (key === null ? undefined : state.page.texts[textId(run.name, key)]));
-  const marked = useAppSelector((state) => (key === "script" ? state.page.marked : null));
+  const marked = useAppSelector((state) => (key === "script" && !beside ? state.page.marked : null));
   const [html, setHtml] = useState<string | null>(null);
   const shown = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (key !== null && text === undefined) void dispatch(loadFile({ run: run.name, key }));
-  }, [dispatch, key, run.name, text]);
+    const there = run.files.find((candidate) => candidate.key === key)?.exists ?? false;
+    if (key !== null && there && text === undefined) void dispatch(loadFile({ run: run.name, key }));
+  }, [dispatch, key, run.name, run.files, text]);
 
   useEffect(() => {
     let current = true;
@@ -40,20 +42,39 @@ export function FileDrawer({ run }: { run: Run }) {
   if (key === null) return null;
   const file = run.files.find((candidate) => candidate.key === key);
   if (file === undefined) return null;
+  if (!file.exists) {
+    return (
+      <section className="drawer" aria-label={`${run.name}: ${file.title}`}>
+        <header>
+          <div>
+            <h2>
+              {run.name}: {file.title}
+            </h2>
+            <p>This run has no such file{file.note !== "" && <>: {file.note}</>}.</p>
+          </div>
+        </header>
+      </section>
+    );
+  }
 
   return (
-    <section className="drawer" aria-label={file.title}>
+    <section className="drawer" aria-label={named ? `${run.name}: ${file.title}` : file.title}>
       <header>
         <div>
-          <h2>{file.title}</h2>
+          <h2>
+            {named && <>{run.name}: </>}
+            {file.title}
+          </h2>
           <p>
             <code>{file.path}</code> · written by {file.written_by}
             {file.note !== "" && <> · {file.note}</>}
           </p>
         </div>
-        <button type="button" onClick={() => dispatch(fileClosed())}>
-          Close
-        </button>
+        {!beside && (
+          <button type="button" onClick={() => dispatch(fileClosed())}>
+            Close
+          </button>
+        )}
       </header>
       {text === undefined ? (
         <p className="quiet">Reading the file…</p>
