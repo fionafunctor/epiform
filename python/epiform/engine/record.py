@@ -300,7 +300,7 @@ def write(session: Session) -> Path:
 
     While the run has not finished the record is the file
     `epiform.engine.session.unfinished_path` names. When it has, the record
-    is ``staging/<run name>.jsonld`` and the unfinished file is gone.
+    is ``runs/<run name>/record.jsonld`` and the unfinished file is gone.
 
     Either file only ever changes by a rename of a completely written
     file. So at every moment a record on disk is whole, and it holds every
@@ -318,7 +318,7 @@ def write(session: Session) -> Path:
     """
     name = session.run.name
     unfinished = unfinished_path(session.study_dir, name, session.started)
-    unfinished.parent.mkdir(exist_ok=True)
+    unfinished.parent.mkdir(parents=True, exist_ok=True)
     draft = unfinished.with_name(unfinished.name + ".tmp")
     draft.write_text(to_jsonld(session), encoding="utf-8")
     if session.run.status != "finished":

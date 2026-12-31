@@ -34,7 +34,7 @@ class Session:
     core : Core
         The pinned core release, read once when the run started.
     study_dir : Path
-        The study folder: where ``data/`` and ``staging/`` are.
+        The study folder: where ``data/`` and ``runs/`` are.
     ledger : Ledger
         What the run has recorded so far.
     started : str
@@ -50,6 +50,28 @@ class Session:
     started: str
 
 
+def run_folder(study_dir: Path, name: str) -> Path:
+    """Say where everything a run produces is kept.
+
+    Parameters
+    ----------
+    study_dir : Path
+        The study folder.
+    name : str
+        The run's name, for example ``"a1-good"``.
+
+    Returns
+    -------
+    Path
+        ``<study_dir>/runs/<name>``. The folder holds the run's record, its
+        generated Lean file, Lean's output and the certificate, and a copy of
+        each file written by a person or a model that a stage used: the
+        script and the proof file. Those files have their own homes outside
+        the run folder (for example ``scripts/`` and ``proofs/``).
+    """
+    return study_dir / "runs" / name
+
+
 def record_path(study_dir: Path, name: str) -> Path:
     """Where a finished run's record is.
 
@@ -63,9 +85,9 @@ def record_path(study_dir: Path, name: str) -> Path:
     Returns
     -------
     Path
-        ``<study_dir>/staging/<name>.jsonld``.
+        ``<study_dir>/runs/<name>/record.jsonld``.
     """
-    return study_dir / "staging" / f"{name}.jsonld"
+    return run_folder(study_dir, name) / "record.jsonld"
 
 
 def unfinished_path(study_dir: Path, name: str, started: str) -> Path:
@@ -83,12 +105,12 @@ def unfinished_path(study_dir: Path, name: str, started: str) -> Path:
     Returns
     -------
     Path
-        ``<study_dir>/staging/<name>.<started>.jsonld.unfinished``. The file
+        ``<study_dir>/runs/<name>/record.<started>.jsonld.unfinished``. The file
         is renamed to `record_path` when the run finishes. A run that stops
         early leaves it behind; it is kept until someone deletes it, and the
         timestamp keeps a later run of the same name from replacing it.
     """
-    return study_dir / "staging" / f"{name}.{started}.jsonld.unfinished"
+    return run_folder(study_dir, name) / f"record.{started}.jsonld.unfinished"
 
 
 def unfinished_records(study_dir: Path, name: str) -> tuple[Path, ...]:
@@ -106,11 +128,11 @@ def unfinished_records(study_dir: Path, name: str) -> tuple[Path, ...]:
     tuple of Path
         The files, oldest first.
     """
-    pattern = re.compile(re.escape(name) + r"\.\d{8}T\d{12}Z\.jsonld\.unfinished")
-    staging = study_dir / "staging"
-    if not staging.is_dir():
+    pattern = re.compile(r"record\.\d{8}T\d{12}Z\.jsonld\.unfinished")
+    folder = run_folder(study_dir, name)
+    if not folder.is_dir():
         return ()
-    return tuple(sorted(p for p in staging.iterdir() if pattern.fullmatch(p.name)))
+    return tuple(sorted(p for p in folder.iterdir() if pattern.fullmatch(p.name)))
 
 
 def begin(study: str, core: str, name: str | None, study_dir: Path, started: str) -> Session:

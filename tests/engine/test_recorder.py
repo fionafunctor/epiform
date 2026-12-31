@@ -80,7 +80,7 @@ def test_no_draft_files_are_left_behind(tmp_path: Path) -> None:
     recorder = Recorder(session.begin("s", "v1", "r", tmp_path, T0))
     recorder.record(FILE)
     recorder.finish()
-    assert [p.name for p in (tmp_path / "staging").iterdir()] == ["r.jsonld"]
+    assert [p.name for p in (tmp_path / "runs" / "r").iterdir()] == ["record.jsonld"]
 
 
 def test_unfinished_records_of_another_name_are_not_listed(tmp_path: Path) -> None:

@@ -29,7 +29,7 @@ def test_recording_gives_a_new_session_and_leaves_the_old_one(tmp_path: Path) ->
 
 def test_a_given_name_with_a_record_is_refused(tmp_path: Path) -> None:
     record = session.record_path(tmp_path, "taken")
-    record.parent.mkdir()
+    record.parent.mkdir(parents=True)
     record.write_text("{}")
     with pytest.raises(FileExistsError):
         session.begin("s", "v1", "taken", tmp_path, T0)
@@ -41,7 +41,9 @@ def test_a_drawn_name_avoids_existing_records_finished_or_not(
     monkeypatch.setattr(session, "ADJECTIVES", ("amber",))
     monkeypatch.setattr(session, "NOUNS", ("badger", "heron", "otter"))
     finished = session.record_path(tmp_path, "amber-badger")
-    finished.parent.mkdir()
+    finished.parent.mkdir(parents=True)
     finished.write_text("{}")
-    session.unfinished_path(tmp_path, "amber-heron", T0).write_text("{}")
+    unfinished = session.unfinished_path(tmp_path, "amber-heron", T0)
+    unfinished.parent.mkdir(parents=True)
+    unfinished.write_text("{}")
     assert session.begin("s", "v1", None, tmp_path, T0).run.name == "amber-otter"

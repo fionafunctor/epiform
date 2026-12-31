@@ -38,20 +38,20 @@ cd examples/tx2gene
 uv run epiform fetch                   # GENCODE 19 and 38 into data/, checked against published checksums
 uv run python make_quant.py            # an invented quant table for release 38 transcripts
 
-uv run python scripts/a1_good.py       # the run: writes staging/a1-good.jsonld, and says so
+uv run python scripts/a1_good.py       # the run: writes runs/a1-good/record.jsonld and keeps a copy of the script there
 uv run epiform integrate a1-good       # the record into the study's store
-uv run epiform generate a1-good        # writes lean/a1-good/Study_tx2gene_demo.lean: definitions and goals, no proofs
+uv run epiform generate a1-good        # writes runs/a1-good/Study_tx2gene_demo.lean: definitions and goals, no proofs
 
 # Here a person or a model writes a proof file against the generated file.
 # The demo's proof files were written beforehand and are kept in git.
 
-uv run epiform verify a1-good --proof lean/a1-good/Study_tx2gene_demo_Proof.lean
-                                       # runs Lean on both files; writes certificates/a1-good/certificate.json
+uv run epiform verify a1-good --proof proofs/a1-good.lean
+                                       # runs Lean on both files; writes runs/a1-good/certificate.json and keeps a copy of the proof there
 ```
 
 No Epiform command writes a proof. `verify` only checks the proof file it is given (it never looks for one: without `--proof`, no proof is checked). Run with no proof file, `verify` is a first check worth making before a proof is written: if Lean rejects the generated file the verdict is `failed` and no proof can help, and `generate` says to make this check. With no proof file and a generated file Lean accepts, the verdict is `undetermined`, and `verify` says that a proof file has to be written: nothing is certified.
 
-The last four commands also exist as one, for convenience: `uv run epiform run scripts/a1_good.py --proof lean/a1-good/Study_tx2gene_demo_Proof.lean`. Without `--proof` it checks no proof.
+The last four commands also exist as one, for convenience: `uv run epiform run scripts/a1_good.py --proof proofs/a1-good.lean`. Without `--proof` it checks no proof.
 
 `verify` prints a report of the certificate (what Lean proved, what was checked on the data, what is assumed) ending in `verdict: certified`. `uv run epiform show a1-good` prints it again. All four scripts claim the same thing, `log1p` of gene-level TPM. The others go the same way:
 
@@ -62,7 +62,7 @@ The last four commands also exist as one, for convenience: `uv run epiform run s
 | `scripts/a3_release_19.py` | `a3-release-19` | the map comes from GENCODE 19 | `failed`: Lean rejects the join, naming both releases |
 | `scripts/a4_log1p.py` | `a4-log1p` | `log1p` before the sum, not after | `contingent`: a sum of logarithms is the logarithm of a product, so the claim holds only where at most one transcript of the gene has a nonzero TPM |
 
-A run name can be used once: to run a script again, delete its record in `staging/` first. The proof files (`lean/<run>/Study_tx2gene_demo_Proof.lean`) were written beforehand and are kept in git; `generate` never touches them.
+Everything a run produces is in one folder, `runs/<run>/`: the record, the generated Lean file, Lean's output and the certificate, with a copy of the script and of the proof file as they were when used. Files written by a person or a model live outside it: the scripts in `scripts/`, the proof files in `proofs/` (`proofs/<run>.lean`, written beforehand and kept in git). A run name can be used once: to run a script again, delete its folder in `runs/` first.
 
 ## Layout
 
