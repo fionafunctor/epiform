@@ -39,6 +39,28 @@ partial def labelledUsed (env : Environment) (labels : NameSet) (study : Name �
         seen := s; acc := a
   return (seen, acc)
 
+/-- Where a name is declared and what it is: asked of Lean, not read from text.
+`from` is one of `proof-file`, `generated-file`, `epiform-library`, `mathlib`,
+`lean` (Lean's own library) or `other`. -/
+def origin (env : Environment) (generated : Name) (proof? : Option Name) (n : Name) : Json :=
+  let module := moduleOf env n
+  let source := match module with
+    | none => "other"
+    | some m =>
+      if some m == proof? then "proof-file"
+      else if m == generated then "generated-file"
+      else if m.getRoot == `Epiform then "epiform-library"
+      else if m.getRoot == `Mathlib then "mathlib"
+      else if [`Init, `Lean, `Std].contains m.getRoot then "lean"
+      else "other"
+  let kind := match env.find? n with
+    | some (.thmInfo _) => "theorem"
+    | some (.axiomInfo _) => "axiom"
+    | some (.defnInfo _) => "definition"
+    | _ => "other"
+  Json.mkObj [("name", toJson n), ("kind", kind),
+    ("module", toJson (module.map toString)), ("from", source)]
+
 def sorted (names : List Name) : List String :=
   (names.map toString).toArray.qsort (· < ·) |>.toList
 
@@ -191,7 +213,9 @@ def inspect (generated : Name) (proof? : Option Name) : TermElabM Unit := do
       ("shape", shape), ("goal", toJson goal), ("condition", toJson cond),
       ("meaning_theorems", toJson (sorted (used.toList.filter meaning.contains))),
       ("known_wrong_theorems", toJson (sorted (used.toList.filter wrong.contains))),
-      ("axioms", toJson (axioms.map toString))]).compress}"
+      ("axioms", toJson (axioms.map toString)),
+      ("origins", toJson ((#[n] ++ goal.toArray ++ used.toArray ++ axioms).map
+        (origin env generated proof?)))]).compress}"
   -- Each goal of the generated file: the rows its output covers, as Lean prints them.
   let some gidx := env.getModuleIdx? generated | throwError "no generated module"
   for n in env.header.moduleData[gidx.toNat]!.constNames do

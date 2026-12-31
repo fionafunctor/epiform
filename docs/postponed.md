@@ -259,6 +259,22 @@ return to it through meanings.
 splits; pandas, R, SQL, lazy frames; tools that are not table operations
 (Salmon and the like); sensitive data; a UI. See the spec's non-goals.
 
+## 7. Run dashboard
+
+**7.1 View 4, what stands behind a theorem.** (Jane, Dec 31: "wait on View 4
+until after Jan 7.") From a theorem the certificate names, down through the
+library's layers to Mathlib. `epiform verify` already walks a proof's
+dependencies to find labelled theorems, and Lean reports each name's module,
+kind and lines; how large that graph is has not been measured.
+
+**7.2 More about each theorem on the certificate.** (Dec 31) The certificate
+names where a theorem is declared. Showing its statement, or opening a file
+at its lines, was left out of the short version of view 2. A library
+theorem's text is outside the run folder, so `verify` would have to copy it.
+
+**7.3 Marking the lines that differ** when two runs' files are shown side by
+side. (Jane, Dec 31: left out "for now".)
+
 ## What this list may be missing
 
 It was assembled on Dec 22 from the decision log, the spec, the interface

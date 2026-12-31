@@ -4,6 +4,32 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class Origin:
+    """Where a name used by a proof is declared, as Lean reports it.
+
+    Attributes
+    ----------
+    name : str
+        The full name, for example
+        ``"Epiform.RnaMolecules.groupSum_txTPM_eq_geneTPM"`` or ``"propext"``.
+    kind : str
+        ``"theorem"``, ``"axiom"``, ``"definition"`` or ``"other"``.
+    module : str or None
+        The Lean module that declares it, for example
+        ``"Epiform.Domain.Rna.Tpm"``.
+    source : str
+        Which body of files that module belongs to: ``"proof-file"``,
+        ``"generated-file"``, ``"epiform-library"``, ``"mathlib"``,
+        ``"lean"`` (Lean's own library) or ``"other"``.
+    """
+
+    name: str
+    kind: str
+    module: str | None
+    source: str
+
+
+@dataclass(frozen=True)
 class ProvedStatement:
     """What Lean reports about one theorem of a proof file.
 
@@ -30,6 +56,9 @@ class ProvedStatement:
         The same for the label ``known_wrong``. Sorted.
     axioms : tuple of str
         The axioms the proof depends on. Sorted.
+    origins : tuple of Origin
+        Where the theorem itself, the goal it proves, the labelled theorems
+        and the axioms above are declared. Empty when Lean was not asked.
     """
 
     name: str
@@ -39,6 +68,7 @@ class ProvedStatement:
     meaning_theorems: tuple[str, ...]
     known_wrong_theorems: tuple[str, ...]
     axioms: tuple[str, ...]
+    origins: tuple[Origin, ...] = ()
 
 
 @dataclass(frozen=True)

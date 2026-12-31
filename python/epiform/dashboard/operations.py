@@ -15,6 +15,7 @@ from epiform.dashboard.files import run_names
 from epiform.engine.session import record_path, run_folder
 
 TABLE = "urn:epiform:table:"
+FILE = "urn:epiform:file:"
 
 
 def _read(path: Path) -> dict[str, object] | None:
@@ -46,8 +47,10 @@ def run_operations(study_dir: Path, name: str) -> dict[str, object] | None:
 
         * ``operations``: in the record's order, each with ``id``, ``op``
           (for example ``"join"``), ``params``, ``table`` (the table it
-          makes), ``inputs`` (the tables it reads), ``places`` (where in
-          the script it was called), ``checks`` (what was checked on the
+          makes), ``inputs`` (the tables it reads), ``file`` (for a load, the
+          identifier of the file it read, as the certificate names it), ``places`` (where in
+          the script it was called), ``check_ids`` (the identifiers of its checks, in the
+          order of ``checks``, as the certificate names them), ``checks`` (what was checked on the
           data), ``meaning`` (what Lean derived for its table, or ``None``)
           and ``failed`` (Lean rejected its definition);
         * ``claim``: ``id``, ``table``, ``places``, ``declared`` (the
@@ -97,10 +100,13 @@ def run_operations(study_dir: Path, name: str) -> dict[str, object] | None:
             "id": iri, "op": node.get("op"), "params": node.get("params"), "table": table,
             "inputs": [str(node[key]) for key in ("left", "right", "used")
                        if str(node.get(key, "")).startswith(TABLE)],
+            "file": str(node["used"]) if str(node.get("used", "")).startswith(FILE) else None,
             "places": places.get(iri, []),
             "checks": [{"check": c.get("check"), "property": c.get("property"),
                         "result": c.get("result"), "count": c.get("count")}
                        for c in nodes if c.get("@type") == "Check" and c.get("about") == iri],
+            "check_ids": [str(c.get("@id")) for c in nodes
+                          if c.get("@type") == "Check" and c.get("about") == iri],
             "meaning": derived.get(str(table)),
             "failed": table is not None and table == failed_table,
         })

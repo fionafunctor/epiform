@@ -49,9 +49,11 @@ interface PageState {
   selected: Record<string, string>;
   // Meanings in words (true) or as Lean printed them (false).
   inWords: boolean;
+  // The certificate as a readable page (true) or as the file is written (false).
+  certificateReadable: boolean;
 }
 
-const initialState: PageState = { study: null, problem: null, run: null, other: null, picked: { first: null, second: null }, openFile: null, marked: null, texts: {}, operations: {}, selected: {}, inWords: true };
+const initialState: PageState = { study: null, problem: null, run: null, other: null, picked: { first: null, second: null }, openFile: null, marked: null, texts: {}, operations: {}, selected: {}, inWords: true, certificateReadable: true };
 
 const page = createSlice({
   name: "page",
@@ -82,6 +84,9 @@ const page = createSlice({
       state.picked = { ...state.picked, ...action.payload };
       state.openFile = null;
       state.marked = null;
+    },
+    certificateShownReadable(state, action: PayloadAction<boolean>) {
+      state.certificateReadable = action.payload;
     },
     wordsChosen(state, action: PayloadAction<boolean>) {
       state.inWords = action.payload;
@@ -127,7 +132,7 @@ const page = createSlice({
   },
 });
 
-export const { compared, picked, runChosen, fileOpened, fileClosed, scriptShown, selected, wordsChosen } = page.actions;
+export const { certificateShownReadable, compared, picked, runChosen, fileOpened, fileClosed, scriptShown, selected, wordsChosen } = page.actions;
 
 export const store = configureStore({ reducer: { page: page.reducer } });
 

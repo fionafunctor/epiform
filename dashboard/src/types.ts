@@ -54,8 +54,12 @@ export interface Operation {
   params: unknown;
   table: string | null;
   inputs: string[];
+  // For a load: the identifier of the file it read.
+  file?: string | null;
   places: Place[];
   checks: Check[];
+  // The identifiers of those checks, in the same order, as the certificate names them.
+  check_ids?: string[];
   meaning: Meaning | null;
   failed: boolean;
 }

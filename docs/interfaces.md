@@ -364,7 +364,8 @@ claimed output:
 | `verdict` | `certified` in A1. |
 | `meaning` | The claimed meaning. |
 | `rows_covered` | `of`: the Lean expression for the output's domain. `lean`: that predicate as Lean prints it, with projections of explicit pairs reduced. (Decided: the Lean predicate only, for the demo. Jane, Dec 24: Lean prints it; it is part of what the Lean check reports.) |
-| `proved` | Goal, proof, the labelled meaning theorems the proof uses (`meaning_theorems`, a list that may be empty), the axioms it depends on, and the SHA-256 of both Lean files. |
+| `proved` | Goal, proof, the labelled meaning theorems the proof uses (`meaning_theorems`, a list that may be empty), the axioms it depends on, `origins`, and the SHA-256 of both Lean files. |
+| `origins` | In each `proved` entry and in `characterization`: where each name the entry cites is declared, as Lean reports it. One entry per name, in the order proof, goal, labelled theorems, axioms: `name`, `kind` (`theorem`, `axiom`, `definition`, `other`), `module` (the Lean module) and `from` (`proof-file`, `generated-file`, `epiform-library`, `mathlib`, `lean` for Lean's own library, `other`). A name Lean did not report is left out, never guessed. (Jane, Dec 31: "it would be useful to have the theorems origin as part of the certificate.") |
 | `checked_at_run_time` | Each check with its statement, result and count. A check on a join carries `used_in_proof`; checks appear even when the proof does not use them. (Decided.) A check made when a meaning was attached carries `licenses`: the load guarantee in the generated file that is written only because the check passed. (Proposed Dec 20.) |
 | `assumed` | Load guarantees with identification tier, the user-declared meaning of the values, and the standing measurement assumption. (Reviewed by the maintainer.) Release and completeness are no longer assumed: they are checked when the meaning is attached. (Dec 20.) |
 
@@ -695,7 +696,7 @@ certificate:
 **`/api/runs/<run>/operations`** puts side by side what the record, the
 positions file, the meanings file and the certificate say about each operation, matched by
 IRI: `operations` (each with `id`, `op`, `params`, `table`, `inputs`,
-`places`, `checks`, `meaning`, `failed`), `claim` (`id`, `table`, `places`,
+`file`: for a load, the identifier of the file it read, `places`, `checks`, `check_ids`: the identifiers of those checks in the same order, `meaning`, `failed`), `claim` (`id`, `table`, `places`,
 `declared`, `claimed`, `as_written`, `structure`, `condition`: a contingent
 run's condition as the certificate holds it, and `condition_structure`: the
 tree the meanings file holds for the theorem the certificate names), `has_positions`, `has_meanings`,

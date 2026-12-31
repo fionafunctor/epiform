@@ -21,6 +21,7 @@ from epiform.verify.outcome import (
     ClaimedMeaning,
     ConditionShape,
     LeanOutcome,
+    Origin,
     ProvedStatement,
     RowsCovered,
     TableMeaning,
@@ -245,10 +246,17 @@ def _statement(found: dict[str, object]) -> ProvedStatement:
         value = found[key]
         return None if value is None else str(value)
 
+    listed = found.get("origins", [])
+    assert isinstance(listed, list)
+    origins = tuple(
+        Origin(name=str(o["name"]), kind=str(o["kind"]),
+               module=None if o["module"] is None else str(o["module"]), source=str(o["from"]))
+        for o in listed)
     return ProvedStatement(
         name=str(found["name"]), shape=str(found["shape"]), goal=optional("goal"),
         condition=optional("condition"), meaning_theorems=names("meaning_theorems"),
-        known_wrong_theorems=names("known_wrong_theorems"), axioms=names("axioms"))
+        known_wrong_theorems=names("known_wrong_theorems"), axioms=names("axioms"),
+        origins=origins)
 
 
 def read_inspection(output: str) -> tuple[
