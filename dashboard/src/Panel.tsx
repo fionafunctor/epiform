@@ -5,7 +5,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { colourFragment, colourLean } from "./highlight";
-import { loadFile, textId, useAppDispatch, useAppSelector } from "./store";
+import { loadFile, scriptShown, textId, useAppDispatch, useAppSelector } from "./store";
 import type { Check, Meaning, Operation, Place, RunOperations } from "./types";
 
 function useHtml(make: () => Promise<string> | null, deps: unknown[]): string | null {
@@ -33,11 +33,15 @@ function Lean({ text }: { text: string }) {
 }
 
 function Fragment({ script, place }: { script: string; place: Place }) {
+  const dispatch = useAppDispatch();
   const html = useHtml(() => colourFragment(script, place), [script, place]);
   return (
     <div className="fragment">
       <span className="lines">
         {place.line === place.end_line ? `line ${place.line}` : `lines ${place.line} to ${place.end_line}`}
+        <button type="button" className="jump" onClick={() => dispatch(scriptShown(place))}>
+          Show in the whole script
+        </button>
       </span>
       {html !== null && <div className="fragment-code" dangerouslySetInnerHTML={{ __html: html }} />}
     </div>
@@ -116,7 +120,7 @@ function why(operation: Operation | undefined, described: RunOperations): string
     return "This run has not been verified, so Lean has derived no meanings yet.";
   }
   if (operation?.failed) {
-    return `Lean rejected this step (${described.failed_definition}), so its result has no meaning. Lean's own words are in "Lean's output" on the rail.`;
+    return `Lean rejected this step (${described.failed_definition}), so its result has no meaning. Open "Lean's output" at the top of the page to read why, in Lean's own words.`;
   }
   if (described.failed_definition !== null) {
     return `Lean stopped at ${described.failed_definition}, before this step, so no meaning was derived here.`;

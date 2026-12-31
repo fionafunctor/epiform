@@ -125,3 +125,5 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 1
 .checks li { padding: 2px 0; }
 .check-result { display: inline-block; min-width: 34px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--certified); }
 .check-fail .check-result { color: var(--failed); }
+.jump { margin-left: 10px; border: 0; background: none; padding: 0; font-size: 11px; color: var(--accent); text-decoration: underline; }
+.code .called { background: #fff3c4; border-radius: 2px; }

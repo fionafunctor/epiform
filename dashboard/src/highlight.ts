@@ -15,6 +15,9 @@ function ready(): Promise<HighlighterCore> {
   return highlighter;
 }
 
+/** A stretch of a file, counted as in `positions.json`: lines from 1, columns from 0. */
+type Stretch = { line: number; column: number; end_line: number; end_column: number };
+
 const LANGUAGE: Record<string, string> = {
   script: "python",
   record: "json",
@@ -24,10 +27,19 @@ const LANGUAGE: Record<string, string> = {
 };
 
 /** The file's text as coloured HTML, or null for a file shown as plain text. */
-export async function colour(key: string, text: string): Promise<string | null> {
+export async function colour(key: string, text: string, marked: Stretch | null = null): Promise<string | null> {
   const lang = LANGUAGE[key];
   if (lang === undefined) return null;
-  return (await ready()).codeToHtml(text, { lang, theme: "github-light" });
+  const lines = text.split("\n");
+  const within = (line: number, character: number) => ({
+    line: line - 1,
+    character: Math.min(character, lines[line - 1]?.length ?? 0),
+  });
+  const decorations =
+    marked !== null && marked.line >= 1 && marked.end_line <= lines.length
+      ? [{ start: within(marked.line, marked.column), end: within(marked.end_line, marked.end_column), properties: { class: "called" } }]
+      : [];
+  return (await ready()).codeToHtml(text, { lang, theme: "github-light", decorations });
 }
 
 /** Lines of a Python script as coloured HTML, with one stretch marked. Lines and
