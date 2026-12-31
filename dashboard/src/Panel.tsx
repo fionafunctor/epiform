@@ -1,0 +1,206 @@
+// The panel for the selected operation or claim: three columns.
+//   operation: its Python | the meaning before it | the meaning after it
+//   claim:     its Python | the derived meaning   | the claimed meaning
+// Every formula is shown as Lean printed it into meanings.json.
+
+import { useEffect, useState, type ReactNode } from "react";
+import { colourFragment, colourLean } from "./highlight";
+import { loadFile, textId, useAppDispatch, useAppSelector } from "./store";
+import type { Check, Meaning, Operation, Place, RunOperations } from "./types";
+
+function useHtml(make: () => Promise<string> | null, deps: unknown[]): string | null {
+  const [html, setHtml] = useState<string | null>(null);
+  useEffect(() => {
+    let current = true;
+    setHtml(null);
+    const made = make();
+    if (made !== null) void made.then((result) => current && setHtml(result));
+    return () => {
+      current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return html;
+}
+
+function Lean({ text }: { text: string }) {
+  const html = useHtml(() => colourLean(text), [text]);
+  return html === null ? (
+    <pre className="formula">{text}</pre>
+  ) : (
+    <div className="formula" dangerouslySetInnerHTML={{ __html: html }} />
+  );
+}
+
+function Fragment({ script, place }: { script: string; place: Place }) {
+  const html = useHtml(() => colourFragment(script, place), [script, place]);
+  return (
+    <div className="fragment">
+      <span className="lines">
+        {place.line === place.end_line ? `line ${place.line}` : `lines ${place.line} to ${place.end_line}`}
+      </span>
+      {html !== null && <div className="fragment-code" dangerouslySetInnerHTML={{ __html: html }} />}
+    </div>
+  );
+}
+
+function Python({ run, places, described }: { run: string; places: Place[]; described: RunOperations }) {
+  const dispatch = useAppDispatch();
+  const script = useAppSelector((state) => state.page.texts[textId(run, "script")]);
+  const wanted = places.length > 0;
+  useEffect(() => {
+    if (wanted && script === undefined) void dispatch(loadFile({ run, key: "script" }));
+  }, [dispatch, run, script, wanted]);
+
+  if (!wanted) {
+    return (
+      <p className="quiet">
+        {described.has_positions
+          ? "No place in the script was recorded for this step."
+          : "This run kept no record of where its steps were written."}
+      </p>
+    );
+  }
+  if (script === undefined) return <p className="quiet">Reading the script…</p>;
+  return (
+    <>
+      {places.map((place) => (
+        <Fragment key={`${place.line}:${place.column}`} script={script} place={place} />
+      ))}
+    </>
+  );
+}
+
+function Checks({ checks }: { checks: Check[] }) {
+  if (checks.length === 0) return null;
+  return (
+    <div className="checks">
+      <h4>Checked on the data when this ran</h4>
+      <ul>
+        {checks.map((check) => (
+          <li key={check.check} className={`check-${check.result}`}>
+            <span className="check-result">{check.result}</span> {check.check}
+            {check.result !== "pass" && <> ({check.count.toLocaleString("en-US")} rows)</>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function MeaningBox({ meaning }: { meaning: Meaning }) {
+  return (
+    <dl className="meaning">
+      <dt>A row is found by</dt>
+      <dd>
+        <Lean text={meaning.keys} />
+      </dd>
+      <dt>and holds</dt>
+      <dd>
+        <Lean text={meaning.values} />
+      </dd>
+      <dt>What the value is</dt>
+      <dd>
+        <Lean text={meaning.meaning} />
+      </dd>
+      <dt>Which rows exist</dt>
+      <dd>
+        <Lean text={meaning.rows} />
+      </dd>
+    </dl>
+  );
+}
+
+function why(operation: Operation | undefined, described: RunOperations): string {
+  if (!described.has_meanings) {
+    return "This run has not been verified, so Lean has derived no meanings yet.";
+  }
+  if (operation?.failed) {
+    return `Lean rejected this step (${described.failed_definition}), so its result has no meaning. Lean's own words are in "Lean's output" on the rail.`;
+  }
+  if (described.failed_definition !== null) {
+    return `Lean stopped at ${described.failed_definition}, before this step, so no meaning was derived here.`;
+  }
+  return "Lean reported no meaning for this table.";
+}
+
+function Derived({ operation, described }: { operation: Operation | undefined; described: RunOperations }) {
+  if (operation?.meaning != null) return <MeaningBox meaning={operation.meaning} />;
+  return <p className={operation?.failed ? "quiet failed-text" : "quiet"}>{why(operation, described)}</p>;
+}
+
+function Column({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="column">
+      <h3>{title}</h3>
+      <div className="column-body">{children}</div>
+    </section>
+  );
+}
+
+export function Panel({ run, described }: { run: string; described: RunOperations }) {
+  const id = useAppSelector((state) => state.page.selected[run]);
+  const makerOf = (table: string | null) => described.operations.find((o) => o.table !== null && o.table === table);
+  const claim = described.claim;
+
+  if (claim !== null && claim.id === id) {
+    const made = makerOf(claim.table);
+    return (
+      <div className="panel" aria-label="The claim">
+        <Column title="The claim, in the script">
+          <Python run={run} places={claim.places} described={described} />
+        </Column>
+        <Column title="What Lean derived for the table">
+          <Derived operation={made} described={described} />
+        </Column>
+        <Column title="What the script claims it is">
+          {claim.claimed !== null ? (
+            <dl className="meaning">
+              <dt>
+                Declared as <code>{claim.declared.kind}</code>
+                {claim.declared.release !== null && <>, release {claim.declared.release}</>}. What the value is
+              </dt>
+              <dd>
+                <Lean text={claim.claimed} />
+              </dd>
+            </dl>
+          ) : (
+            <p className="quiet">
+              Declared as <code>{claim.declared.kind}</code>.{" "}
+              {described.failed_definition !== null
+                ? "The run failed before a meaning was derived for the final claim."
+                : "This run has not been verified, so the claim has not been put to Lean yet."}
+            </p>
+          )}
+        </Column>
+      </div>
+    );
+  }
+
+  const operation = described.operations.find((candidate) => candidate.id === id);
+  if (operation === undefined) return null;
+  const inputs = operation.inputs.map(makerOf);
+  return (
+    <div className="panel" aria-label="The selected operation">
+      <Column title="In the script">
+        <Python run={run} places={operation.places} described={described} />
+        <Checks checks={operation.checks} />
+      </Column>
+      <Column title="Meaning before">
+        {inputs.length === 0 ? (
+          <p className="quiet">Nothing comes before: this step reads a file.</p>
+        ) : (
+          inputs.map((input, index) => (
+            <div key={operation.inputs[index]} className="input">
+              {inputs.length > 1 && <h4>{index === 0 ? "Left table" : "Right table"}</h4>}
+              <Derived operation={input} described={described} />
+            </div>
+          ))
+        )}
+      </Column>
+      <Column title="Meaning after">
+        <Derived operation={operation} described={described} />
+      </Column>
+    </div>
+  );
+}

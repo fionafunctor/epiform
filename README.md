@@ -62,11 +62,11 @@ The last four commands also exist as one, for convenience: `uv run epiform run s
 | `scripts/a3_release_19.py` | `a3-release-19` | the map comes from GENCODE 19 | `failed`: Lean rejects the join, naming both releases |
 | `scripts/a4_log1p.py` | `a4-log1p` | `log1p` before the sum, not after | `contingent`: a sum of logarithms is the logarithm of a product, so the claim holds only where at most one transcript of the gene has a nonzero TPM |
 
-Everything a run produces is in one folder, `runs/<run>/`: the record, the generated Lean file, Lean's output and the certificate, with a copy of the script and of the proof file as they were when used. Files written by a person or a model live outside it: the scripts in `scripts/`, the proof files in `proofs/` (`proofs/<run>.lean`, written beforehand and kept in git). A run name can be used once: to run a script again, delete its folder in `runs/` first.
+Everything a run produces is in one folder, `runs/<run>/`: the record, the generated Lean file, Lean's output and the certificate, with a copy of the script and of the proof file as they were when used. Two more files there feed the dashboard: `positions.json` (where in the script each step was written) and `meanings.json` (what Lean derived for each table). Files written by a person or a model live outside it: the scripts in `scripts/`, the proof files in `proofs/` (`proofs/<run>.lean`, written beforehand and kept in git). A run name can be used once: to run a script again, delete its folder in `runs/` first.
 
 ## The dashboard
 
-A read-only page that shows a study's runs: for each run, its files in the order the stages make them, who writes each, and the raw file on a click. It is being built view by view (`docs/specs/2026-12-29-run-dashboard.md`).
+A read-only page that shows a study's runs: for each run, its files in the order the stages make them, who writes each, and the raw file on a click. Below that, the run's operations as a pipeline ending in the claim: choosing one shows its lines in the script, the meaning Lean derived before it and after it; choosing the claim shows the derived meaning beside the claimed one. It is being built view by view (`docs/specs/2026-12-29-run-dashboard.md`).
 
 ```
 cd dashboard && npm ci && npm run build     # once, and after the page's source changes; needs Node 22

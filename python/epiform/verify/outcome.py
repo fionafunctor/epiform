@@ -64,6 +64,61 @@ class RowsCovered:
 
 
 @dataclass(frozen=True)
+class TableMeaning:
+    """What Lean derived for one table of the generated file.
+
+    Each of the four parts is given twice: tidied for reading, and exactly
+    as Lean derived it. Tidying is done by Lean and uses only steps Lean
+    checks: reducing projections of explicit pairs, and rewriting with the
+    theorems ``true_and`` and ``Set.mem_setOf_eq``.
+
+    Attributes
+    ----------
+    definition : str
+        The Lean definition, for example ``"Study.tx2gene_demo.t_join"``.
+    keys : str
+        The type of a row's key, for example ``"Sample × G.TxId 38"``.
+    values : str
+        The type of a row's value, for example ``"ℚ × G.GeneId 38"``.
+    rows : str
+        Which keys have a row, as a predicate, for example ``"fun x => True"``.
+    meaning : str
+        What the value at a key is, for example
+        ``"fun k => (W.txTPM k, G.geneOf 38 k.2)"``.
+    as_derived : tuple of (str, str)
+        The same four parts, untidied, as ``("keys", ...)``, ``("meaning",
+        ...)``, ``("rows", ...)``, ``("values", ...)``.
+    """
+
+    definition: str
+    keys: str
+    values: str
+    rows: str
+    meaning: str
+    as_derived: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True)
+class ClaimedMeaning:
+    """What a goal of the generated file claims its table means.
+
+    Attributes
+    ----------
+    goal : str
+        The goal, for example ``"Study.tx2gene_demo.Goal_claim"``.
+    claimed : str
+        The claimed meaning, tidied, for example
+        ``"fun p => Real.log (1 + ↑(W.geneTPM (G.geneOf 38) p))"``.
+    as_written : str
+        The same, untidied.
+    """
+
+    goal: str
+    claimed: str
+    as_written: str
+
+
+@dataclass(frozen=True)
 class LeanOutcome:
     """What Lean said about a study's generated file and proof file.
 
@@ -82,6 +137,13 @@ class LeanOutcome:
     rows_covered : tuple of RowsCovered
         For each goal of the generated file, the rows its output covers, as
         Lean prints them. Empty when the generated file does not compile.
+    meanings : tuple of TableMeaning
+        What Lean derived for each table, in the order of the generated
+        file. When the generated file does not compile, the tables before
+        the first definition with an error.
+    claimed : tuple of ClaimedMeaning
+        What each goal claims. Empty when the generated file does not
+        compile.
     """
 
     ok: bool
@@ -89,3 +151,5 @@ class LeanOutcome:
     statements: tuple[ProvedStatement, ...]
     failed_definition: str | None
     rows_covered: tuple[RowsCovered, ...]
+    meanings: tuple[TableMeaning, ...] = ()
+    claimed: tuple[ClaimedMeaning, ...] = ()

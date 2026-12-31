@@ -607,6 +607,7 @@ directory on `127.0.0.1`, read-only (`GET` only). Spec:
 | --- | --- |
 | `/api/study` | JSON: `{"study_dir", "runs": [{"name", "verdict", "files": [...]}]}` |
 | `/api/runs/<run>/files/<key>` | the file's text as it is on disk; 404 when it is not there |
+| `/api/runs/<run>/operations` | JSON: the run's operations and claim, each with its places, checks and meaning (below); 404 for an unknown run |
 | anything else | the built page (`python/epiform/dashboard/static/`, not in git) |
 
 * A run is a folder under `runs/` with a finished record. `verdict` is read from the
@@ -618,3 +619,62 @@ directory on `127.0.0.1`, read-only (`GET` only). Spec:
 * The run folder is the source of truth. The server reads every file from
   `runs/<run>/` and nowhere else, so the script and the proof it shows are
   the copies kept when the run started and when it was last verified.
+
+### Two files beside the record, for view 1 (Proposed Dec 30; Claude's choices)
+
+Both are additions. Neither is read by `generate`, neither takes part in any
+node ID, and neither changes a generated file or a certificate (dashboard
+spec, D-P3).
+
+**`runs/<run>/positions.json`**, written by `run.finish()` with the copy of
+the script:
+
+```json
+{"script": "script.py",
+ "places": {"urn:epiform:op:4d63…": [{"line": 26, "column": 4, "end_line": 26, "end_column": 73}]}}
+```
+
+* One key per operation and claim, by node IRI. The value is a list, so an
+  operation reached from two places in a script has two entries.
+* Lines count from 1 and columns from 0, in characters, in the kept
+  `script.py`. A place is the stretch Python reports for the call, so each
+  call of a chain has its own. `group_by(...).agg(...)` is one operation:
+  its place runs from `group_by` to the end of `agg(...)`.
+* Only calls written in the script file itself are kept. A run started from
+  a notebook cell or a prompt has no script copy and no positions file.
+
+**`runs/<run>/meanings.json`**, written by `epiform verify` with the
+certificate:
+
+```json
+{"meanings_version": "0", "run": "urn:epiform:run:…",
+ "tidied_by": ["…"], "failed_definition": null, "failed_table": null,
+ "tables": [{"table": "urn:epiform:table:4d63…", "definition": "t_join",
+             "keys": "Sample × G.TxId 38", "values": "ℚ × G.GeneId 38",
+             "rows": "fun x => True",
+             "meaning": "fun k => (W.txTPM k, G.geneOf 38 k.2)",
+             "as_derived": {"keys": "…", "values": "…", "rows": "…", "meaning": "…"}}],
+ "claims": [{"claim": "urn:epiform:claim:…", "goal": "Goal_claim",
+             "claimed": "fun p => Real.log (1 + ↑(W.geneTPM (G.geneOf 38) p))",
+             "as_written": "…"}]}
+```
+
+* The four parts are the four arguments of the table's Lean type
+  (`Table K V dom den`), printed by Lean. Nothing is read from comments;
+  the table IRI comes from the same outline the generator uses.
+* **Tidying is done by Lean, with steps Lean checks, and is listed in
+  `tidied_by`:** projections of explicit pairs are reduced (true by
+  definition), then two theorems are used as rewrites and no others,
+  `true_and` and `Set.mem_setOf_eq`. `as_derived` holds the untidied text.
+  The certificate's `rows_covered` is unchanged and still untidied.
+* When Lean rejects a definition, `failed_definition` and `failed_table`
+  name it, `tables` holds the definitions before it (Lean is asked about
+  that part of the file alone), and `claims` is empty.
+
+**`/api/runs/<run>/operations`** puts side by side what the record, the
+positions file and the meanings file say about each operation, matched by
+IRI: `operations` (each with `id`, `op`, `params`, `table`, `inputs`,
+`places`, `checks`, `meaning`, `failed`), `claim` (`id`, `table`, `places`,
+`declared`, `claimed`, `as_written`), `has_positions`, `has_meanings`,
+`failed_definition`. A missing file leaves its part empty; nothing is
+worked out in its place.

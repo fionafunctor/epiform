@@ -42,6 +42,51 @@ partial def labelledUsed (env : Environment) (labels : NameSet) (study : Name �
 def sorted (names : List Name) : List String :=
   (names.map toString).toArray.qsort (· < ·) |>.toList
 
+/-- A formula made easier to read without changing what it says. Two steps, each
+checked by Lean: projections of explicit pairs are reduced (`(a, b).2` to `b`,
+true by definition), and then two theorems are used as rewrites and no others:
+`true_and` (`True ∧ p` is `p`) and `Set.mem_setOf_eq` (`a ∈ {x | p x}` is `p a`). -/
+def tidy (e : Expr) : MetaM Expr := do
+  let (reduced, _) ← Lean.Meta.dsimp e (← Simp.mkContext)
+  let only ← (← ({} : SimpTheorems).addConst ``true_and).addConst ``Set.mem_setOf_eq
+  let (result, _) ← Lean.Meta.simp reduced (← Simp.mkContext (simpTheorems := #[only])
+    (congrTheorems := (← getSimpCongrTheorems)))
+  return result.expr
+
+def shown (e : Expr) : MetaM String := do
+  return (← ppExpr e).pretty 100000
+
+/-- The four parts of a table's type, as (name, expression) pairs. -/
+def tableParts (type : Expr) : Option (List (String × Expr)) :=
+  if type.getAppFn.isConstOf `Epiform.Table && type.getAppNumArgs == 4 then
+    let a := type.getAppArgs
+    some [("keys", a[0]!), ("values", a[1]!), ("rows", a[2]!), ("meaning", a[3]!)]
+  else none
+
+/-- What Lean derived for each table of the generated file, and what each goal claims. -/
+def meanings (generated : Name) : MetaM Unit := do
+  let env ← getEnv
+  let some gidx := env.getModuleIdx? generated | throwError "no generated module"
+  for n in env.header.moduleData[gidx.toNat]!.constNames do
+    if n.isInternal then continue
+    let some info := env.find? n | continue
+    unless info matches .defnInfo _ do continue
+    let table ← forallTelescope info.type fun _ body => do
+      let some parts := tableParts (← whnfR body) | return none
+      let derived ← parts.mapM fun (k, e) => do return (k, Json.str (← shown e))
+      let tidied ← parts.mapM fun (k, e) => do return (k, Json.str (← shown (← tidy e)))
+      return some (Json.mkObj (tidied ++ [("as_derived", Json.mkObj derived)]))
+    if let some found := table then
+      IO.println s!"EPIFORM-MEANING {(found.mergeObj (Json.mkObj [("definition", toJson n)])).compress}"
+    let some value := info.value? | continue
+    let claimed ← lambdaTelescope value fun _ body => do
+      unless body.getAppFn.isConstOf `Epiform.Agrees do return none
+      let goal := body.getAppArgs.back!
+      return some (← shown (← tidy goal), ← shown goal)
+    if let some (tidied, derived) := claimed then
+      IO.println s!"EPIFORM-CLAIMED {(Json.mkObj [("goal", toJson n),
+        ("claimed", tidied), ("as_written", derived)]).compress}"
+
 def inspect (generated : Name) (proof? : Option Name) : TermElabM Unit := do
   let env ← getEnv
   let meaning ← labelled `meaning_theorem
@@ -96,3 +141,4 @@ def inspect (generated : Name) (proof? : Option Name) : TermElabM Unit := do
 end EpiformInspect
 
 run_cmd liftTermElabM (EpiformInspect.inspect `{GENERATED} {PROOF})
+run_cmd liftTermElabM (EpiformInspect.meanings `{GENERATED})
