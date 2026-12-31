@@ -211,8 +211,15 @@ def _failure(plan: Outline, failed: Definition | None, generated: str) -> dict[s
 def _proof_entry(
     statement: ProvedStatement, generated: str, proof: str | None
 ) -> dict[str, object]:
+    # Origins in a fixed order: the proof, its goal, the labelled theorems, the axioms.
+    known = {o.name: o for o in statement.origins}
+    wanted = [statement.name, *([] if statement.goal is None else [statement.goal]),
+              *statement.meaning_theorems, *statement.known_wrong_theorems,
+              *axioms_in_order(statement.axioms)]
     return {
         "proof": statement.name, "axioms": axioms_in_order(statement.axioms),
+        "origins": [{"name": o.name, "kind": o.kind, "module": o.module, "from": o.source}
+                    for o in (known[name] for name in wanted if name in known)],
         "generated_file_sha256": _sha256(generated),
         "proof_file_sha256": None if proof is None else _sha256(proof),
     }

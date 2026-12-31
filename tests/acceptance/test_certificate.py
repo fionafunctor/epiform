@@ -4,11 +4,17 @@ import json
 
 import pytest
 
-from epiform.verify import LeanOutcome, ProvedStatement, RowsCovered, build_certificate
+from epiform.verify import LeanOutcome, Origin, ProvedStatement, RowsCovered, build_certificate
 
 from .conftest import CASES, GOLDEN, golden_text
 
 STANDARD = ("Classical.choice", "Quot.sound", "propext")
+# Where Lean says the three standard axioms are declared (added with the certificate's `origins`).
+STANDARD_ORIGINS = (
+    Origin("propext", "axiom", "Init.Core", "lean"),
+    Origin("Classical.choice", "axiom", "Init.Prelude", "lean"),
+    Origin("Quot.sound", "axiom", "Init.Prelude", "lean"),
+)
 ROWS = (
     RowsCovered(
         goal="Study.tx2gene_demo.Goal_claim",
@@ -32,6 +38,15 @@ OUTCOMES = {
                 meaning_theorems=("Epiform.RnaMolecules.groupSum_txTPM_eq_geneTPM",),
                 known_wrong_theorems=(),
                 axioms=STANDARD,
+                origins=(
+                    Origin("Study.tx2gene_demo.goal_claim", "theorem",
+                           "Study_tx2gene_demo_Proof", "proof-file"),
+                    Origin("Study.tx2gene_demo.Goal_claim", "definition",
+                           "Study_tx2gene_demo", "generated-file"),
+                    Origin("Epiform.RnaMolecules.groupSum_txTPM_eq_geneTPM", "theorem",
+                           "Epiform.Domain.Rna.Tpm", "epiform-library"),
+                    *STANDARD_ORIGINS,
+                ),
             ),
         ),
         failed_definition=None,
@@ -52,6 +67,13 @@ OUTCOMES = {
                 meaning_theorems=(),
                 known_wrong_theorems=("Epiform.KnownWrong.log1p_mean_txTPM_eq_log1p_geneTPM_iff",),
                 axioms=STANDARD,
+                origins=(
+                    Origin("Study.tx2gene_demo.claim_characterized", "theorem",
+                           "Study_tx2gene_demo_Proof", "proof-file"),
+                    Origin("Epiform.KnownWrong.log1p_mean_txTPM_eq_log1p_geneTPM_iff", "theorem",
+                           "Epiform.Domain.Rna.Tpm", "epiform-library"),
+                    *STANDARD_ORIGINS,
+                ),
             ),
         ),
         failed_definition=None,

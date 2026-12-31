@@ -1,8 +1,9 @@
 // The raw text of the file chosen on the rail, exactly as it is on disk.
 
 import { useEffect, useRef, useState } from "react";
+import { Certificate } from "./Certificate";
 import { colour } from "./highlight";
-import { fileClosed, loadFile, textId, useAppDispatch, useAppSelector } from "./store";
+import { certificateShownReadable, fileClosed, loadFile, textId, useAppDispatch, useAppSelector } from "./store";
 import type { Run } from "./types";
 
 // `beside` is set for the second run of a comparison: its copy of the same file, with the run named.
@@ -11,6 +12,9 @@ export function FileDrawer({ run, beside = false, named = false }: { run: Run; b
   const key = useAppSelector((state) => state.page.openFile);
   const text = useAppSelector((state) => (key === null ? undefined : state.page.texts[textId(run.name, key)]));
   const marked = useAppSelector((state) => (key === "script" && !beside ? state.page.marked : null));
+  const readable = useAppSelector((state) => state.page.certificateReadable) && key === "certificate";
+  const described = useAppSelector((state) => state.page.operations[run.name]);
+  const comparing = useAppSelector((state) => state.page.other !== null);
   const [html, setHtml] = useState<string | null>(null);
   const shown = useRef<HTMLDivElement>(null);
 
@@ -70,6 +74,18 @@ export function FileDrawer({ run, beside = false, named = false }: { run: Run; b
             {file.note !== "" && <> · {file.note}</>}
           </p>
         </div>
+        {key === "certificate" && (
+          <div className="switch" role="group" aria-label="How the certificate is shown">
+            <div role="group">
+              <button type="button" aria-pressed={readable} onClick={() => dispatch(certificateShownReadable(true))}>
+                Readable
+              </button>
+              <button type="button" aria-pressed={!readable} onClick={() => dispatch(certificateShownReadable(false))}>
+                File as written
+              </button>
+            </div>
+          </div>
+        )}
         {!beside && (
           <button type="button" onClick={() => dispatch(fileClosed())}>
             Close
@@ -84,6 +100,10 @@ export function FileDrawer({ run, beside = false, named = false }: { run: Run; b
             ? "Lean printed nothing. That is the good case: every file it was given compiled, with no errors and no warnings."
             : "The file is empty."}
         </p>
+      ) : readable ? (
+        <div className="code">
+          <Certificate text={text} run={run.name} described={described} steps={!comparing} />
+        </div>
       ) : html !== null ? (
         <div className="code" ref={shown} dangerouslySetInnerHTML={{ __html: html }} />
       ) : (

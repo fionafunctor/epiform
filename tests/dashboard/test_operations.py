@@ -38,6 +38,14 @@ def test_a_record_alone_gives_operations_with_empty_parts(tmp_path: Path) -> Non
     join = described["operations"][2]
     tables = [o["table"] for o in described["operations"]]
     assert join["inputs"] == [tables[1], tables[0]]  # left, then right, as recorded
+    # A load names the file it read, as the certificate's `assumed` entries name it; other steps name none.
+    loads = [o for o in described["operations"] if str(o["op"]).startswith("load")]
+    assert all(str(o["file"]).startswith("urn:epiform:file:sha256:") for o in loads) and len(loads) == 2
+    assert join["file"] is None
+    # Each check carries its identifier, so a certificate line can be matched to the step that made it.
+    ids = [i for o in described["operations"] for i in o["check_ids"]]
+    assert ids and all(str(i).startswith("urn:epiform:check:") for i in ids) and len(set(ids)) == len(ids)
+    assert all(len(o["check_ids"]) == len(o["checks"]) for o in described["operations"])
     assert described["claim"]["table"] == tables[-1]
     assert described["claim"]["declared"]["kind"] == "Log1pGeneQuant"
     assert described["claim"]["claimed"] is None

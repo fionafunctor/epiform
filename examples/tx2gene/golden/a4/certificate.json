@@ -109,6 +109,38 @@
           "Classical.choice",
           "Quot.sound"
         ],
+        "origins": [
+          {
+            "name": "Study.tx2gene_demo.claim_characterized",
+            "kind": "theorem",
+            "module": "Study_tx2gene_demo_Proof",
+            "from": "proof-file"
+          },
+          {
+            "name": "Epiform.KnownWrong.sum_log1p_txTPM_eq_log1p_geneTPM_iff",
+            "kind": "theorem",
+            "module": "Epiform.Domain.Rna.Tpm",
+            "from": "epiform-library"
+          },
+          {
+            "name": "propext",
+            "kind": "axiom",
+            "module": "Init.Core",
+            "from": "lean"
+          },
+          {
+            "name": "Classical.choice",
+            "kind": "axiom",
+            "module": "Init.Prelude",
+            "from": "lean"
+          },
+          {
+            "name": "Quot.sound",
+            "kind": "axiom",
+            "module": "Init.Prelude",
+            "from": "lean"
+          }
+        ],
         "generated_file_sha256": "71174a79dc94c471c31cf4c5779ae16bdde7013582a216ba7afbc5ce2d9d0539",
         "proof_file_sha256": "07c80d84df37fd6509536fe51aef7d3c3b50cb7d614ac7f5e81a40e899f138fc"
       }
