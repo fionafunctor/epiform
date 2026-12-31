@@ -609,6 +609,7 @@ directory on `127.0.0.1`, read-only (`GET` only). Spec:
 | `/api/study` | JSON: `{"study_dir", "runs": [{"name", "verdict", "files": [...]}]}` |
 | `/api/runs/<run>/files/<key>` | the file's text as it is on disk; 404 when it is not there |
 | `/api/runs/<run>/operations` | JSON: the run's operations and claim, each with its places, checks and meaning (below); 404 for an unknown run |
+| `/api/runs/<run>/graph` | JSON: the run's record, and the core release it names, as nodes and links (below); 404 for an unknown run |
 | anything else | the built page (`python/epiform/dashboard/static/`, not in git) |
 
 * A run is a folder under `runs/` with a finished record. `verdict` is read from the
@@ -692,6 +693,20 @@ certificate:
 * When Lean rejects a definition, `failed_definition` and `failed_table`
   name it, `tables` holds the definitions before it (Lean is asked about
   that part of the file alone), and `claims` is empty.
+
+**`/api/runs/<run>/graph`** reads two files as graphs and works nothing out about the run:
+
+```json
+{"run": "a1-good",
+ "record": {"nodes": [{"id": "urn:epiform:op:…", "kind": "Operation", "label": "join",
+                       "details": [["op", "join"], ["params", "{…}"]]}],
+            "links": [{"source": "urn:epiform:table:…", "target": "urn:epiform:op:…", "label": "generatedBy"}],
+            "to_core": [{"source": "urn:epiform:file:sha256:…",
+                         "target": "urn:epiform:core:v1:dataset:gencode-38-annotation-gtf", "label": "identifiedAs"}]},
+ "core": {"release": "urn:epiform:core:v1", "nodes": [], "links": []}}
+```
+
+An entry of a file is a node. A statement whose value is another entry's identifier is a link, named as the file names it; every other statement is a line of `details`. `label` is a short name for the picture only. `to_core` holds the record's statements that name a core entry; one found inside a nested value is named by its path (`params.set`). `core` is the release the record's run entry names, read from the library (the one file read from outside the run folder), or `null` when the library ships no such release. A core entry with no type statement has `kind` `"no type stated"`.
 
 **`/api/runs/<run>/operations`** puts side by side what the record, the
 positions file, the meanings file and the certificate say about each operation, matched by

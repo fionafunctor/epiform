@@ -247,3 +247,25 @@ select.compare-with { width: 100%; font: inherit; padding: 4px 8px; border: 1px 
 .origin-mathlib { background: var(--origin-mathlib); }
 .operations .react-flow__attribution { background: transparent; }
 .operations .react-flow__attribution a { color: var(--quiet); }
+
+/* The graph page. */
+.graph-page { flex-direction: row; gap: 12px; }
+.graph-holder { position: relative; flex: 1; min-width: 0; min-height: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.graph { position: absolute; inset: 0; }
+.graph-holder .fit { position: absolute; right: 10px; bottom: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--wash); color: var(--ink); padding: 3px 10px; font-size: 12px; }
+.graph-side { flex: none; width: 300px; }
+.graph-side .quiet { margin: 0 0 12px; }
+.legend { margin-bottom: 14px; }
+.legend ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; }
+.legend .count { color: var(--quiet); margin-left: 4px; }
+.entry h3 { border: 0; padding: 0; margin: 0 0 4px; font-size: 16px; }
+.entry-kind { margin: 0 0 2px; font-size: 12px; color: var(--quiet); }
+.entry-id { margin: 0 0 12px; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; color: var(--quiet); overflow-wrap: anywhere; }
+.entry h4 { margin-top: 12px; }
+.entry dl { margin: 0; font-size: 12px; }
+.entry dt { color: var(--quiet); }
+.entry dd { margin: 0 0 6px; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.entry-links { list-style: none; margin: 0; padding: 0; font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
+.entry-links .jump, .jump.back { margin-left: 0; font-size: 12px; }
+.jump.back { display: block; margin-bottom: 10px; }

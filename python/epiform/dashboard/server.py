@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from epiform.dashboard.files import read_stage_file, run_names, stage_files, verdict
+from epiform.dashboard.graph import run_graph
 from epiform.dashboard.operations import run_operations
 
 NOT_BUILT = """<!doctype html><meta charset="utf-8"><title>Epiform dashboard</title>
@@ -86,6 +87,13 @@ def _handler(study_dir: Path, assets: Path) -> type[BaseHTTPRequestHandler]:
                     self._send(HTTPStatus.NOT_FOUND, text_kind, b"no such run")
                 else:
                     body = json.dumps(described, ensure_ascii=False).encode("utf-8")
+                    self._send(HTTPStatus.OK, "application/json; charset=utf-8", body)
+            elif len(parts) == 4 and parts[:2] == ["api", "runs"] and parts[3] == "graph":
+                drawn = run_graph(study_dir, parts[2])
+                if drawn is None:
+                    self._send(HTTPStatus.NOT_FOUND, text_kind, b"no such run")
+                else:
+                    body = json.dumps(drawn, ensure_ascii=False).encode("utf-8")
                     self._send(HTTPStatus.OK, "application/json; charset=utf-8", body)
             elif parts[:1] == ["api"]:
                 self._send(HTTPStatus.NOT_FOUND, text_kind, b"no such address")
