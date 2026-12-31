@@ -13,7 +13,7 @@ const WIDTH = 170;
 const HEIGHT = 58;
 
 // How each recorded operation is written in a script.
-const WRITTEN: Record<string, string> = {
+export const WRITTEN: Record<string, string> = {
   load_gtf: "load_gtf",
   load_parquet: "load_parquet",
   join: "join",

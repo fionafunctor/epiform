@@ -33,23 +33,26 @@ function Lean({ text }: { text: string }) {
   );
 }
 
-function Fragment({ script, place }: { script: string; place: Place }) {
+function Fragment({ script, place, jump }: { script: string; place: Place; jump: boolean }) {
   const dispatch = useAppDispatch();
   const html = useHtml(() => colourFragment(script, place), [script, place]);
   return (
     <div className="fragment">
       <span className="lines">
         {place.line === place.end_line ? `line ${place.line}` : `lines ${place.line} to ${place.end_line}`}
-        <button type="button" className="jump" onClick={() => dispatch(scriptShown(place))}>
-          Show in the whole script
-        </button>
+        {jump && (
+          <button type="button" className="jump" onClick={() => dispatch(scriptShown(place))}>
+            Show in the whole script
+          </button>
+        )}
       </span>
       {html !== null && <div className="fragment-code" dangerouslySetInnerHTML={{ __html: html }} />}
     </div>
   );
 }
 
-function Python({ run, places, described }: { run: string; places: Place[]; described: RunOperations }) {
+// `jump` is off where the whole script cannot be opened beside the fragment (the second run of a comparison).
+export function Python({ run, places, described, jump = true }: { run: string; places: Place[]; described: RunOperations; jump?: boolean }) {
   const dispatch = useAppDispatch();
   const script = useAppSelector((state) => state.page.texts[textId(run, "script")]);
   const wanted = places.length > 0;
@@ -70,7 +73,7 @@ function Python({ run, places, described }: { run: string; places: Place[]; desc
   return (
     <>
       {places.map((place) => (
-        <Fragment key={`${place.line}:${place.column}`} script={script} place={place} />
+        <Fragment key={`${place.line}:${place.column}`} script={script} place={place} jump={jump} />
       ))}
     </>
   );
@@ -125,7 +128,7 @@ function MeaningBox({ meaning }: { meaning: Meaning }) {
 }
 
 // The switch between words and Lean, with the disclaimer that goes with the words.
-function Switch() {
+export function Switch() {
   const dispatch = useAppDispatch();
   const inWords = useAppSelector((state) => state.page.inWords);
   return (
@@ -160,12 +163,12 @@ function why(operation: Operation | undefined, described: RunOperations): string
   return "Lean reported no meaning for this table.";
 }
 
-function Derived({ operation, described }: { operation: Operation | undefined; described: RunOperations }) {
+export function Derived({ operation, described }: { operation: Operation | undefined; described: RunOperations }) {
   if (operation?.meaning != null) return <MeaningBox meaning={operation.meaning} />;
   return <p className={operation?.failed ? "quiet failed-text" : "quiet"}>{why(operation, described)}</p>;
 }
 
-function Column({ title, children }: { title: string; children: ReactNode }) {
+export function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="column">
       <h3>{title}</h3>
