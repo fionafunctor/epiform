@@ -29,10 +29,12 @@ namespace RnaMolecules
 variable {Sample Tx Gene : Type} (W : RnaMolecules Sample Tx)
 
 /-- What a transcript-level TPM value at key `(s, t)` stands for. -/
+@[words "TPM of transcript {t} in sample {s}" "_ (s, t)"]
 def txTPM : Sample × Tx → ℚ := W.abundance
 
 /-- What a gene-level TPM value at key `(s, γ)` stands for, given the
 transcript-to-gene map `g`. -/
+@[words "TPM of gene {g} in sample {s}, taking each transcript's gene to be {map}" "_ map (s, g)"]
 def geneTPM (g : Tx → Gene) : Sample × Gene → ℚ := W.groupedAbundance g
 
 variable [Fintype Tx]

@@ -70,7 +70,7 @@ class TableMeaning:
     Each of the four parts is given twice: tidied for reading, and exactly
     as Lean derived it. Tidying is done by Lean and uses only steps Lean
     checks: reducing projections of explicit pairs, and rewriting with the
-    theorems ``true_and`` and ``Set.mem_setOf_eq``.
+    theorems ``true_and`` and ``Set.mem_ofPred_eq``.
 
     Attributes
     ----------
@@ -88,6 +88,12 @@ class TableMeaning:
     as_derived : tuple of (str, str)
         The same four parts, untidied, as ``("keys", ...)``, ``("meaning",
         ...)``, ``("rows", ...)``, ``("values", ...)``.
+    structure : str
+        The four tidied parts again, as JSON text: under each of ``keys``,
+        ``values``, ``rows`` and ``meaning`` a tree of nodes, each with
+        ``kind`` (for example ``"sum"``, ``"named"``, ``"fun"``) and
+        ``lean`` (the node as Lean prints it). A shape Lean has no case
+        for is a node of kind ``"lean"``.
     """
 
     definition: str
@@ -96,6 +102,7 @@ class TableMeaning:
     rows: str
     meaning: str
     as_derived: tuple[tuple[str, str], ...]
+    structure: str = "{}"
 
 
 @dataclass(frozen=True)
@@ -111,11 +118,35 @@ class ClaimedMeaning:
         ``"fun p => Real.log (1 + ↑(W.geneTPM (G.geneOf 38) p))"``.
     as_written : str
         The same, untidied.
+    structure : str
+        The tidied claimed meaning as a tree of nodes, as JSON text; see
+        `TableMeaning`.
     """
 
     goal: str
     claimed: str
     as_written: str
+    structure: str = "{}"
+
+
+@dataclass(frozen=True)
+class ConditionShape:
+    """The condition a characterization theorem states, with its structure.
+
+    Attributes
+    ----------
+    theorem : str
+        The theorem of the proof file, for example
+        ``"Study.tx2gene_demo.claim_characterized"``.
+    lean : str
+        The condition as Lean prints it, the same text the certificate holds.
+    structure : str
+        The condition as a tree of nodes, as JSON text; see `TableMeaning`.
+    """
+
+    theorem: str
+    lean: str
+    structure: str
 
 
 @dataclass(frozen=True)
@@ -144,6 +175,8 @@ class LeanOutcome:
     claimed : tuple of ClaimedMeaning
         What each goal claims. Empty when the generated file does not
         compile.
+    conditions : tuple of ConditionShape
+        The condition of each characterization theorem in the proof file.
     """
 
     ok: bool
@@ -153,3 +186,4 @@ class LeanOutcome:
     rows_covered: tuple[RowsCovered, ...]
     meanings: tuple[TableMeaning, ...] = ()
     claimed: tuple[ClaimedMeaning, ...] = ()
+    conditions: tuple[ConditionShape, ...] = ()

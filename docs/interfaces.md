@@ -656,7 +656,9 @@ certificate:
              "as_derived": {"keys": "…", "values": "…", "rows": "…", "meaning": "…"}}],
  "claims": [{"claim": "urn:epiform:claim:…", "goal": "Goal_claim",
              "claimed": "fun p => Real.log (1 + ↑(W.geneTPM (G.geneOf 38) p))",
-             "as_written": "…"}]}
+             "as_written": "…", "structure": {"kind": "fun", "…": "…"}}],
+ "conditions": [{"theorem": "Epiform.Study.…", "lean": "fun p => …",
+                 "structure": {"kind": "fun", "…": "…"}}]}
 ```
 
 * The four parts are the four arguments of the table's Lean type
@@ -665,8 +667,27 @@ certificate:
 * **Tidying is done by Lean, with steps Lean checks, and is listed in
   `tidied_by`:** projections of explicit pairs are reduced (true by
   definition), then two theorems are used as rewrites and no others,
-  `true_and` and `Set.mem_setOf_eq`. `as_derived` holds the untidied text.
+  `true_and` and `Set.mem_ofPred_eq`. `as_derived` holds the untidied text.
   The certificate's `rows_covered` is unchanged and still untidied.
+* **Structure, for the words.** Each table also has `structure`, with
+  one tree for each of `keys`, `values`, `rows` and `meaning`; each claim
+  has one tree; and `conditions` holds, for each proved statement with a
+  condition, the theorem's name, the condition as the certificate prints it
+  and its tree. A tree is Lean's own reading of the tidied formula, written
+  by the inspection program from the term, not parsed from text. Every node
+  has `kind` and `lean` (that part's Lean text). The kinds are `fun`, `sum`,
+  `count` and `exists` (each with `var`, `id`, `type` and a body; `id` tells
+  two variables with one name apart), `var`, `part` (a half of a pair),
+  `pair`, `pair_type`, `divide`, `add`, `equal`, `not_equal`, `at_most`,
+  `or`, `and`, `log`, `number`, `true`, `same_number` (a conversion between
+  number types, which the words leave out), `named` and `lean`. A `named`
+  node is a definition carrying `@[words "phrase" "pattern"]`
+  (`Core/Tags.lean`): it holds the definition's `name`, its `phrase` with
+  slots in braces, the `slots` pattern (one entry per explicit argument: a
+  slot name, `_`, or `(a, b)` for a pair) and the explicit `args`. Anything
+  with no case is a `lean` node, and the page shows its Lean text as it is.
+  The page draws words from these trees by fixed rules and writes no
+  sentence of its own about a formula (D-P4).
 * When Lean rejects a definition, `failed_definition` and `failed_table`
   name it, `tables` holds the definitions before it (Lean is asked about
   that part of the file alone), and `claims` is empty.
@@ -675,7 +696,8 @@ certificate:
 positions file, the meanings file and the certificate say about each operation, matched by
 IRI: `operations` (each with `id`, `op`, `params`, `table`, `inputs`,
 `places`, `checks`, `meaning`, `failed`), `claim` (`id`, `table`, `places`,
-`declared`, `claimed`, `as_written`, and `condition`: a contingent run's
-condition as the certificate holds it), `has_positions`, `has_meanings`,
+`declared`, `claimed`, `as_written`, `structure`, `condition`: a contingent
+run's condition as the certificate holds it, and `condition_structure`: the
+tree the meanings file holds for the theorem the certificate names), `has_positions`, `has_meanings`,
 `failed_definition`. A missing file leaves its part empty; nothing is
 worked out in its place.

@@ -45,16 +45,82 @@ def sorted (names : List Name) : List String :=
 /-- A formula made easier to read without changing what it says. Two steps, each
 checked by Lean: projections of explicit pairs are reduced (`(a, b).2` to `b`,
 true by definition), and then two theorems are used as rewrites and no others:
-`true_and` (`True ∧ p` is `p`) and `Set.mem_setOf_eq` (`a ∈ {x | p x}` is `p a`). -/
+`true_and` (`True ∧ p` is `p`) and `Set.mem_ofPred_eq` (`a ∈ {x | p x}` is `p a`). -/
 def tidy (e : Expr) : MetaM Expr := do
   let (reduced, _) ← Lean.Meta.dsimp e (← Simp.mkContext)
-  let only ← (← ({} : SimpTheorems).addConst ``true_and).addConst ``Set.mem_setOf_eq
+  let only ← (← ({} : SimpTheorems).addConst ``true_and).addConst ``Set.mem_ofPred_eq
   let (result, _) ← Lean.Meta.simp reduced (← Simp.mkContext (simpTheorems := #[only])
     (congrTheorems := (← getSimpCongrTheorems)))
   return result.expr
 
 def shown (e : Expr) : MetaM String := do
   return (← ppExpr e).pretty 100000
+
+/-- The structure of a formula, for a reader that draws it: a tree of JSON
+nodes. Every node carries `kind` and `lean` (the node as Lean prints it). A
+shape with no case below becomes a node of kind `"lean"`, so a reader never
+has to guess: it shows Lean's text for that part. Nothing is rewritten here;
+the tree has the shape of the expression it is given. -/
+partial def tree (e : Expr) : MetaM Json := do
+  let e := e.consumeMData
+  let text ← shown e
+  let node (kind : String) (fields : List (String × Json)) : Json :=
+    Json.mkObj (("kind", Json.str kind) :: ("lean", Json.str text) :: fields)
+  -- A bound variable is told apart by `id`, never by `var`: two binders may share a name.
+  let binder (f : Expr) (k : List (String × Json) → Expr → MetaM Json) : MetaM Json :=
+    lambdaBoundedTelescope f 1 fun xs body => do
+      let some x := xs[0]? | return node "lean" []
+      k [("var", toString (← x.fvarId!.getUserName)), ("id", toString x.fvarId!.name),
+         ("type", ← tree (← inferType x))] body
+  if e.isLambda then
+    return ← binder e fun bound body => do
+      return node "fun" (bound ++ [("body", ← tree body)])
+  if e.isFVar then
+    return node "var" [("name", toString (← e.fvarId!.getUserName)), ("id", toString e.fvarId!.name)]
+  if let .proj ``Prod i of := e then return node "part" [("index", toJson (i + 1)), ("of", ← tree of)]
+  let args := e.getAppArgs
+  let two (kind : String) : MetaM Json := do
+    return node kind [("left", ← tree args[args.size - 2]!), ("right", ← tree args[args.size - 1]!)]
+  let some c := e.getAppFn.constName? | return node "lean" []
+  if e.isAppOfArity ``finsum 4 && args[3]!.isLambda then
+    return ← binder args[3]! fun bound body => do
+      let body := body.consumeMData
+      -- `∑ᶠ (x) (_ : p x), f x` is a sum inside a sum over the proofs of `p x`.
+      if body.isAppOfArity ``finsum 4 && (← isProp body.getAppArgs[1]!) && body.getAppArgs[3]!.isLambda then
+        let inner ← lambdaBoundedTelescope body.getAppArgs[3]! 1 fun _ b => tree b
+        return node "sum" (bound ++ [("where", ← tree body.getAppArgs[1]!), ("of", inner)])
+      return node "sum" (bound ++ [("where", Json.null), ("of", ← tree body)])
+  if e.isAppOfArity ``Set.ncard 2 && args[1]!.isAppOfArity ``Set.ofPred 2 && args[1]!.getAppArgs[1]!.isLambda then
+    return ← binder args[1]!.getAppArgs[1]! fun bound body => do
+      return node "count" (bound ++ [("where", ← tree body)])
+  if e.isAppOfArity ``Exists 2 && args[1]!.isLambda then
+    return ← binder args[1]! fun bound body => do
+      return node "exists" (bound ++ [("where", ← tree body)])
+  if e.isAppOfArity ``HDiv.hDiv 6 then return ← two "divide"
+  if e.isAppOfArity ``HAdd.hAdd 6 then return ← two "add"
+  if e.isAppOfArity ``Eq 3 then return ← two "equal"
+  if e.isAppOfArity ``Ne 3 then return ← two "not_equal"
+  if e.isAppOfArity ``LE.le 4 then return ← two "at_most"
+  if e.isAppOfArity ``Or 2 then return ← two "or"
+  if e.isAppOfArity ``And 2 then return ← two "and"
+  if e.isAppOfArity ``Prod.mk 4 then return ← two "pair"
+  if e.isAppOfArity ``Prod 2 then return ← two "pair_type"
+  if e.isAppOfArity ``Prod.fst 3 then return node "part" [("index", 1), ("of", ← tree args[2]!)]
+  if e.isAppOfArity ``Prod.snd 3 then return node "part" [("index", 2), ("of", ← tree args[2]!)]
+  if e.isAppOfArity ``Real.log 1 then return node "log" [("of", ← tree args[0]!)]
+  if e.isAppOfArity ``OfNat.ofNat 3 then return node "number" [("value", toString (← ppExpr args[1]!))]
+  if e.isConstOf ``True then return node "true" []
+  -- A number carried into another number type (`↑x`): the same number.
+  if (c == ``Rat.cast || c == ``Nat.cast || c == ``Int.cast) && args.size == 3 then
+    return node "same_number" [("of", ← tree args[2]!)]
+  if let some (phrase, slots) := wordsExt.getParam? (← getEnv) c then
+    let info ← getFunInfoNArgs e.getAppFn args.size
+    let mut explicit : Array Json := #[]
+    for i in [0:args.size] do
+      if (info.paramInfo[i]?.map (·.isExplicit)).getD true then
+        explicit := explicit.push (← tree args[i]!)
+    return node "named" [("name", toJson c), ("phrase", phrase), ("slots", slots), ("args", Json.arr explicit)]
+  return node "lean" []
 
 /-- The four parts of a table's type, as (name, expression) pairs. -/
 def tableParts (type : Expr) : Option (List (String × Expr)) :=
@@ -74,18 +140,22 @@ def meanings (generated : Name) : MetaM Unit := do
     let table ← forallTelescope info.type fun _ body => do
       let some parts := tableParts (← whnfR body) | return none
       let derived ← parts.mapM fun (k, e) => do return (k, Json.str (← shown e))
-      let tidied ← parts.mapM fun (k, e) => do return (k, Json.str (← shown (← tidy e)))
-      return some (Json.mkObj (tidied ++ [("as_derived", Json.mkObj derived)]))
+      let tidied ← parts.mapM fun (k, e) => do return (k, ← tidy e)
+      let texts ← tidied.mapM fun (k, e) => do return (k, Json.str (← shown e))
+      let trees ← tidied.mapM fun (k, e) => do return (k, ← tree e)
+      return some (Json.mkObj (texts ++ [("as_derived", Json.mkObj derived),
+        ("structure", Json.mkObj trees)]))
     if let some found := table then
       IO.println s!"EPIFORM-MEANING {(found.mergeObj (Json.mkObj [("definition", toJson n)])).compress}"
     let some value := info.value? | continue
     let claimed ← lambdaTelescope value fun _ body => do
       unless body.getAppFn.isConstOf `Epiform.Agrees do return none
       let goal := body.getAppArgs.back!
-      return some (← shown (← tidy goal), ← shown goal)
-    if let some (tidied, derived) := claimed then
+      let tidied ← tidy goal
+      return some (← shown tidied, ← shown goal, ← tree tidied)
+    if let some (tidied, derived, shape) := claimed then
       IO.println s!"EPIFORM-CLAIMED {(Json.mkObj [("goal", toJson n),
-        ("claimed", tidied), ("as_written", derived)]).compress}"
+        ("claimed", tidied), ("as_written", derived), ("structure", shape)]).compress}"
 
 def inspect (generated : Name) (proof? : Option Name) : TermElabM Unit := do
   let env ← getEnv
@@ -105,6 +175,9 @@ def inspect (generated : Name) (proof? : Option Name) : TermElabM Unit := do
     let (shape, goal, cond) ← forallTelescope info.type fun _ body => do
       let fn := body.getAppFn
       if fn.isConstOf `Epiform.Characterizes then
+        IO.println s!"EPIFORM-CONDITION {(Json.mkObj [("theorem", toJson n),
+          ("lean", toString (← ppExpr body.getAppArgs.back!)),
+          ("structure", ← tree body.getAppArgs.back!)]).compress}"
         return ("characterizes", none, some (toString (← ppExpr body.getAppArgs.back!)))
       else if fn.isConstOf `Epiform.Falsifies then return ("falsifies", none, none)
       else match fn.constName? with

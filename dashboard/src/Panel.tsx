@@ -5,7 +5,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { colourFragment, colourLean } from "./highlight";
-import { loadFile, scriptShown, textId, useAppDispatch, useAppSelector } from "./store";
+import { loadFile, scriptShown, textId, useAppDispatch, useAppSelector, wordsChosen } from "./store";
+import { FormulaWords, TypeWords, type Tree } from "./Words";
 import type { Check, Meaning, Operation, Place, RunOperations } from "./types";
 
 function useHtml(make: () => Promise<string> | null, deps: unknown[]): string | null {
@@ -92,26 +93,57 @@ function Checks({ checks }: { checks: Check[] }) {
   );
 }
 
+// A formula in words when words are chosen and Lean gave its structure; else as Lean printed it.
+function Formula({ text, tree, role }: { text: string; tree?: Tree | null; role: "type" | "value" | "rows" | "condition" }) {
+  const inWords = useAppSelector((state) => state.page.inWords);
+  if (!inWords || tree == null) return <Lean text={text} />;
+  return role === "type" ? <TypeWords tree={tree} /> : <FormulaWords tree={tree} role={role} />;
+}
+
 function MeaningBox({ meaning }: { meaning: Meaning }) {
+  const structure = meaning.structure;
   return (
     <dl className="meaning">
       <dt>A row is found by</dt>
       <dd>
-        <Lean text={meaning.keys} />
+        <Formula text={meaning.keys} tree={structure?.keys} role="type" />
       </dd>
       <dt>and holds</dt>
       <dd>
-        <Lean text={meaning.values} />
+        <Formula text={meaning.values} tree={structure?.values} role="type" />
       </dd>
       <dt>What the value is</dt>
       <dd>
-        <Lean text={meaning.meaning} />
+        <Formula text={meaning.meaning} tree={structure?.meaning} role="value" />
       </dd>
       <dt>Which rows exist</dt>
       <dd>
-        <Lean text={meaning.rows} />
+        <Formula text={meaning.rows} tree={structure?.rows} role="rows" />
       </dd>
     </dl>
+  );
+}
+
+// The switch between words and Lean, with the disclaimer that goes with the words.
+function Switch() {
+  const dispatch = useAppDispatch();
+  const inWords = useAppSelector((state) => state.page.inWords);
+  return (
+    <div className="switch">
+      <div role="group" aria-label="How meanings are shown">
+        <button type="button" aria-pressed={inWords} onClick={() => dispatch(wordsChosen(true))}>
+          In words
+        </button>
+        <button type="button" aria-pressed={!inWords} onClick={() => dispatch(wordsChosen(false))}>
+          In Lean
+        </button>
+      </div>
+      {inWords && (
+        <span className="disclaimer">
+          Plain English translations are for illustrative purposes only. Lean code is the actual source of truth.
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -150,6 +182,8 @@ export function Panel({ run, described }: { run: string; described: RunOperation
   if (claim !== null && claim.id === id) {
     const made = makerOf(claim.table);
     return (
+      <>
+      <Switch />
       <div className={claim.condition !== null ? "panel with-strip" : "panel"} aria-label="The claim">
         <Column title="The claim, in the script">
           <Python run={run} places={claim.places} described={described} />
@@ -165,7 +199,7 @@ export function Panel({ run, described }: { run: string; described: RunOperation
                 {claim.declared.release !== null && <>, release {claim.declared.release}</>}. What the value is
               </dt>
               <dd>
-                <Lean text={claim.claimed} />
+                <Formula text={claim.claimed} tree={claim.structure} role="value" />
               </dd>
             </dl>
           ) : (
@@ -185,10 +219,11 @@ export function Panel({ run, described }: { run: string; described: RunOperation
               the script claims exactly at the rows where the condition below holds. Whether it holds depends on the
               data, which Lean never sees, so nothing has checked it.
             </p>
-            <Lean text={claim.condition} />
+            <Formula text={claim.condition} tree={claim.condition_structure} role="condition" />
           </section>
         )}
       </div>
+      </>
     );
   }
 
@@ -196,6 +231,8 @@ export function Panel({ run, described }: { run: string; described: RunOperation
   if (operation === undefined) return null;
   const inputs = operation.inputs.map(makerOf);
   return (
+    <>
+    <Switch />
     <div className="panel" aria-label="The selected operation">
       <Column title="In the script">
         <Python run={run} places={operation.places} described={described} />
@@ -217,5 +254,6 @@ export function Panel({ run, described }: { run: string; described: RunOperation
         <Derived operation={operation} described={described} />
       </Column>
     </div>
+    </>
   );
 }

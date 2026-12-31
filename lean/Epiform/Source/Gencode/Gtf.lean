@@ -1,4 +1,5 @@
 import Epiform.Core.Table
+import Epiform.Core.Tags
 
 /-!
 # GENCODE annotation files
@@ -52,11 +53,15 @@ structure Gencode where
 
 attribute [instance] Gencode.finTx
 
+attribute [words "transcript of GENCODE release {r}" "_ r"] Gencode.TxId
+attribute [words "gene of GENCODE release {r}" "_ r"] Gencode.GeneId
+
 namespace Gencode
 
 variable (G : Gencode)
 
 /-- The transcript-to-gene map of release `r`, *defined from* the annotation. -/
+@[words "gene of transcript {t} in GENCODE release {r}" "_ r t"]
 def geneOf (r : Release) : G.TxId r → G.GeneId r :=
   fun t => G.annot r (.transcript t)
 

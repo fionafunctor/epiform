@@ -43,9 +43,11 @@ interface PageState {
   operations: Record<string, RunOperations>;
   // The operation or claim shown in the panel, per run, by its identifier.
   selected: Record<string, string>;
+  // Meanings in words (true) or as Lean printed them (false).
+  inWords: boolean;
 }
 
-const initialState: PageState = { study: null, problem: null, run: null, openFile: null, marked: null, texts: {}, operations: {}, selected: {} };
+const initialState: PageState = { study: null, problem: null, run: null, openFile: null, marked: null, texts: {}, operations: {}, selected: {}, inWords: true };
 
 const page = createSlice({
   name: "page",
@@ -63,6 +65,9 @@ const page = createSlice({
     fileClosed(state) {
       state.openFile = null;
       state.marked = null;
+    },
+    wordsChosen(state, action: PayloadAction<boolean>) {
+      state.inWords = action.payload;
     },
     scriptShown(state, action: PayloadAction<Place>) {
       state.openFile = "script";
@@ -103,7 +108,7 @@ const page = createSlice({
   },
 });
 
-export const { runChosen, fileOpened, fileClosed, scriptShown, selected } = page.actions;
+export const { runChosen, fileOpened, fileClosed, scriptShown, selected, wordsChosen } = page.actions;
 
 export const store = configureStore({ reducer: { page: page.reducer } });
 

@@ -19,6 +19,7 @@ from pathlib import Path
 
 from epiform.verify.outcome import (
     ClaimedMeaning,
+    ConditionShape,
     LeanOutcome,
     ProvedStatement,
     RowsCovered,
@@ -161,20 +162,23 @@ def before_definition(generated: str, name: str) -> str | None:
     return "\n".join([*lines[:start], *lines[closing:]]) + "\n"
 
 
-def read_meanings(output: str) -> tuple[tuple[TableMeaning, ...], tuple[ClaimedMeaning, ...]]:
+def read_meanings(output: str) -> tuple[
+    tuple[TableMeaning, ...], tuple[ClaimedMeaning, ...], tuple[ConditionShape, ...]
+]:
     """Read the meanings the inspection program printed.
 
     Parameters
     ----------
     output : str
         Lean's output for the inspection file: lines that start with
-        ``EPIFORM-MEANING`` or ``EPIFORM-CLAIMED``, each followed by JSON.
+        ``EPIFORM-MEANING``, ``EPIFORM-CLAIMED`` or ``EPIFORM-CONDITION``,
+        each followed by JSON.
 
     Returns
     -------
     tuple
-        The tables' meanings and the goals' claimed meanings, in the order
-        printed.
+        The tables' meanings, the goals' claimed meanings and the
+        conditions of characterization theorems, in the order printed.
     """
     def lines(marker: str) -> list[dict[str, object]]:
         return [json.loads(line[len(marker):]) for line in output.splitlines()
@@ -184,13 +188,19 @@ def read_meanings(output: str) -> tuple[tuple[TableMeaning, ...], tuple[ClaimedM
         assert isinstance(found, dict)
         return tuple(sorted((str(k), str(v)) for k, v in found.items()))
 
+    def packed(found: object) -> str:
+        return json.dumps(found, ensure_ascii=False, sort_keys=True)
+
     tables = tuple(
         TableMeaning(str(m["definition"]), str(m["keys"]), str(m["values"]), str(m["rows"]),
-                     str(m["meaning"]), derived(m["as_derived"]))
+                     str(m["meaning"]), derived(m["as_derived"]), packed(m["structure"]))
         for m in lines("EPIFORM-MEANING "))
-    claimed = tuple(ClaimedMeaning(str(c["goal"]), str(c["claimed"]), str(c["as_written"]))
+    claimed = tuple(ClaimedMeaning(str(c["goal"]), str(c["claimed"]), str(c["as_written"]),
+                                   packed(c["structure"]))
                     for c in lines("EPIFORM-CLAIMED "))
-    return tables, claimed
+    conditions = tuple(ConditionShape(str(c["theorem"]), str(c["lean"]), packed(c["structure"]))
+                       for c in lines("EPIFORM-CONDITION "))
+    return tables, claimed, conditions
 
 
 def import_failed(text: str, output: str, file_name: str) -> bool:
@@ -339,7 +349,7 @@ def check_lean(generated: str, proof: str | None, lean_dir: Path) -> LeanOutcome
                 if part_ok:
                     asked, report = inspect("EpiformPart", "EpiformPart", None)
                     if asked:
-                        meanings, _ = read_meanings(report)
+                        meanings, _, _ = read_meanings(report)
             return LeanOutcome(False, output, (), failed, (), meanings)
         proof_module = f"{module}_Proof"
         if proof is not None:
@@ -354,5 +364,5 @@ def check_lean(generated: str, proof: str | None, lean_dir: Path) -> LeanOutcome
 
     statements, rows, declared = read_inspection(report)
     cheating = bool(declared) or any(FORBIDDEN_AXIOM in s.axioms for s in statements)
-    meanings, claimed = read_meanings(report)
-    return LeanOutcome(not cheating, output, statements, None, rows, meanings, claimed)
+    meanings, claimed, conditions = read_meanings(report)
+    return LeanOutcome(not cheating, output, statements, None, rows, meanings, claimed, conditions)

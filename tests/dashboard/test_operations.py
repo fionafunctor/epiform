@@ -96,6 +96,14 @@ def test_a_contingent_runs_condition_is_read_from_the_certificate(tmp_path: Path
     certificate = json.loads((folder / "certificate.json").read_text(encoding="utf-8"))
     expected = certificate["outputs"][0]["characterization"]["condition"]["lean"]
     assert run_operations(tmp_path, "a2-mean")["claim"]["condition"] == expected
+    assert run_operations(tmp_path, "a2-mean")["claim"]["condition_structure"] is None  # no meanings file
+    (folder / "meanings.json").write_text(json.dumps({"tables": [], "claims": [], "conditions": [
+        {"theorem": "Some.other_theorem", "lean": "x", "structure": {"kind": "true", "lean": "x"}},
+        {"theorem": certificate["outputs"][0]["characterization"]["proof"], "lean": expected,
+         "structure": {"kind": "fun", "lean": expected}}]}))
+    # The tree shown is the one for the theorem the certificate names, not any other.
+    assert run_operations(tmp_path, "a2-mean")["claim"]["condition_structure"] == {
+        "kind": "fun", "lean": expected}
 
     lay_out(tmp_path)  # a certified run has no condition
     shutil.copy(GOLDEN / "a1" / "certificate.json", tmp_path / "runs" / "a1-good")
