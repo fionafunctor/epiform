@@ -98,7 +98,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 1
 .op-claim { border-radius: 999px; padding-left: 18px; }
 
 /* Panel: three columns that share the remaining height; each scrolls by itself. */
-.panel { flex: 1; min-height: 0; margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.panel { flex: 1; min-height: 0; margin-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .column { min-height: 0; display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .column h3 { flex: none; margin: 0; padding: 10px 14px; font-size: 14px; border-bottom: 1px solid var(--line); }
 .column-body { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; }
@@ -133,3 +133,29 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 1
 .strip { grid-column: 1 / -1; background: #fff8e6; border: 1px solid var(--contingent); border-radius: 8px; padding: 10px 14px; max-height: 40vh; overflow: auto; }
 .strip h3 { margin: 0 0 4px; font-size: 14px; color: var(--contingent); }
 .strip p { margin: 0 0 8px; font-size: 13px; line-height: 1.5; max-width: 110ch; }
+
+/* Words or Lean */
+.switch { flex: none; margin-top: 10px; display: flex; align-items: center; gap: 12px; }
+.switch [role="group"] { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--paper); }
+.switch button { border: 0; background: none; padding: 4px 12px; font-size: 13px; }
+.switch button[aria-pressed="true"] { background: var(--accent); color: var(--paper); }
+.disclaimer { font-size: 12px; color: var(--quiet); font-style: italic; }
+
+/* A formula in words */
+.words { font-size: 14px; line-height: 1.9; }
+.words code { font-size: 13px; }
+.words .for { display: block; color: var(--quiet); font-size: 12px; line-height: 1.5; }
+.words .body { display: block; }
+.named { background: #eef4fb; border-radius: 4px; padding: 1px 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.named .named { background: #dbe8f7; }
+.slot { font-weight: 600; }
+.slot .named { font-weight: 400; }
+.slot .named .slot { font-weight: 600; }
+.fraction { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 4px; }
+.fraction .over { padding: 0 6px 3px; border-bottom: 1px solid var(--ink); }
+.fraction .under { padding: 3px 6px 0; }
+.sum { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
+.sigma { display: inline-flex; flex-direction: column; align-items: center; max-width: 230px; text-align: center; }
+.sigma .sign { font-size: 26px; line-height: 1; }
+.sigma .range { font-size: 11px; line-height: 1.35; color: var(--quiet); }
+.sigma .range .named { background: none; padding: 0; }

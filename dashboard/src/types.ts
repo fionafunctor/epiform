@@ -22,6 +22,8 @@ export interface Study {
 
 // The shapes below mirror `epiform.dashboard.run_operations`.
 
+import type { Tree } from "./Words";
+
 export interface Place {
   line: number;
   column: number;
@@ -36,6 +38,7 @@ export interface Meaning {
   rows: string;
   meaning: string;
   as_derived: Record<string, string>;
+  structure?: Record<string, Tree>;
 }
 
 export interface Check {
@@ -65,6 +68,8 @@ export interface Claim {
   claimed: string | null;
   as_written: string | null;
   condition: string | null;
+  structure?: Tree | null;
+  condition_structure?: Tree | null;
 }
 
 export interface RunOperations {

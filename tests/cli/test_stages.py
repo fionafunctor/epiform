@@ -98,6 +98,36 @@ def test_script_to_certificate(case: str, study: Path, capsys: pytest.CaptureFix
         (claimed,) = meanings["claims"]
         assert claimed["claimed"] == "fun p => Real.log (1 + ↑(W.geneTPM (G.geneOf 38) p))"
         assert by_name["t_join"]["as_derived"]["keys"] == by_name["t_join"]["keys"]
+
+        # Each formula also comes as a tree for the page to draw in words (view 1, words).
+        def nodes(tree: object) -> list[dict[str, object]]:
+            if isinstance(tree, dict):
+                return ([tree] if "kind" in tree else []) + [n for v in tree.values() for n in nodes(v)]
+            return [n for v in tree for n in nodes(v)] if isinstance(tree, list) else []
+
+        everything = nodes(meanings)
+        # Only the two number types have no case; nothing else falls back to Lean's text.
+        assert {n["lean"] for n in everything if n["kind"] == "lean"} <= {"ℚ", "ℝ"}
+        phrases = {n["name"]: (n["phrase"], n["slots"]) for n in everything if n["kind"] == "named"}
+        assert phrases["Epiform.RnaMolecules.txTPM"] == (
+            "TPM of transcript {t} in sample {s}", "_ (s, t)")
+        assert phrases["Epiform.Gencode.geneOf"][1] == "_ r t"
+        # Two binders may share a name in Lean; the tree tells them apart by id.
+        final = by_name["t_group" if case == "a4" else "t_with_columns"]["structure"]["meaning"]
+        binders = [n for n in nodes(final) if n["kind"] in ("fun", "sum", "count", "exists")]
+        assert len(binders) >= 2 and len({n["id"] for n in binders}) == len(binders)
+        used = {n["id"] for n in nodes(final) if n["kind"] == "var"}
+        assert {n["id"] for n in binders} <= used | {n["id"] for n in binders if n["kind"] == "count"}
+        assert claimed["structure"]["kind"] == "fun"
+        if verdict == "contingent":
+            (condition,) = meanings["conditions"]
+            certificate = json.loads((folder / "certificate.json").read_text(encoding="utf-8"))
+            proved = certificate["outputs"][0]["characterization"]
+            assert condition["theorem"] == proved["proof"]
+            assert condition["lean"] == proved["condition"]["lean"]  # the same text, with its tree
+            assert condition["structure"]["kind"] == "fun"
+        else:
+            assert meanings["conditions"] == []
     assert epiform(study, "show", run) == 0
     assert capsys.readouterr().out in report  # show prints the same report verify printed
     certificate = json.loads((folder / "certificate.json").read_text(encoding="utf-8"))

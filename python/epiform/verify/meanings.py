@@ -5,6 +5,8 @@ means on the way there. It is written by the verify stage beside the
 certificate, and changes nothing in it (dashboard spec, property D-P3).
 """
 
+import json
+
 from epiform.engine.record import from_jsonld
 from epiform.generate.lean import outline
 from epiform.verify.outcome import LeanOutcome
@@ -13,7 +15,7 @@ MEANINGS_VERSION = "0"
 TIDIED_BY = (
     "projections of explicit pairs are reduced (true by definition)",
     "rewriting with the theorem true_and",
-    "rewriting with the theorem Set.mem_setOf_eq",
+    "rewriting with the theorem Set.mem_ofPred_eq",
 )
 
 
@@ -35,6 +37,11 @@ def build_meanings(record_jsonld: str, outcome: LeanOutcome) -> dict[str, object
         Lean definition, and ``keys``, ``values``, ``rows`` and ``meaning``
         as Lean prints them after tidying, with the untidied forms under
         ``as_derived``. ``claims``: the claimed meaning of each goal.
+        ``conditions``: the condition of each characterization theorem in
+        the proof file. Each formula is given as text and, under
+        ``structure``, as a tree of nodes for a reader that draws it; a
+        node of kind ``"named"`` carries the phrase written beside the
+        Lean definition with ``@[words ...]``.
         ``failed_definition`` and ``failed_table``: the definition Lean
         rejected, if any, and its table; tables from it onwards have no
         entry.
@@ -55,11 +62,16 @@ def build_meanings(record_jsonld: str, outcome: LeanOutcome) -> dict[str, object
             "table": definition.table, "definition": definition.name,
             "keys": found.keys, "values": found.values, "rows": found.rows,
             "meaning": found.meaning, "as_derived": dict(found.as_derived),
+            "structure": json.loads(found.structure),
         })
     claims: list[dict[str, object]] = [
         {"claim": plan.claim.iri, "goal": c.goal.rsplit(".", 1)[-1],
-         "claimed": c.claimed, "as_written": c.as_written}
+         "claimed": c.claimed, "as_written": c.as_written,
+         "structure": json.loads(c.structure)}
         for c in outcome.claimed]
+    conditions: list[dict[str, object]] = [
+        {"theorem": c.theorem, "lean": c.lean, "structure": json.loads(c.structure)}
+        for c in outcome.conditions]
     return {
         "meanings_version": MEANINGS_VERSION,
         "run": plan.record.run.iri,
@@ -69,4 +81,5 @@ def build_meanings(record_jsonld: str, outcome: LeanOutcome) -> dict[str, object
                               if d.name == outcome.failed_definition), None),
         "tables": tables,
         "claims": claims,
+        "conditions": conditions,
     }

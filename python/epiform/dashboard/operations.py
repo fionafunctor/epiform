@@ -53,9 +53,11 @@ def run_operations(study_dir: Path, name: str) -> dict[str, object] | None:
         * ``claim``: ``id``, ``table``, ``places``, ``declared`` (the
           meaning as declared in the script: kind, release, roles),
           ``claimed`` and ``as_written`` (the claimed meaning as Lean
-          prints it, or ``None``) and ``condition`` (for a contingent
-          run, the condition as the certificate holds it, in Lean; else
-          ``None``); ``None`` when the record has no claim;
+          prints it, or ``None``), ``structure`` (its tree), ``condition``
+          (for a contingent run, the condition as the certificate holds
+          it, in Lean; else ``None``) and ``condition_structure`` (its
+          tree, from the meanings file, matched by the theorem the
+          certificate names); ``None`` when the record has no claim;
         * ``has_positions`` and ``has_meanings``: whether those files
           exist, so the page can say why a part is empty;
         * ``failed_definition``: the Lean definition rejected, or ``None``.
@@ -69,11 +71,12 @@ def run_operations(study_dir: Path, name: str) -> dict[str, object] | None:
     positions = _read(folder / "positions.json")
     meanings = _read(folder / "meanings.json")
     certificate = _read(folder / "certificate.json")
-    conditions = {
-        str(output.get("claim")): characterization.get("condition")
+    characterizations = {
+        str(output.get("claim")): characterization
         for output in _entries(certificate, "outputs")
         if isinstance(characterization := output.get("characterization"), dict)
     }
+    shapes = {str(c.get("theorem")): c.get("structure") for c in _entries(meanings, "conditions")}
     nodes = _entries(record, "@graph")
 
     noted = None if positions is None else positions.get("places")
@@ -114,9 +117,15 @@ def run_operations(study_dir: Path, name: str) -> dict[str, object] | None:
             "declared": {"kind": meaning.get("kind"), "release": meaning.get("release"),
                          "roles": meaning.get("roles")},
             "claimed": found.get("claimed"), "as_written": found.get("as_written"),
-            "condition": lean if isinstance(condition := conditions.get(iri), dict)
-            and isinstance(lean := condition.get("lean"), str) else None,
+            "structure": found.get("structure"),
+            "condition": None, "condition_structure": None,
         }
+        proved = characterizations.get(iri)
+        condition = None if proved is None else proved.get("condition")
+        if proved is not None and isinstance(condition, dict):
+            lean = condition.get("lean")
+            claim["condition"] = lean if isinstance(lean, str) else None
+            claim["condition_structure"] = shapes.get(str(proved.get("proof")))
         break
 
     return {
