@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { colourFragment, colourLean } from "./highlight";
 import { loadFile, scriptShown, textId, useAppDispatch, useAppSelector, wordsChosen } from "./store";
 import { FormulaWords, TypeWords, type Tree } from "./Words";
-import type { Check, Meaning, Operation, Place, RunOperations } from "./types";
+import type { Check, Claim, Meaning, Operation, Place, RunOperations } from "./types";
 
 function useHtml(make: () => Promise<string> | null, deps: unknown[]): string | null {
   const [html, setHtml] = useState<string | null>(null);
@@ -177,6 +177,32 @@ export function Column({ title, children }: { title: string; children: ReactNode
   );
 }
 
+// What the script declares the final table to be, as Lean reads the declaration.
+export function Claimed({ claim, described }: { claim: Claim; described: RunOperations }) {
+  return (
+    <>
+      {claim.claimed !== null ? (
+        <dl className="meaning">
+          <dt>
+            Declared as <code>{claim.declared.kind}</code>
+            {claim.declared.release !== null && <>, release {claim.declared.release}</>}. What the value is
+          </dt>
+          <dd>
+            <Formula text={claim.claimed} tree={claim.structure} role="value" />
+          </dd>
+        </dl>
+      ) : (
+        <p className="quiet">
+          Declared as <code>{claim.declared.kind}</code>.{" "}
+          {described.failed_definition !== null
+            ? "The run failed before a meaning was derived for the final claim."
+            : "This run has not been verified, so the claim has not been put to Lean yet."}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function Panel({ run, described }: { run: string; described: RunOperations }) {
   const id = useAppSelector((state) => state.page.selected[run]);
   const makerOf = (table: string | null) => described.operations.find((o) => o.table !== null && o.table === table);
@@ -195,24 +221,7 @@ export function Panel({ run, described }: { run: string; described: RunOperation
           <Derived operation={made} described={described} />
         </Column>
         <Column title="What the script claims it is">
-          {claim.claimed !== null ? (
-            <dl className="meaning">
-              <dt>
-                Declared as <code>{claim.declared.kind}</code>
-                {claim.declared.release !== null && <>, release {claim.declared.release}</>}. What the value is
-              </dt>
-              <dd>
-                <Formula text={claim.claimed} tree={claim.structure} role="value" />
-              </dd>
-            </dl>
-          ) : (
-            <p className="quiet">
-              Declared as <code>{claim.declared.kind}</code>.{" "}
-              {described.failed_definition !== null
-                ? "The run failed before a meaning was derived for the final claim."
-                : "This run has not been verified, so the claim has not been put to Lean yet."}
-            </p>
-          )}
+          <Claimed claim={claim} described={described} />
         </Column>
         {claim.condition !== null && (
           <section className="strip" aria-label="The condition">
