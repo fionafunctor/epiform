@@ -55,6 +55,9 @@ function elements(graph: RunGraph, colour: Record<string, string>): ElementDefin
     graph.record.to_core.forEach((link, at) =>
       found.push({ data: { id: `b${at}`, source: link.source, target: link.target, label: link.label }, classes: "bridge" }),
     );
+    graph.by_name.forEach((link, at) =>
+      found.push({ data: { id: `n${at}`, source: link.source, target: link.target, label: link.label }, classes: "bridge by-name" }),
+    );
   }
   return found;
 }
@@ -87,7 +90,7 @@ function Details({ graph, id, choose }: { graph: RunGraph; id: string; choose: (
   if (node === undefined) return null;
   const all = [...graph.record.nodes, ...(graph.core?.nodes ?? [])];
   const label = (other: string) => all.find((candidate) => candidate.id === other)?.label ?? other;
-  const links = [...graph.record.links, ...graph.record.to_core, ...(graph.core?.links ?? [])];
+  const links = [...graph.record.links, ...graph.record.to_core, ...graph.by_name, ...(graph.core?.links ?? [])];
   const out = links.filter((link) => link.source === id);
   const into = links.filter((link) => link.target === id);
   return (
@@ -175,6 +178,7 @@ export function GraphPage({ run }: { run: string }) {
         { selector: "node.box", style: { shape: "round-rectangle", "background-color": shade("--wash"), "background-opacity": 0.6, "border-width": 1, "border-color": shade("--line"), label: "data(label)", "text-valign": "top", "text-halign": "center", "text-margin-y": -6, "text-wrap": "none", "font-size": 20, "font-weight": 600, color: shade("--quiet"), padding: "22px" } },
         { selector: "edge", style: { width: 1.2, "line-color": shade("--line"), "target-arrow-color": shade("--line"), "target-arrow-shape": "triangle", "arrow-scale": 0.8, "curve-style": "bezier", label: "data(label)", "font-size": 9, color: shade("--quiet"), "text-rotation": "autorotate", "text-background-color": shade("--wash"), "text-background-opacity": 0.85, "text-background-padding": "1px" } },
         { selector: "edge.bridge", style: { width: 2, "line-style": "dashed", "line-color": shade("--accent"), "target-arrow-color": shade("--accent"), color: shade("--accent"), "font-size": 12 } },
+        { selector: "edge.by-name", style: { "line-style": "dotted", "line-color": shade("--second"), "target-arrow-color": shade("--second"), color: shade("--second") } },
         { selector: "node:selected", style: { "border-width": 4, "background-color": shade("--hover") } },
         { selector: "edge.touching", style: { width: 2.2, "line-color": shade("--ink"), "target-arrow-color": shade("--ink"), color: shade("--ink"), "font-size": 12, "z-index": 9 } },
       ],
@@ -215,8 +219,10 @@ export function GraphPage({ run }: { run: string }) {
             <>
               <p className="quiet">
                 Each box is one entry, as its file writes it, and each arrow is a statement that names another entry.
-                Dashed arrows are where this run's record names an entry of the core release. Click an entry to read
-                what it states.
+                Dashed blue arrows are where this run's record names an entry of the core release by its identifier.
+                Dotted amber arrows join a meaning in the record to the core kind whose name it gives: no file writes
+                that as a link, so the page finds it by name, as the library does. Click an entry to read what it
+                states.
               </p>
               <Legend title={`Run record · ${graph.record.nodes.length} entries`} nodes={graph.record.nodes} colour={colour} />
               {graph.core === null ? (

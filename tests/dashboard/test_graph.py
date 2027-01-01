@@ -76,7 +76,7 @@ def test_a_record_that_names_no_shipped_release_still_draws(tmp_path: Path) -> N
     whole["@graph"] = written
     path.write_text(json.dumps(whole), encoding="utf-8")
     drawn = run_graph(tmp_path, "a1-good")
-    assert drawn is not None and drawn["core"] is None
+    assert drawn is not None and drawn["core"] is None and drawn["by_name"] == []
     record = drawn["record"]
     assert isinstance(record, dict) and record["to_core"] == [] and len(record["nodes"]) == len(written)
     assert run_graph(tmp_path, "no-such-run") is None
@@ -90,3 +90,17 @@ def test_record_graph_alone_needs_no_core() -> None:
         {"id": "a", "kind": "Table", "label": "table", "details": []},
         {"id": "b", "kind": "Operation", "label": "join", "details": [["op", "join"]]},
     ]
+
+
+def test_record_meanings_are_paired_with_core_kinds_by_name_and_kept_apart(tmp_path: Path) -> None:
+    written = lay_out(tmp_path)
+    drawn = json.loads(json.dumps(run_graph(tmp_path, "a1-good")))
+    meanings = {str(e["@id"]): str(e["kind"]) for e in written if e["@type"] == "Meaning"}
+    assert {(link["source"], link["target"]) for link in drawn["by_name"]} == {
+        (iri, f"urn:epiform:core:v1:kind:{kind}") for iri, kind in meanings.items()
+    }
+    assert len(meanings) == 3
+    # They are not mixed in with the links the files write, and the name still shows among the details.
+    written_links = drawn["record"]["links"] + drawn["record"]["to_core"]
+    assert not any(link["source"] in meanings and "kind" in link["label"] for link in written_links)
+    assert all(["kind", meanings[n["id"]]] in n["details"] for n in drawn["record"]["nodes"] if n["id"] in meanings)

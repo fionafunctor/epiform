@@ -703,10 +703,11 @@ certificate:
             "links": [{"source": "urn:epiform:table:…", "target": "urn:epiform:op:…", "label": "generatedBy"}],
             "to_core": [{"source": "urn:epiform:file:sha256:…",
                          "target": "urn:epiform:core:v1:dataset:gencode-38-annotation-gtf", "label": "identifiedAs"}]},
- "core": {"release": "urn:epiform:core:v1", "nodes": [], "links": []}}
+ "core": {"release": "urn:epiform:core:v1", "nodes": [], "links": []},
+ "by_name": [{"source": "urn:epiform:meaning:…", "target": "urn:epiform:core:v1:kind:TxQuant", "label": "kind, by name"}]}
 ```
 
-An entry of a file is a node. A statement whose value is another entry's identifier is a link, named as the file names it; every other statement is a line of `details`. `label` is a short name for the picture only. `to_core` holds the record's statements that name a core entry; one found inside a nested value is named by its path (`params.set`). `core` is the release the record's run entry names, read from the library (the one file read from outside the run folder), or `null` when the library ships no such release. A core entry with no type statement has `kind` `"no type stated"`.
+An entry of a file is a node. A statement whose value is another entry's identifier is a link, named as the file names it; every other statement is a line of `details`. `label` is a short name for the picture only. `to_core` holds the record's statements that name a core entry; one found inside a nested value is named by its path (`params.set`). `core` is the release the record's run entry names, read from the library (the one file read from outside the run folder), or `null` when the library ships no such release. A core entry with no type statement has `kind` `"no type stated"`. `by_name` is the one list no file writes as links: a record meaning gives its kind as a name, and the server pairs it with the core `MeaningKind` whose `kindName` is that name, the lookup the library itself does.
 
 **`/api/runs/<run>/operations`** puts side by side what the record, the
 positions file, the meanings file and the certificate say about each operation, matched by

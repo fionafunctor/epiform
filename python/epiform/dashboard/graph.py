@@ -155,6 +155,32 @@ def core_graph(nquads: str, iri: str) -> dict[str, object]:
     return {"release": iri, "nodes": nodes, "links": links}
 
 
+def _kinds_by_name(record: dict[str, object], core_nodes: list[dict[str, object]]) -> list[dict[str, str]]:
+    """Pair each meaning of a record with the core kind whose name it gives.
+
+    A record's meaning states its kind as a name (``"kind": "TxQuant"``), not
+    as an identifier, and the library finds the core entry by that name
+    (``epiform.kb.core.kind``). The same lookup is done here so the picture
+    can show the pairing; these are kept apart from the links the files write.
+    """
+    named: dict[str, str] = {}
+    for node in core_nodes:
+        details = node["details"]
+        assert isinstance(details, list)
+        if node["kind"] == "MeaningKind":
+            named.update({text: str(node["id"]) for key, text in details if key == "kindName"})
+    nodes = record["nodes"]
+    assert isinstance(nodes, list)
+    found: list[dict[str, str]] = []
+    for node in nodes:
+        if node["kind"] != "Meaning":
+            continue
+        for key, text in node["details"]:
+            if key == "kind" and text in named:
+                found.append({"source": str(node["id"]), "target": named[text], "label": "kind, by name"})
+    return found
+
+
 def run_graph(study_dir: Path, name: str) -> dict[str, object] | None:
     """Describe a run's record, and the core release it names, as graphs.
 
@@ -169,9 +195,11 @@ def run_graph(study_dir: Path, name: str) -> dict[str, object] | None:
     -------
     dict or None
         ``None`` when the study has no such run. Otherwise
-        ``{"run": name, "record": {...}, "core": {...} or None}`` with
-        ``record`` as ``record_graph`` gives it and ``core`` as ``core_graph``
-        gives it. ``core`` is ``None`` when the record names no release or
+        ``{"run": name, "record": {...}, "core": {...} or None, "by_name": [...]}``
+        with ``record`` as ``record_graph`` gives it and ``core`` as
+        ``core_graph`` gives it. ``by_name`` holds links, shaped as the others,
+        from each meaning of the record to the core kind whose name it gives;
+        no file writes these as links. ``core`` is ``None`` when the record names no release or
         names one this library does not ship.
     """
     if name not in run_names(study_dir):
@@ -193,4 +221,5 @@ def run_graph(study_dir: Path, name: str) -> dict[str, object] | None:
     core_nodes = [] if core is None else core["nodes"]
     assert isinstance(core_nodes, list)
     core_ids = frozenset(str(n["id"]) for n in core_nodes)
-    return {"run": name, "record": record_graph(record, core_ids), "core": core}
+    drawn = record_graph(record, core_ids)
+    return {"run": name, "record": drawn, "core": core, "by_name": _kinds_by_name(drawn, core_nodes)}
