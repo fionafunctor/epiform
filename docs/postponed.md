@@ -275,6 +275,16 @@ theorem's text is outside the run folder, so `verify` would have to copy it.
 **7.3 Marking the lines that differ** when two runs' files are shown side by
 side. (Jane, Dec 31: left out "for now".)
 
+**7.4 Whether a record's meaning should name its core kind by identifier.**
+(Jane, Dec 31: "we should revisit the question of whether to make these
+links an official part of the record format.") Today a record's meaning gives
+its kind as a name (`"kind": "TxQuant"`) and the library finds the core entry
+by that name. The graph page draws the pairing, found the same way and marked
+as found by name, not as a link a file writes. Writing the core kind's
+identifier into the record would make it a stated link. It would change the
+record format, the golden records and the interface document, and possibly
+the identifiers of meanings, which has not been checked.
+
 ## What this list may be missing
 
 It was assembled on Dec 22 from the decision log, the spec, the interface

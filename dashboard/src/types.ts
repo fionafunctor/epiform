@@ -83,3 +83,27 @@ export interface RunOperations {
   has_meanings: boolean;
   failed_definition: string | null;
 }
+
+// One entry of a run record or of a core release, as the server read it.
+export interface GraphNode {
+  id: string;
+  kind: string;
+  // A short name for the picture.
+  label: string;
+  // The entry's statements that do not name another entry: [name, text].
+  details: [string, string][];
+}
+
+export interface GraphLink {
+  source: string;
+  target: string;
+  label: string;
+}
+
+export interface RunGraph {
+  run: string;
+  record: { nodes: GraphNode[]; links: GraphLink[]; to_core: GraphLink[] };
+  core: { release: string; nodes: GraphNode[]; links: GraphLink[] } | null;
+  // A record meaning and the core kind whose name it gives: found by name, not written as a link in either file.
+  by_name: GraphLink[];
+}

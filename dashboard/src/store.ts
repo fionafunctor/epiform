@@ -4,7 +4,7 @@
 
 import { configureStore, createAsyncThunk, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { useDispatch, useSelector } from "react-redux";
-import type { Place, RunOperations, Study } from "./types";
+import type { Place, RunGraph, RunOperations, Study } from "./types";
 
 export const loadStudy = createAsyncThunk("page/loadStudy", async (): Promise<Study> => {
   const answer = await fetch("/api/study");
@@ -30,6 +30,12 @@ export const loadOperations = createAsyncThunk(
   },
 );
 
+export const loadGraph = createAsyncThunk("page/loadGraph", async (run: string): Promise<RunGraph> => {
+  const answer = await fetch(`/api/runs/${encodeURIComponent(run)}/graph`);
+  if (!answer.ok) throw new Error(`the server answered ${answer.status}`);
+  return (await answer.json()) as RunGraph;
+});
+
 export const textId = (run: string, key: string): string => `${run}/${key}`;
 
 interface PageState {
@@ -53,9 +59,12 @@ interface PageState {
   certificateReadable: boolean;
   // The side panel (runs, study directory, comparison) open (true) or folded away (false).
   sideOpen: boolean;
+  // The run's steps and files (false) or its record and core as graphs (true).
+  graphShown: boolean;
+  graphs: Record<string, RunGraph>;
 }
 
-const initialState: PageState = { study: null, problem: null, run: null, other: null, picked: { first: null, second: null }, openFile: null, marked: null, texts: {}, operations: {}, selected: {}, inWords: true, certificateReadable: true, sideOpen: true };
+const initialState: PageState = { study: null, problem: null, run: null, other: null, picked: { first: null, second: null }, openFile: null, marked: null, texts: {}, operations: {}, selected: {}, inWords: true, certificateReadable: true, sideOpen: true, graphShown: false, graphs: {} };
 
 const page = createSlice({
   name: "page",
@@ -93,6 +102,9 @@ const page = createSlice({
     sideShown(state, action: PayloadAction<boolean>) {
       state.sideOpen = action.payload;
     },
+    graphChosen(state, action: PayloadAction<boolean>) {
+      state.graphShown = action.payload;
+    },
     wordsChosen(state, action: PayloadAction<boolean>) {
       state.inWords = action.payload;
     },
@@ -111,6 +123,7 @@ const page = createSlice({
       .addCase(loadStudy.fulfilled, (state, action) => {
         state.study = action.payload;
         state.operations = {};
+        state.graphs = {};
         state.picked = { first: null, second: null };
         state.texts = {};
         state.problem = null;
@@ -131,13 +144,16 @@ const page = createSlice({
           if (first !== undefined) state.selected[run] = first;
         }
       })
+      .addCase(loadGraph.fulfilled, (state, action) => {
+        state.graphs[action.meta.arg] = action.payload;
+      })
       .addCase(loadFile.fulfilled, (state, action) => {
         state.texts[textId(action.meta.arg.run, action.meta.arg.key)] = action.payload;
       });
   },
 });
 
-export const { certificateShownReadable, compared, picked, runChosen, fileOpened, fileClosed, scriptShown, selected, sideShown, wordsChosen } = page.actions;
+export const { certificateShownReadable, compared, graphChosen, picked, runChosen, fileOpened, fileClosed, scriptShown, selected, sideShown, wordsChosen } = page.actions;
 
 export const store = configureStore({ reducer: { page: page.reducer } });
 

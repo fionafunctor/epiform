@@ -1,14 +1,15 @@
 import { useEffect } from "react";
 import { CompareNote, ComparePanel, CompareRow } from "./Compare";
 import { FileDrawer } from "./FileDrawer";
+import { GraphPage } from "./Graph";
 import { OperationRow } from "./OperationRow";
 import { Panel } from "./Panel";
 import { StageRail } from "./StageRail";
-import { compared, loadOperations, loadStudy, runChosen, sideShown, useAppDispatch, useAppSelector } from "./store";
+import { compared, graphChosen, loadOperations, loadStudy, runChosen, sideShown, useAppDispatch, useAppSelector } from "./store";
 
 export function App() {
   const dispatch = useAppDispatch();
-  const { study, problem, run: chosen, other, openFile, sideOpen } = useAppSelector((state) => state.page);
+  const { study, problem, run: chosen, other, openFile, sideOpen, graphShown } = useAppSelector((state) => state.page);
   const described = useAppSelector((state) => (chosen === null ? undefined : state.page.operations[chosen]));
 
   useEffect(() => {
@@ -74,7 +75,18 @@ export function App() {
                 ))}
               </nav>
             </section>
-            {study.runs.length > 1 && (
+            <section>
+              <h2>Show</h2>
+              <nav className="runs views" aria-label="What the page shows">
+                <button type="button" aria-pressed={!graphShown} onClick={() => dispatch(graphChosen(false))}>
+                  Steps and files
+                </button>
+                <button type="button" aria-pressed={graphShown} onClick={() => dispatch(graphChosen(true))}>
+                  Record and core graphs
+                </button>
+              </nav>
+            </section>
+            {study.runs.length > 1 && !graphShown && (
               <section>
                 <h2>Compare with</h2>
                 <select
@@ -103,7 +115,8 @@ export function App() {
           <p className="shown-run">
             <strong>{run.name}</strong>
             <span className={`verdict verdict-${run.verdict ?? "none"}`}>{run.verdict ?? "not verified"}</span>
-            {otherRun !== undefined && (
+            {graphShown && <span>record and core graphs</span>}
+            {!graphShown && otherRun !== undefined && (
               <>
                 <span>compared with</span>
                 <strong>{otherRun.name}</strong>
@@ -120,7 +133,8 @@ export function App() {
           </p>
         ) : (
           <>
-          {run !== undefined && (
+          {run !== undefined && graphShown && <GraphPage run={run.name} />}
+          {run !== undefined && !graphShown && (
             <main>
               <StageRail run={run} />
               {described === undefined ? null : otherRun === undefined || describedOther === undefined ? (
